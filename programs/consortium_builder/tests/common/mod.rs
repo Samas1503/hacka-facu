@@ -124,19 +124,34 @@ pub fn create_standard_consortium(ctx: &mut AnchorContext, env: &Env, reserve_bp
     )
 }
 
-pub fn create_consortium_with_config(
+pub fn max_member_specs() -> Vec<MemberSpec> {
+    vec![
+        MemberSpec { share_bps: 2_000, fund_amount: 100_000, is_local: true },
+        MemberSpec { share_bps: 1_500, fund_amount: 95_000, is_local: true },
+        MemberSpec { share_bps: 1_500, fund_amount: 90_000, is_local: false },
+        MemberSpec { share_bps: 1_250, fund_amount: 85_000, is_local: true },
+        MemberSpec { share_bps: 1_250, fund_amount: 80_000, is_local: false },
+        MemberSpec { share_bps: 1_000, fund_amount: 75_000, is_local: false },
+        MemberSpec { share_bps: 1_000, fund_amount: 70_000, is_local: true },
+        MemberSpec { share_bps: 500, fund_amount: 65_000, is_local: false },
+    ]
+}
+
+fn prepare_consortium_accounts_inner<F>(
     ctx: &mut AnchorContext,
     env: &Env,
     id: u64,
-    reserve_bps: u16,
-    payees: Vec<Pubkey>,
     member_specs: &[MemberSpec],
-) -> ConsortiumFixture {
+    mut member_factory: F,
+) -> ConsortiumFixture
+where
+    F: FnMut(&mut AnchorContext, usize) -> anchor_litesvm::Keypair,
+{
     let mut members = Vec::new();
     let mut member_atas = Vec::new();
     let mut attestations = Vec::new();
     for i in 0..member_specs.len() {
-        let member = ctx.svm.create_funded_account(3_000_000_000).unwrap();
+        let member = member_factory(ctx, i);
         let ata = ctx.svm.create_associated_token_account(&env.usdc_mint.pubkey(), &member).unwrap();
         ctx.svm.mint_to(&env.usdc_mint.pubkey(), &ata, &env.admin, member_specs[i].fund_amount * 2).unwrap();
         attestations.push(attest_company(ctx, env, &member, member_specs[i].is_local, 20_000));
@@ -145,9 +160,46 @@ pub fn create_consortium_with_config(
     }
     let creator = members[0].pubkey();
     let (consortium, fund_vault, reserve_vault) = consortium_pdas(&creator, id);
+    ConsortiumFixture { consortium, fund_vault, reserve_vault, members, member_atas, attestations, deadline_ts: 10_000 }
+}
+
+pub fn prepare_consortium_accounts(
+    ctx: &mut AnchorContext,
+    env: &Env,
+    id: u64,
+    member_specs: &[MemberSpec],
+) -> ConsortiumFixture {
+    prepare_consortium_accounts_inner(ctx, env, id, member_specs, |ctx, _| {
+        ctx.svm.create_funded_account(3_000_000_000).unwrap()
+    })
+}
+
+pub fn prepare_deterministic_consortium_accounts(
+    ctx: &mut AnchorContext,
+    env: &Env,
+    id: u64,
+    member_specs: &[MemberSpec],
+) -> ConsortiumFixture {
+    prepare_consortium_accounts_inner(ctx, env, id, member_specs, |ctx, index| {
+        let member = anchor_litesvm::Keypair::new_from_array([40 + index as u8; 32]);
+        ctx.svm.airdrop(&member.pubkey(), 3_000_000_000).unwrap();
+        member
+    })
+}
+
+pub fn build_create_consortium_ix(
+    ctx: &AnchorContext,
+    env: &Env,
+    fixture: &ConsortiumFixture,
+    id: u64,
+    reserve_bps: u16,
+    payees: Vec<Pubkey>,
+    member_specs: &[MemberSpec],
+) -> anchor_litesvm::Instruction {
+    let creator = fixture.members[0].pubkey();
     let args = CreateConsortiumArgs {
         id,
-        members: members.iter().enumerate().map(|(i, member)| MemberInput {
+        members: fixture.members.iter().enumerate().map(|(i, member)| MemberInput {
             authority: member.pubkey(),
             share_bps: member_specs[i].share_bps,
             fund_amount: member_specs[i].fund_amount,
@@ -155,7 +207,7 @@ pub fn create_consortium_with_config(
         representative_index: 0,
         contract_hash: [1; 32],
         tender_ref_hash: [2; 32],
-        deadline_ts: 10_000,
+        deadline_ts: fixture.deadline_ts,
         reserve_bps,
         expense_payees: payees,
     };
@@ -163,10 +215,10 @@ pub fn create_consortium_with_config(
         .accounts(consortium_builder::accounts::CreateConsortium {
             creator,
             config: env.config,
-            consortium,
+            consortium: fixture.consortium,
             usdc_mint: env.usdc_mint.pubkey(),
-            fund_vault,
-            reserve_vault,
+            fund_vault: fixture.fund_vault,
+            reserve_vault: fixture.reserve_vault,
             token_program: TOKEN_PROGRAM,
             system_program: system_program::id(),
             event_authority: event_authority(),
@@ -174,9 +226,36 @@ pub fn create_consortium_with_config(
         })
         .args(consortium_builder::instruction::CreateConsortium { args })
         .instruction().unwrap();
-    ix.accounts.extend(attestations.iter().map(|a| anchor_litesvm::AccountMeta::new_readonly(*a, false)));
-    ctx.execute_instruction(ix, &[&members[0]]).unwrap().assert_success();
-    ConsortiumFixture { consortium, fund_vault, reserve_vault, members, member_atas, attestations, deadline_ts: 10_000 }
+    ix.accounts.extend(fixture.attestations.iter().map(|a| anchor_litesvm::AccountMeta::new_readonly(*a, false)));
+    ix
+}
+
+pub fn create_consortium_with_config(
+    ctx: &mut AnchorContext,
+    env: &Env,
+    id: u64,
+    reserve_bps: u16,
+    payees: Vec<Pubkey>,
+    member_specs: &[MemberSpec],
+) -> ConsortiumFixture {
+    let fixture = prepare_consortium_accounts(ctx, env, id, member_specs);
+    let ix = build_create_consortium_ix(ctx, env, &fixture, id, reserve_bps, payees, member_specs);
+    ctx.execute_instruction(ix, &[&fixture.members[0]]).unwrap().assert_success();
+    fixture
+}
+
+pub fn create_deterministic_consortium_with_config(
+    ctx: &mut AnchorContext,
+    env: &Env,
+    id: u64,
+    reserve_bps: u16,
+    payees: Vec<Pubkey>,
+    member_specs: &[MemberSpec],
+) -> ConsortiumFixture {
+    let fixture = prepare_deterministic_consortium_accounts(ctx, env, id, member_specs);
+    let ix = build_create_consortium_ix(ctx, env, &fixture, id, reserve_bps, payees, member_specs);
+    ctx.execute_instruction(ix, &[&fixture.members[0]]).unwrap().assert_success();
+    fixture
 }
 
 pub fn sign_and_fund(ctx: &mut AnchorContext, env: &Env, fixture: &ConsortiumFixture, index: usize) -> anchor_litesvm::TransactionResult {
