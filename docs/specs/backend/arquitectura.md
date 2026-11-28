@@ -70,6 +70,20 @@ Lo mismo vale para `sign_and_fund`, `withdraw_before_seal`, `refund_if_expired`,
 ### 3.5 Cobro simulado
 Rol Minera: `POST /api/consortia/:id/payments/prepare { reference, amount }` → tx `distribute_payment` (referencia = hash del número de certificado) → firma → `tx/confirm` → se guardan `payments` y `payment_shares`.
 
+(P1, cascada) `payments.reserve_amount` guarda lo que fue a la reserva. Los gastos comunes: `POST /api/consortia/:id/tx/expense { payeeWallet, amount, reference }` (solo el representante) → `pay_expense` → `tx/confirm` → tabla `expenses`.
+
+### 3.6 Matcheo de socios (P1)
+`POST /api/tenders/:id/matches` → `MatchingService.propose(tenderId)`:
+1. **Filtro duro (código):** empresas `VERIFIED` con attestation `ACTIVE` que vence después del deadline del pliego y que cubren al menos un requisito (rubro, flota, certificación o experiencia, según `companies.capabilities`).
+2. **IA:** `AiService.proposeConsortia(requirements, candidates)` con `generateObject` y el schema zod `MatchProposal[]` (`{ companyIds, suggestedBps, rationale, coveredRequirements, missingRequirements }`), máximo 3 propuestas.
+3. **Validación por código** de cada propuesta: Σbps = 10000, local ≥ 3000 y empresas dentro de los candidatos. Las que no cumplen se descartan.
+4. **Fallback determinístico** si la IA falla o no queda ninguna válida: greedy por cobertura de requisitos, priorizando empresas locales hasta llegar al 30%.
+
+No se persiste (se calcula a pedido). Para que el matcheo luzca, el seed pasa a **10–12 empresas** con capacidades variadas.
+
+### 3.7 Yield simulado (P1)
+`GET /api/consortia/:id/yield` → `{ principal, apyBps, accrued, since, simulated: true }`, con `accrued = fund_total × SIMULATED_APY_BPS / 10000 × días desde Sealed / 365`. Solo lectura, no toca la cadena. `SIMULATED_APY_BPS` por env (por defecto 500 = 5%).
+
 ## 4. API REST
 
 Todas bajo `/api`. Auth: 🔓 pública · 👤 sesión · 🏢 miembro de la empresa/consorcio · 🛡 attester · ⏰ cron (secreto).
@@ -93,6 +107,7 @@ Todas bajo `/api`. Auth: 🔓 pública · 👤 sesión · 🏢 miembro de la emp
 | POST | `/attester/companies/:id/revoke` | 🛡 | revoca on-chain | P0 |
 | POST | `/tenders` | 👤 | cargar pliego (URL o PDF) + extracción IA | P0 |
 | GET | `/tenders` / `/tenders/:id` | 👤 | listar / detalle | P0 |
+| POST | `/tenders/:id/matches` | 👤 | propone 2–3 consorcios posibles (filtro + IA) | P1 |
 | POST | `/consortia` | 👤 | crear borrador | P0 |
 | GET | `/consortia` / `/consortia/:id` | 🏢 | mis consorcios / detalle (estado BD + on-chain) | P0 |
 | PATCH | `/consortia/:id` | 🏢 | editar borrador (socios, bps, aportes, deadline) | P0 |
@@ -101,7 +116,9 @@ Todas bajo `/api`. Auth: 🔓 pública · 👤 sesión · 🏢 miembro de la emp
 | GET | `/consortia/:id/contract` | 🏢 | versiones + diff | P1 |
 | POST | `/consortia/:id/contract/approve` | 🏢 | aprobar versión | P0 |
 | POST | `/consortia/:id/voice-summary` | 🏢 | audio ElevenLabs | P1 |
-| POST | `/consortia/:id/tx/:action` | 🏢 | prepara una tx (`create`, `sign-fund`, `withdraw`, `refund`, `outcome`, `release`) | P0 |
+| POST | `/consortia/:id/tx/:action` | 🏢 | prepara una tx (`create`, `sign-fund`, `withdraw`, `refund`, `outcome`, `release`; P1: `expense`) | P0 |
+| GET | `/consortia/:id/yield` | 🏢 | rendimiento estimado (simulado) del Fondo Común | P1 |
+| GET | `/consortia/:id/expenses` | 🏢 | saldo de la reserva y gastos pagados | P1 |
 | POST | `/consortia/:id/payments/prepare` | 👤 (rol minera demo) | prepara `distribute_payment` | P0 |
 | GET | `/consortia/:id/payments` | 🏢 | historial de cobros y reparto | P0 |
 | POST | `/tx/confirm` | 👤 | verifica la tx y actualiza la BD | P0 |

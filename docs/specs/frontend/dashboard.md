@@ -35,7 +35,7 @@ Lista + "Cargar pliego": pegar URL (Firecrawl) o subir PDF → spinner "la IA es
 
 ### 2.8 Sala de Armado — P0 (pantalla estrella)
 Layout en 3 columnas:
-- **Socios:** agregar empresas del directorio, sliders/inputs de % (deben sumar 100%), aporte al Fondo Común por socio, representante (Art. 1465), deadline de firma y número de póliza de la Garantía de Oferta (dato).
+- **Socios:** agregar empresas del directorio, sliders/inputs de % (deben sumar 100%), aporte al Fondo Común por socio, representante (Art. 1465), deadline de firma, número de póliza de la Garantía de Oferta (dato) y (P1) **% de reserva para gastos comunes** (0–30%, por defecto 10%).
 - **Compatibilidad** (live, `GET /consortia/:id/compatibility`): medidor de **cupo local** con línea en 30%, checklist de requisitos del pliego ✓/✗, alertas (attestation vencida antes del deadline, socio no verificado).
 - **Contrato:** "Generar contrato con IA" → vista del contrato (markdown/PDF) con las secciones fijas marcadas como "plantilla legal" y las completadas por IA resaltadas · diff entre versiones (P1) · **aprobaciones** por socio · disclaimer "requiere revisión legal; la firma con wallet no es firma digital" · reproductor del **resumen de voz** (ElevenLabs, unos 7 s, P1).
 - CTA final **"Crear consorcio en Solana"** (habilitado solo con contrato aprobado por todos, cupo ≥ 30%, bps = 100% y todas las attestations vigentes) → `useTxFlow('create')`.
@@ -46,10 +46,21 @@ Layout en 3 columnas:
 - Acciones según rol y estado: **Firmar y depositar** (`sign-fund`), **Retirarme** (`withdraw`, P1), **Reembolsar a todos** (`refund`, visible si venció), **Marcar adjudicado / no adjudicado** (`outcome`, solo representante), **Liberar fondo** (`release`).
 - Al llegar a `Sealed`: animación y **QR** del certificado (`/verify/<pda>`) descargable.
 - Timeline de eventos on-chain con links a Solscan.
+- (P1) **Rendimiento estimado** del Fondo Común (`GET /consortia/:id/yield`): monto acumulado que sube en vivo y el APY, con la etiqueta **"Simulado — en producción: protocolo auditado"**. Visible desde `Sealed`.
 
 ### 2.10 Cobros — P0
 - Rol **Minera (demo)**: formulario "Pagar certificado de obra" (consorcio adjudicado, n.º de certificado, monto en USDC-test) con la etiqueta **"Liquidación simulada — en producción: transferencia bancaria + rampa regulada"** → `useTxFlow('distribute')`.
 - Rol socio: historial de cobros del consorcio con el reparto por socio (barras 45/35/20), fee y link a la tx. Animación del split "en 1 segundo" para la demo.
+- (P1, cascada) La animación muestra los tres escalones: **fee → reserva para gastos comunes → socios**. Pestaña "Reserva": saldo del reserve vault y lista de gastos pagados (`ExpensePaid`). El representante tiene un botón **"Pagar gasto común"** (payee, monto, referencia) → `useTxFlow('expense')`.
+
+### 2.12 Matcheo de socios — P1
+Desde el detalle de una licitación: botón **"Buscar socios"** → `POST /tenders/:id/matches` → spinner "la IA está armando consorcios posibles" → 2–3 tarjetas de propuesta. Cada tarjeta tiene:
+- Las empresas con sus badges (verificada, local Jujuy, rubro) y el % sugerido.
+- El medidor de cupo local (≥30%) y un checklist de requisitos del pliego cubiertos ✓/✗.
+- Una explicación corta de la IA ("A aporta la flota, B es local y cubre logística, C tiene la ISO 9001").
+- CTA **"Armar esta UTE"** → crea el borrador (`POST /consortia` precargado) y lleva a la Sala de Armado.
+
+Si la IA falla, se muestra la propuesta del fallback determinístico con la etiqueta "sugerencia automática".
 
 ### 2.11 Faucet Devnet — P0
 Botón en el header: "Cargar SOL + USDC de prueba" → `POST /devnet/faucet`. Muestra los saldos actuales de la wallet.

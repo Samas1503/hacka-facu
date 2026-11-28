@@ -18,7 +18,7 @@ Responsable: **Mauri**. Rutas `src/app/(landing)/` (pública, SSG) y `src/app/ve
 | 5 | Para quién | Dos columnas: **PyMEs proveedoras** (se asocian sin miedo, cobran sin intermediarios) y **operadora minera** (carpetas pre-validadas, QR verificable, cupo local auditable) | P0 |
 | 6 | Qué es real y qué no (transparencia legal) | Tabla honesta: firma con wallet = conformidad y mandato financiero, no firma digital (Ley 25.506) · la solidaridad del pliego sigue vigente · el contrato IA requiere revisión de un abogado · la Garantía de Oferta sigue siendo una póliza · el cobro de la minera en USDC es una simulación en la demo | P0 (pedido del debate) |
 | 7 | Alcance | Solo UTE por licitación = 100% hoy; Consorcio de Cooperación y ACE como "próximamente" | P1 |
-| 8 | Precios | Fee de constitución USD 250–500 · SaaS Pasaporte USD 50–120/mes · comisión 0,5–1% sobre cobros (*cuando se liquide on-chain*). **Sin yield** | P1 |
+| 8 | Precios | Fee de constitución USD 250–500 · SaaS Pasaporte USD 50–120/mes · comisión 0,5–1% sobre cobros (*cuando se liquide on-chain*) · Yield sobre el Fondo Común: roadmap (en la demo se muestra simulado) | P1 |
 | 9 | FAQ | ¿Por qué no DocuSign + banco? · ¿Necesito saber de cripto? · ¿Quién ve mis documentos? · ¿Qué pasa si un socio se baja? (reembolso todo-o-nada) · ¿Es válido legalmente? | P1 |
 | 10 | Footer | Dev3pack Hackathon · Build Station Jujuy · Superteam AR · sponsors (Solana, Supabase, Firecrawl, ElevenLabs) · link al repo | P0 |
 
