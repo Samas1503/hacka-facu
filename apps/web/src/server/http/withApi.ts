@@ -4,8 +4,11 @@ import type { z } from "zod";
 import { getSession, type Session } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
 import { getServerEnv } from "@/server/env";
+import { getRateLimiter } from "@/server/container";
 
 export type AuthMode = "public" | "user" | "attester" | "cron";
+
+export type RateLimitKind = "auth" | "faucet" | "ai";
 
 export type WithApiOptions<
   TBody extends z.ZodType | undefined = undefined,
@@ -16,6 +19,8 @@ export type WithApiOptions<
   body?: TBody;
   query?: TQuery;
   params?: TParams;
+  /** Ventana fija por `${kind}:${ip|wallet}` (seguridad.md §6). */
+  rateLimit?: { key: RateLimitKind; limit: number; windowSec: number };
 };
 
 type InferOrUndefined<T> = T extends z.ZodType ? z.infer<T> : undefined;
@@ -204,6 +209,27 @@ export function withApi<
         session = await getSession(req);
       }
 
+      if (options.rateLimit) {
+        const { key, limit, windowSec } = options.rateLimit;
+        const ip =
+          req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          session?.wallet ??
+          "anon";
+        const { allowed, retryAfterSec } = await getRateLimiter().hit(
+          `${key}:${ip}`,
+          limit,
+          windowSec,
+        );
+        if (!allowed) {
+          throw new AppError(
+            "RATE_LIMITED",
+            "Demasiadas solicitudes",
+            429,
+            { retryAfterSec },
+          );
+        }
+      }
+
       const body = options.body
         ? await parseBody(req, options.body)
         : undefined;
@@ -239,11 +265,21 @@ export function withApi<
       return jsonResponse({ data: result }, 200, requestId);
     } catch (err) {
       if (err instanceof AppError) {
-        return jsonResponse(
+        const res = jsonResponse(
           errorBody(err.code, err.message, err.details),
           err.httpStatus,
           requestId,
         );
+        const retryAfter =
+          err.code === "RATE_LIMITED" &&
+          typeof (err.details as { retryAfterSec?: unknown } | undefined)
+            ?.retryAfterSec === "number"
+            ? (err.details as { retryAfterSec: number }).retryAfterSec
+            : undefined;
+        if (retryAfter !== undefined) {
+          res.headers.set("retry-after", String(retryAfter));
+        }
+        return res;
       }
 
       console.error(`[${requestId}] Unhandled error`, err);

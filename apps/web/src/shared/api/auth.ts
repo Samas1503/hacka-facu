@@ -20,6 +20,7 @@ export const AuthVerifyRequest = z.object({
   wallet: Address,
   signature: z.string().min(1), // base58
   nonce: z.string().min(1),
+  issuedAt: IsoDate, // va dentro del mensaje SIWS firmado
 });
 export type AuthVerifyRequest = z.infer<typeof AuthVerifyRequest>;
 
