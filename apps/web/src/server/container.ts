@@ -528,6 +528,7 @@ export function getConsortiumService(): ConsortiumService {
       getTxBuilder(),
       getAuditLog(),
       getContractsStore(),
+      getUsersStore(),
       getConsortiumReconciliationPort(),
     );
   }

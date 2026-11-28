@@ -9,7 +9,7 @@ import {
   LogOut,
   type LucideIcon,
 } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { HashChip } from "@/components/brand/hash-chip";
 import { OnchainLink } from "@/components/brand/onchain-link";
 import { Panel } from "@/components/brand/panel";
@@ -78,10 +78,27 @@ const STATUS_NOTE: Record<
   },
 };
 
-/** Detalle del consorcio: firma, fondeo, outcome y liberación (mocks, #22). */
-export function ConsortiumDetail({ initial }: { initial: ConsortiumMock }) {
+/** Detalle del consorcio: firma, fondeo, outcome y liberación. */
+export function ConsortiumDetail({
+  initial,
+  onConfirmed,
+}: {
+  initial: ConsortiumMock;
+  /** Refetch del loader: corre después de confirmar una tx en el backend. */
+  onConfirmed?: () => void;
+}) {
   const { role } = useRole();
   const [c, setC] = useState(initial);
+  const firstSync = useRef(true);
+  // Cuando el loader trae datos frescos post-confirmación, el estado real
+  // reemplaza al optimista (la cadena es la fuente de verdad).
+  useEffect(() => {
+    if (firstSync.current) {
+      firstSync.current = false;
+      return;
+    }
+    setC(initial);
+  }, [initial]);
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [justSealed, setJustSealed] = useState(false);
   // `expired` se conoce recién en el cliente para no divergir del SSR
@@ -266,6 +283,7 @@ export function ConsortiumDetail({ initial }: { initial: ConsortiumMock }) {
         body: p.kind === "outcome" ? { awarded: p.awarded === true } : {},
       });
       const result = await signSendAndConfirm(prepared, role.id);
+      onConfirmed?.();
       return result.signature;
     } catch (err) {
       throw new Error(apiErrorMessage(err));

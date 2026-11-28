@@ -34,3 +34,5 @@ coverage/
 
 # hyperframes (pitch deck): historial y artefactos locales
 pitch/.hyperframes/
+.vercel
+.env*

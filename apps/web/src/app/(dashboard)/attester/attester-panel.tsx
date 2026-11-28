@@ -9,19 +9,24 @@ import { StatusBadge } from "@/components/brand/status-badge";
 import { VizCard } from "@/components/brand/viz-card";
 import { useRole } from "@/components/layout/role-context";
 import { CountUp } from "@/components/motion/count-up";
+import { apiFetch, apiErrorMessage } from "@/lib/api-client";
+import { useApiQuery } from "@/lib/use-api-query";
 import { cn } from "@/lib/utils";
+import { AttesterQueueResponse, RevokeCompanyResponse } from "@/shared/api/attester";
+import { GetCompanyResponse, ListCompaniesResponse } from "@/shared/api/companies";
+// Los runs de reconciliación quedan mock: no hay endpoint que los exponga (P1).
+import { reconRuns } from "@/shared/mocks/attester";
 import {
-  daysUntil,
   DOC_TYPE_LABEL,
+  companyDetailToVerifiedEntry,
+  daysUntil,
   docVigency,
   fmtDate,
-  pendingCompanies,
-  reconRuns,
-  verifiedCompanies,
-  type PendingCompany,
-  type VerifiedCompany,
-} from "@/shared/mocks/attester";
-import { CompanyDetail } from "./company-detail";
+  queueItemToEntry,
+  type QueueEntry,
+  type VerifiedEntry,
+} from "./attester-data";
+import { CompanyDetail, type ApprovalResult } from "./company-detail";
 
 const VIGENCY = { ok: "var(--ok)", soon: "var(--gold)", expired: "var(--bad)" };
 
@@ -34,7 +39,7 @@ const SEVERITY = {
 const SEVERITY_LABEL = { critical: "crítica", high: "alta", medium: "media" };
 
 /** Todo lo que vence en los próximos 30 días, más lo que ya venció. */
-function expiringItems(pending: PendingCompany[], verified: VerifiedCompany[]) {
+function expiringItems(pending: QueueEntry[], verified: VerifiedEntry[]) {
   const docs = pending.flatMap((c) =>
     c.documents.map((d) => ({
       label: `${DOC_TYPE_LABEL[d.docType]} · ${c.legalName}`,
@@ -42,10 +47,10 @@ function expiringItems(pending: PendingCompany[], verified: VerifiedCompany[]) {
     })),
   );
   const attest = verified
-    .filter((v) => v.status === "VERIFIED")
+    .filter((v) => v.status === "VERIFIED" && v.expiresAt)
     .map((v) => ({
       label: `Attestation · ${v.legalName}`,
-      days: daysUntil(v.expiresAt),
+      days: daysUntil(v.expiresAt!),
     }));
   return [...docs, ...attest]
     .filter((x) => x.days <= 30)
@@ -53,14 +58,35 @@ function expiringItems(pending: PendingCompany[], verified: VerifiedCompany[]) {
 }
 
 export function AttesterPanel() {
-  const { role, setRoleId } = useRole();
-  const [pending, setPending] = useState(pendingCompanies);
-  const [verified, setVerified] = useState(verifiedCompanies);
-  const [selectedId, setSelectedId] = useState(pendingCompanies[0].id);
-  const [approved, setApproved] = useState<VerifiedCompany | null>(null);
+  const { role, setRoleId, session } = useRole();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [approved, setApproved] = useState<ApprovalResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [revokeReason, setRevokeReason] = useState("");
+  const [revokeBusy, setRevokeBusy] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
+
+  // Cola del attester + empresas con attestation (VERIFIED/REVOKED/EXPIRED).
+  // Las segundas salen del directorio y se completan con su detalle (rootHash y attestation).
+  const q = useApiQuery(`attester-panel:${session.authVersion}`, async () => {
+    const [queue, companies] = await Promise.all([
+      apiFetch("/api/attester/queue", AttesterQueueResponse),
+      apiFetch("/api/companies?limit=100", ListCompaniesResponse),
+    ]);
+    const reviewed = companies.items.filter(
+      (c) => c.status === "VERIFIED" || c.status === "REVOKED" || c.status === "EXPIRED",
+    );
+    const details = await Promise.all(
+      reviewed.map((c) => apiFetch(`/api/companies/${c.id}`, GetCompanyResponse)),
+    );
+    return {
+      pending: queue.items.map(queueItemToEntry),
+      verified: details
+        .map(companyDetailToVerifiedEntry)
+        .filter((v) => v.attestationPda !== null),
+    };
+  });
 
   if (role.kind !== "attester") {
     return (
@@ -89,38 +115,76 @@ export function AttesterPanel() {
     );
   }
 
-  const selected = pending.find((c) => c.id === selectedId) ?? null;
+  if (session.status === "signing-in" || q.loading) {
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-4">
+        <div className="glass h-28 animate-pulse rounded-2xl" />
+        <div className="grid gap-4 md:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="glass h-52 animate-pulse rounded-2xl" />
+          ))}
+        </div>
+        <div className="glass h-72 animate-pulse rounded-2xl" />
+      </div>
+    );
+  }
+
+  if (q.error || !q.data) {
+    return (
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 py-16 text-center">
+        <p className="text-sm text-bad">{q.error?.message ?? "No se pudo cargar la cola"}</p>
+        <button
+          type="button"
+          onClick={q.refetch}
+          className="rounded-lg bg-secondary px-4 py-2 text-sm font-medium hover:bg-track"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  const pending = q.data.pending;
+  const verified = q.data.verified;
+  const selected = pending.find((c) => c.id === selectedId) ?? pending[0] ?? null;
   const oldestDays = Math.max(...pending.map((c) => c.submittedDaysAgo), 0);
   const expiring = expiringItems(pending, verified);
   const overdue = expiring.filter((x) => x.days < 0);
   const activeVerified = verified.filter((v) => v.status === "VERIFIED");
 
-  // TODO(api): las decisiones salen por POST /api/attester/companies/:id/{approve,reject,revoke}
-  const handleApproved = (v: VerifiedCompany) => {
-    setPending((p) => p.filter((c) => c.id !== v.id));
-    setVerified((vs) => [v, ...vs]);
-    setApproved(v);
+  const handleApproved = (r: ApprovalResult) => {
+    setApproved(r);
     setNotice(null);
+    q.refetch();
   };
-  const handleRejected = (company: PendingCompany, reason: string) => {
-    setPending((p) => p.filter((c) => c.id !== company.id));
-    const next = pending.find((c) => c.id !== company.id);
-    setSelectedId(next?.id ?? "");
+  const handleRejected = (company: QueueEntry, reason: string) => {
+    setSelectedId(pending.find((c) => c.id !== company.id)?.id ?? "");
     setNotice(`${company.legalName} quedó rechazada: “${reason}”. Se le avisó a la empresa.`);
+    q.refetch();
   };
-  const handleRevoked = (v: VerifiedCompany) => {
-    // TODO(chain): revoke_attestation + POST /api/attester/companies/:id/revoke
-    setVerified((vs) =>
-      vs.map((x) => (x.id === v.id ? { ...x, status: "REVOKED" } : x)),
-    );
-    setRevokingId(null);
-    setRevokeReason("");
-    setNotice(`Attestation de ${v.legalName} revocada en cadena.`);
+  const handleRevoke = async (v: VerifiedEntry) => {
+    if (!revokeReason.trim() || revokeBusy) return;
+    setRevokeBusy(true);
+    setRevokeError(null);
+    try {
+      await apiFetch(`/api/attester/companies/${v.id}/revoke`, RevokeCompanyResponse, {
+        method: "POST",
+        body: { reason: revokeReason.trim() },
+      });
+      setRevokingId(null);
+      setRevokeReason("");
+      setNotice(`Attestation de ${v.legalName} revocada en cadena.`);
+      q.refetch();
+    } catch (err) {
+      setRevokeError(apiErrorMessage(err));
+    } finally {
+      setRevokeBusy(false);
+    }
   };
   const closeApproved = () => {
     setApproved(null);
-    setSelectedId(pending.find((c) => c.id !== approved?.id)?.id ?? "");
     setNotice(`${approved?.legalName} quedó verificada. Ya puede figurar en el directorio y armar UTEs.`);
+    q.refetch();
   };
 
   return (
@@ -142,8 +206,7 @@ export function AttesterPanel() {
       <div className="grid gap-4 md:grid-cols-3">
         <VizCard
           title="En revisión"
-          subtitle="cola de verificación"
-          delta={pending.length ? `la más antigua lleva ${oldestDays} días` : undefined}
+          subtitle="cola del verificador"
           index={1}
           stats={[
             { label: "Empresas", value: <CountUp value={pending.length} /> },
@@ -205,7 +268,7 @@ export function AttesterPanel() {
                   {v.legalName}
                 </span>
                 <span className="ml-auto shrink-0 text-foreground">
-                  hasta {fmtDate(v.expiresAt)}
+                  {v.expiresAt ? `hasta ${fmtDate(v.expiresAt)}` : "—"}
                 </span>
               </li>
             ))}
@@ -367,6 +430,9 @@ export function AttesterPanel() {
                     <OnchainLink value={approved.attestationPda}>
                       Attestation en Solscan
                     </OnchainLink>
+                    <OnchainLink kind="tx" value={approved.txSignature}>
+                      Tx de emisión
+                    </OnchainLink>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     Attestation activa hasta el {fmtDate(approved.expiresAt)}. La
@@ -409,7 +475,7 @@ export function AttesterPanel() {
         >
           <ul className="divide-y divide-border">
             {verified.map((v) => {
-              const exp = daysUntil(v.expiresAt);
+              const exp = v.expiresAt ? daysUntil(v.expiresAt) : 0;
               const revoking = revokingId === v.id;
               return (
                 <li key={v.id} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0">
@@ -427,14 +493,19 @@ export function AttesterPanel() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <HashChip value={v.rootHash} label="root" />
+                      {v.rootHash && <HashChip value={v.rootHash} label="root" />}
+                      {v.attestationPda && (
+                        <OnchainLink value={v.attestationPda} />
+                      )}
                       <span
                         className={cn(
                           "shrink-0",
                           exp < 0 ? "text-bad" : exp <= 30 ? "text-gold" : "",
                         )}
                       >
-                        {exp < 0 ? "venció" : "hasta"} {fmtDate(v.expiresAt)}
+                        {v.expiresAt
+                          ? `${exp < 0 ? "venció" : "hasta"} ${fmtDate(v.expiresAt)}`
+                          : "—"}
                       </span>
                       {v.status === "VERIFIED" && !revoking && (
                         <button
@@ -442,6 +513,7 @@ export function AttesterPanel() {
                           onClick={() => {
                             setRevokingId(v.id);
                             setRevokeReason("");
+                            setRevokeError(null);
                           }}
                           className="rounded-md px-2 py-1 text-xs font-medium text-bad transition-colors hover:bg-bad/10"
                         >
@@ -455,7 +527,7 @@ export function AttesterPanel() {
                       className="flex flex-col gap-2 rounded-xl bg-background/60 p-3 sm:flex-row sm:items-center"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        if (revokeReason.trim()) handleRevoked(v);
+                        void handleRevoke(v);
                       }}
                     >
                       <label className="sr-only" htmlFor={`revoke-${v.id}`}>
@@ -471,10 +543,10 @@ export function AttesterPanel() {
                       <div className="flex gap-2">
                         <button
                           type="submit"
-                          disabled={!revokeReason.trim()}
+                          disabled={!revokeReason.trim() || revokeBusy}
                           className="rounded-lg bg-bad/15 px-3 py-2 text-sm font-medium text-bad transition-colors hover:bg-bad/25 disabled:opacity-40"
                         >
-                          Confirmar revocación
+                          {revokeBusy ? "Revocando…" : "Confirmar revocación"}
                         </button>
                         <button
                           type="button"
@@ -484,6 +556,11 @@ export function AttesterPanel() {
                           Cancelar
                         </button>
                       </div>
+                      {revokeError && (
+                        <p role="alert" className="w-full text-xs text-bad sm:basis-full">
+                          {revokeError}
+                        </p>
+                      )}
                     </form>
                   )}
                 </li>

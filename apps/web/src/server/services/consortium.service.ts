@@ -27,6 +27,7 @@ import type {
   ConsortiumSummary,
   PrepareTxResponse,
 } from "@/shared/api/consortia";
+import type { VerifyResponse } from "@/shared/api/verify";
 import type { Capabilities, TenderRequirements } from "@/shared/domain";
 import { MAX_MEMBERS, REQUIRED_LOCAL_BPS } from "@/shared/domain";
 import { fromHex, sha256 } from "@/shared/hashing";
@@ -95,6 +96,10 @@ export class ConsortiumService {
     private readonly txBuilder: TxBuilder,
     private readonly audit: AuditLog,
     private readonly contracts?: ContractsStore,
+    /** Opcional: habilita el listado ampliado para la minera demo (#23). */
+    private readonly users?: {
+      findById(id: string): Promise<{ isDemoMinera: boolean } | null>;
+    },
     private readonly reconciliation?: ConsortiumReconciliationPort,
   ) {}
 
@@ -272,6 +277,46 @@ export class ConsortiumService {
     };
   }
 
+  /**
+   * Listado según el actor: los socios ven los consorcios de sus empresas;
+   * la minera demo y el attester ven todos (no son miembros de ninguno pero
+   * operan sobre ellos: la minera liquida certificados, el attester audita).
+   */
+  async listForActor(
+    actor: Actor,
+    opts: { cursor?: string; limit?: number } = {},
+  ): Promise<{ items: ConsortiumSummary[]; nextCursor: string | null }> {
+    let all = false;
+    if (actor.role === "attester") {
+      all = true;
+    } else if (this.users) {
+      const user = await this.users.findById(actor.userId);
+      all = Boolean(user?.isDemoMinera);
+    }
+    if (!all || !this.store.listAll) {
+      return this.listForUser(actor.userId, opts);
+    }
+    const limit = opts.limit ?? 50;
+    const rows = await this.store.listAll();
+    const sorted = [...rows].sort(
+      (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
+    );
+    let start = 0;
+    if (opts.cursor) {
+      const idx = sorted.findIndex((c) => c.id === opts.cursor);
+      if (idx === -1) throw new AppError("VALIDATION", "Cursor inválido");
+      start = idx + 1;
+    }
+    const page = sorted.slice(start, start + limit);
+    return {
+      items: page.map(toSummary),
+      nextCursor:
+        start + limit < sorted.length && page.length > 0
+          ? page[page.length - 1].id
+          : null,
+    };
+  }
+
   async compatibility(id: string, actor: Actor): Promise<CompatibilityResponse> {
     const consortium = await this.requireConsortium(id);
     await this.assertActorCanAccess(actor.userId, id);
@@ -363,26 +408,7 @@ export class ConsortiumService {
   }
 
   /** Público: datos del QR sin CUIT completo. */
-  async verifyPublic(pda: string): Promise<{
-    consortiumPda: string;
-    status: ConsortiumRecord["status"];
-    fundTotal: string;
-    localShareBps: number;
-    contractHash: string | null;
-    deadlineAt: string | null;
-    members: Array<{
-      wallet: string;
-      shareBps: number;
-      isLocalJujuy: boolean;
-      cuitMasked: string | null;
-      legalName: string | null;
-      signed: boolean;
-      deposited: string;
-    }>;
-    chainVerified: boolean;
-    lastReconciledAt: string | null;
-    mismatches: number;
-  }> {
+  async verifyPublic(pda: string): Promise<VerifyResponse> {
     const consortium = await this.store.findByPda(pda);
     if (!consortium) {
       throw new AppError("NOT_FOUND", "Consorcio no encontrado");
@@ -403,6 +429,11 @@ export class ConsortiumService {
         deposited: m.deposited.toString(),
       });
     }
+
+    const txs = await this.store.listTxByEntity(consortium.id);
+    const tender = consortium.tenderId
+      ? await this.tenders.findById(consortium.tenderId)
+      : null;
 
     // `chainVerified` describe reconciliación BD ↔ cadena, no el historial de
     // intentos de tx/confirm. En modo Solana usamos el último run persistido y,
@@ -433,7 +464,6 @@ export class ConsortiumService {
     } else {
       // Fallback de desarrollo con FakeChain (sin reconciliation_runs reales).
       // En modo solana el puerto anterior siempre está cableado por container.
-      const txs = await this.store.listTxByEntity(consortium.id);
       mismatches = txs.filter((t) => t.status === "MISMATCH").length;
       chainVerified = mismatches === 0 && effectiveConsortium.status !== "DRAFT";
     }
@@ -443,12 +473,22 @@ export class ConsortiumService {
 
     return {
       consortiumPda: effectiveConsortium.consortiumPda!,
+      name: effectiveConsortium.name,
+      tenderTitle: tender?.title ?? null,
       status: effectiveConsortium.status,
       fundTotal: effectiveConsortium.fundTotal.toString(),
       localShareBps: effectiveConsortium.localShareBps,
       contractHash: effectiveConsortium.contractHash,
       deadlineAt: effectiveConsortium.deadlineAt?.toISOString() ?? null,
+      fundVault: effectiveConsortium.fundVault ?? null,
+      bidGuaranteePolicy: effectiveConsortium.bidGuaranteePolicy ?? null,
       members: memberViews,
+      txs: txs.map((t) => ({
+        signature: t.signature,
+        kind: t.kind,
+        status: t.status,
+        verifiedAt: t.verifiedAt.toISOString(),
+      })),
       chainVerified,
       lastReconciledAt: lastReconciledAt?.toISOString() ?? null,
       mismatches,
@@ -950,8 +990,16 @@ export class ConsortiumService {
         isLocalJujuy: company?.isLocalJujuy ?? false,
         deposited: m.deposited.toString(),
         signedAt: m.signedAt?.toISOString() ?? null,
+        signTx: m.signTx ?? null,
+        refundTx: m.refundTx ?? null,
       });
     }
+    const txs = (await this.store.listTxByEntity(consortium.id)).map((t) => ({
+      signature: t.signature,
+      kind: t.kind,
+      status: t.status,
+      verifiedAt: t.verifiedAt.toISOString(),
+    }));
     return {
       ...toSummary(consortium),
       members: memberViews,
@@ -959,6 +1007,13 @@ export class ConsortiumService {
       tenderRefHash: consortium.tenderRefHash,
       bidGuaranteePolicy: consortium.bidGuaranteePolicy,
       lastReconciledAt: consortium.lastReconciledAt?.toISOString() ?? null,
+      fundVault: consortium.fundVault ?? null,
+      reserveVault: consortium.reserveVault ?? null,
+      reserveBps: consortium.reserveBps,
+      expensePayees: consortium.expensePayees ?? [],
+      createTx: consortium.createTx ?? null,
+      outcomeTx: consortium.outcomeTx ?? null,
+      txs,
     };
   }
 }

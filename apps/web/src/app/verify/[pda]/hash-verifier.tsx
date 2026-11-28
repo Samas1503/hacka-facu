@@ -23,7 +23,7 @@ export function HashVerifier({
   exampleFile,
 }: {
   expectedHash: string;
-  exampleFile: { href: string; name: string; sizeBytes: number };
+  exampleFile?: { href: string; name: string; sizeBytes: number };
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [drag, setDrag] = useState(false);
@@ -146,15 +146,17 @@ export function HashVerifier({
         </p>
       )}
 
-      <a
-        href={exampleFile.href}
-        download={exampleFile.name}
-        className="inline-flex items-center justify-center gap-2 rounded-lg bg-secondary px-4 py-2.5 text-sm font-medium transition-colors hover:bg-track print:hidden"
-      >
-        <FileDown className="size-4" aria-hidden />
-        Descargar contrato de ejemplo (
-        {Math.round(exampleFile.sizeBytes / 1024)} KB)
-      </a>
+      {exampleFile && (
+        <a
+          href={exampleFile.href}
+          download={exampleFile.name}
+          className="inline-flex items-center justify-center gap-2 rounded-lg bg-secondary px-4 py-2.5 text-sm font-medium transition-colors hover:bg-track print:hidden"
+        >
+          <FileDown className="size-4" aria-hidden />
+          Descargar contrato de ejemplo (
+          {Math.round(exampleFile.sizeBytes / 1024)} KB)
+        </a>
+      )}
     </div>
   );
 }

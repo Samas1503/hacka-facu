@@ -84,6 +84,7 @@ function serviceFor(
     {} as TxBuilder,
     new MemoryAuditLog(),
     undefined,
+    undefined,
     reconciliation,
   );
 }
