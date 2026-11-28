@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { AppError } from "@/server/errors";
 import type {
   Address,
+  AttestParams,
   ChainReader,
   ChainVerifier,
   MemberInput,
@@ -19,6 +21,45 @@ function fakeUnsignedTx(label: string): UnsignedTx {
     blockhash: "11111111111111111111111111111111",
     lastValidBlockHeight: 1,
   };
+}
+
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+/** Base58 (alfabeto Bitcoin/Solana). Solo para direcciones/firmas simuladas. */
+export function fakeBase58(bytes: Uint8Array): string {
+  let n = BigInt(0);
+  for (const b of bytes) n = n * BigInt(256) + BigInt(b);
+  let out = "";
+  while (n > BigInt(0)) {
+    out = B58[Number(n % BigInt(58))] + out;
+    n /= BigInt(58);
+  }
+  for (const b of bytes) {
+    if (b !== 0) break;
+    out = "1" + out;
+  }
+  return out;
+}
+
+/** Instrucción simulada que devuelve el TxBuilder fake (attest/refresh/revoke). */
+export type FakeInstruction = {
+  fake: true;
+  kind: TxKind;
+  accounts: Record<string, Address>;
+  data: Record<string, unknown>;
+};
+
+export function isFakeInstruction(ix: unknown): ix is FakeInstruction {
+  return (
+    typeof ix === "object" &&
+    ix !== null &&
+    (ix as { fake?: unknown }).fake === true &&
+    typeof (ix as { kind?: unknown }).kind === "string"
+  );
+}
+
+function hex(bytes: Uint8Array): string {
+  return Buffer.from(bytes).toString("hex");
 }
 
 /**
@@ -121,15 +162,99 @@ export class FakeChain implements TxBuilder, ChainVerifier, ChainReader {
     );
   }
 
-  async attest(p: {
+  async attest(p: AttestParams): Promise<unknown[]> {
+    return [await this.attestIx("ATTEST", p)];
+  }
+
+  async refreshAttestation(p: AttestParams): Promise<unknown[]> {
+    return [await this.attestIx("REFRESH_ATTEST", p)];
+  }
+
+  async revokeAttestation(p: {
     authority: Address;
-    rootHash: Uint8Array;
-    cuitCommitment: Uint8Array;
-    isLocal: boolean;
-    expiresAt: bigint;
+    attestation: Address;
   }): Promise<unknown[]> {
-    void p;
-    return [];
+    const ix: FakeInstruction = {
+      fake: true,
+      kind: "REVOKE_ATTEST",
+      accounts: { attestation: p.attestation, authority: p.authority },
+      data: {},
+    };
+    return [ix];
+  }
+
+  /** PDA simulada determinística: base58(sha256("attestation" ‖ authority)). */
+  async attestationPda(authority: Address): Promise<Address> {
+    return fakeBase58(
+      createHash("sha256").update("attestation").update(authority).digest(),
+    );
+  }
+
+  private async attestIx(
+    kind: TxKind,
+    p: AttestParams,
+  ): Promise<FakeInstruction> {
+    return {
+      fake: true,
+      kind,
+      accounts: {
+        attestation: await this.attestationPda(p.authority),
+        authority: p.authority,
+      },
+      data: {
+        rootHash: hex(p.rootHash),
+        cuitCommitment: hex(p.cuitCommitment),
+        isLocal: p.isLocal,
+        expiresAt: p.expiresAt.toString(),
+      },
+    };
+  }
+
+  // --- "Envío" simulado (lo usa FakeAttesterSigner) ---
+
+  private verifyFailure: AppError | null = null;
+
+  /**
+   * Registra como confirmada una tx firmada por `signer` con instrucciones fake,
+   * para que `verify(signature)` la encuentre. Actualiza las attestations leídas
+   * por `getAttestation`.
+   */
+  submit(signature: string, signer: Address, instructions: unknown[]): void {
+    const ix = instructions.find(isFakeInstruction);
+    if (!ix) return;
+    this.verified.set(
+      signature,
+      FakeChain.event(
+        ix.kind,
+        signature,
+        { ...ix.accounts, signer },
+        { ...ix.data },
+      ),
+    );
+    const authority = ix.accounts.authority;
+    if (!authority) return;
+    if (ix.kind === "ATTEST" || ix.kind === "REFRESH_ATTEST") {
+      this.attestations.set(authority, {
+        ...ix.data,
+        authority,
+        issuer: signer,
+        revoked: false,
+      });
+    } else if (ix.kind === "REVOKE_ATTEST") {
+      const prev = this.attestations.get(authority);
+      if (prev) this.attestations.set(authority, { ...prev, revoked: true });
+    }
+  }
+
+  /** Tests: hace fallar todos los `verify` con `error` (`null` = normal). */
+  failVerify(
+    error: AppError | null = new AppError(
+      "CHAIN_MISMATCH",
+      "Verificación simulada fallida",
+      422,
+    ),
+  ): void {
+    this.verifyFailure = error;
   }
 
   // --- ChainVerifier ---
@@ -143,6 +268,7 @@ export class FakeChain implements TxBuilder, ChainVerifier, ChainReader {
     signature: string,
     expected: VerifyExpected,
   ): Promise<VerifiedEvent> {
+    if (this.verifyFailure) throw this.verifyFailure;
     const event = this.verified.get(signature);
     if (!event) {
       throw new AppError(
@@ -155,6 +281,19 @@ export class FakeChain implements TxBuilder, ChainVerifier, ChainReader {
         expected: expected.kind,
         actual: event.kind,
       });
+    }
+    for (const [key, want] of [
+      ["attestation", expected.entity.attestationPda],
+      ["consortium", expected.entity.consortiumPda],
+      ["signer", expected.entity.signer],
+    ] as const) {
+      const got = event.accounts[key];
+      if (want && got !== undefined && got !== want) {
+        throw new AppError("CHAIN_MISMATCH", `Cuenta ${key} no coincide`, 422, {
+          expected: want,
+          actual: got,
+        });
+      }
     }
     return event;
   }

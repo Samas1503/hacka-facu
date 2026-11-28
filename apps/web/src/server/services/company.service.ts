@@ -185,7 +185,8 @@ export function toPublicProfile(
     status: c.status,
     authorityWallet: c.authorityWallet,
     capabilities: c.capabilities,
-    // TODO(#16): resumen de la attestation vigente cuando exista el store.
+    // El detalle (GET /api/companies/:id) la completa con AttestationService.summary.
+    // TODO(#16): incluirla también en el directorio (list).
     attestation: null,
   };
   if (revealCuit) profile.cuit = c.cuit;

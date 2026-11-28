@@ -45,7 +45,7 @@ function isPdf(bytes: Uint8Array): boolean {
   );
 }
 
-function toMeta(d: DocumentRecord): DocumentMeta {
+export function toMeta(d: DocumentRecord): DocumentMeta {
   return {
     id: d.id,
     companyId: d.companyId,

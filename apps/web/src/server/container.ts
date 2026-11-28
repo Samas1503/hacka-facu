@@ -29,6 +29,13 @@ import {
   type DocumentCrypto,
   type DocumentStorage,
 } from "@/server/services/document.service";
+import { FakeAttesterSigner } from "@/server/chain/attester-signer";
+import type { AttesterSigner } from "@/server/ports/attester-signer";
+import type { AttestationsStore } from "@/server/ports/attestations";
+import { DrizzleAttestationsStore } from "@/server/ports/drizzle/attestations";
+import { dbBacked, getAppDb } from "@/server/ports/drizzle/db";
+import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
+import { AttestationService } from "@/server/services/attestation.service";
 
 /**
  * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
@@ -48,6 +55,8 @@ export type ContainerPorts = {
   cryptoService: DocumentCrypto;
   storageService: DocumentStorage;
   cuitPepper: string;
+  attestationsStore: AttestationsStore;
+  attesterSigner: AttesterSigner;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -180,9 +189,66 @@ export function getDocumentService(): DocumentService {
   return documentService;
 }
 
+// --- #16 attestations ---
+
+let memoryAttestations: InMemoryAttestationsStore | undefined;
+let drizzleAttestations: DrizzleAttestationsStore | undefined;
+let fakeAttesterSigner: FakeAttesterSigner | undefined;
+let attestationService: AttestationService | undefined;
+
+export function getAttestationsStore(): AttestationsStore {
+  if (overrides.attestationsStore) return overrides.attestationsStore;
+  if (dbBacked()) {
+    drizzleAttestations ??= new DrizzleAttestationsStore(getAppDb());
+    return drizzleAttestations;
+  }
+  memoryAttestations ??= new InMemoryAttestationsStore();
+  return memoryAttestations;
+}
+
+/**
+ * Firmante del attester. Por ahora siempre el fake (registra la tx en la
+ * FakeChain para que `verify` la encuentre). TODO(chain): SolanaAttesterSigner
+ * cuando exista el cliente real.
+ */
+export function getAttesterSigner(): AttesterSigner {
+  if (overrides.attesterSigner) return overrides.attesterSigner;
+  if (!fakeAttesterSigner) {
+    const verifier = getChainVerifier();
+    fakeAttesterSigner = new FakeAttesterSigner(
+      verifier instanceof FakeChain ? verifier : undefined,
+    );
+  }
+  return fakeAttesterSigner;
+}
+
+export function getAttestationService(): AttestationService {
+  attestationService ??= new AttestationService({
+    attestations: getAttestationsStore(),
+    companies: getCompaniesStore(),
+    documents: getDocumentsStore(),
+    documentService: getDocumentService(),
+    txBuilder: getTxBuilder(),
+    verifier: getChainVerifier(),
+    signer: getAttesterSigner(),
+    audit: getAuditLog(),
+  });
+  return attestationService;
+}
+
+function resetAttestations(full: boolean): void {
+  attestationService = undefined;
+  fakeAttesterSigner = undefined;
+  if (full) {
+    memoryAttestations = undefined;
+    drizzleAttestations = undefined;
+  }
+}
+
 /** Inyecta dependencias en tests (o FakeChain custom). */
 export function overrideContainer(partial: Partial<ContainerPorts>): void {
   overrides = { ...overrides, ...partial };
+  resetAttestations(false);
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
@@ -190,6 +256,7 @@ export function overrideContainer(partial: Partial<ContainerPorts>): void {
 
 export function resetContainer(): void {
   overrides = {};
+  resetAttestations(true);
   fakeSingleton = undefined;
   memoryStores = undefined;
   authService = undefined;
