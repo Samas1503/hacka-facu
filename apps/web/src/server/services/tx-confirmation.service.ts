@@ -26,11 +26,23 @@ export type TxHandlerContext = {
 export type TxHandler = (ctx: TxHandlerContext) => Promise<void>;
 
 /**
+ * Cómo interpretar `entityId` para un kind. Default: es un consorcio
+ * (`store.findById(entityId).consortiumPda`, `entityType: "consortium"`).
+ * Ej. DISTRIBUTE_PAYMENT: entityId = paymentId → consorcio del pago.
+ */
+export type TxEntityResolver = {
+  entityType: string;
+  /** PDA del consorcio esperado en la tx (undefined = no se valida). */
+  resolveConsortiumPda: (entityId: string) => Promise<string | undefined>;
+};
+
+/**
  * Confirma txs on-chain e idempotencia vía tx_log (clases.md §2 / checkeo-datos §3).
  * Handlers de ATTEST / DISTRIBUTE_PAYMENT se registran desde otros issues.
  */
 export class TxConfirmationService {
   private readonly handlers = new Map<TxKind, TxHandler>();
+  private readonly resolvers = new Map<TxKind, TxEntityResolver>();
 
   constructor(
     private readonly store: ConsortiaStore,
@@ -40,8 +52,24 @@ export class TxConfirmationService {
     this.registerBuiltins();
   }
 
-  registerTxHandler(kind: TxKind, fn: TxHandler): void {
+  registerTxHandler(
+    kind: TxKind,
+    fn: TxHandler,
+    resolver?: TxEntityResolver,
+  ): void {
     this.handlers.set(kind, fn);
+    if (resolver) this.resolvers.set(kind, resolver);
+    else this.resolvers.delete(kind);
+  }
+
+  private resolverFor(kind: TxKind): TxEntityResolver {
+    return (
+      this.resolvers.get(kind) ?? {
+        entityType: "consortium",
+        resolveConsortiumPda: async (id) =>
+          (await this.store.findById(id))?.consortiumPda ?? undefined,
+      }
+    );
   }
 
   async confirm(
@@ -67,9 +95,10 @@ export class TxConfirmationService {
       };
     }
 
-    const consortium = await this.store.findById(input.entityId);
+    const resolver = this.resolverFor(input.kind);
+    const entityType = resolver.entityType;
     const expectedEntity = {
-      consortiumPda: consortium?.consortiumPda ?? undefined,
+      consortiumPda: await resolver.resolveConsortiumPda(input.entityId),
       signer: actor.wallet,
     };
 
@@ -84,7 +113,7 @@ export class TxConfirmationService {
         await this.store.insertTx({
           signature: input.signature,
           kind: input.kind,
-          entityType: "consortium",
+          entityType,
           entityId: input.entityId,
           actorUserId: actor.userId,
           slot: null,
@@ -114,7 +143,7 @@ export class TxConfirmationService {
     await this.store.insertTx({
       signature: input.signature,
       kind: input.kind,
-      entityType: "consortium",
+      entityType,
       entityId: input.entityId,
       actorUserId: actor.userId,
       slot: event.slot,
@@ -131,7 +160,7 @@ export class TxConfirmationService {
       action: "TX_CONFIRMED",
       actorId: actor.userId,
       actorWallet: actor.wallet,
-      entityType: "consortium",
+      entityType,
       entityId: input.entityId,
       metadata: { kind: input.kind, signature: input.signature },
     });

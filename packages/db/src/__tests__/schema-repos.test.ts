@@ -264,6 +264,79 @@ describe("schema + repos (PGlite)", () => {
     expect(expense.amount).toBe(100_000n);
   });
 
+  it("payments.confirmWithShares es atómico e idempotente; update re-prepara", async () => {
+    const users = usersRepo(db);
+    const companies = companiesRepo(db);
+    const consortia = consortiaRepo(db);
+    const payments = paymentsRepo(db);
+
+    const owner = await users.upsertByWallet({
+      wallet: "PayCnfOwner1111111111111111111111111111",
+    });
+    const a = await companies.create({
+      legalName: "Cnf A",
+      cuit: "30712340011",
+      createdBy: owner.id,
+    });
+    const b = await companies.create({
+      legalName: "Cnf B",
+      cuit: "30712340022",
+      createdBy: owner.id,
+    });
+    const consortium = await consortia.create({ name: "Cnf Consortium" });
+
+    const prepared = await payments.create({
+      consortiumId: consortium.id,
+      reference: "CERT-CNF",
+      referenceHash: "f".repeat(64),
+      amount: 10n,
+      payerWallet: owner.wallet,
+    });
+    const updated = await payments.update(prepared.id, { amount: 1_000n, feeAmount: 5n });
+    expect(updated?.amount).toBe(1_000n);
+    expect(updated?.status).toBe("PREPARED");
+
+    const shares = [
+      { companyId: a.id, memberWallet: "WalletA", amount: 597n },
+      { companyId: b.id, memberWallet: "WalletB", amount: 398n },
+    ];
+    const confirmed = await payments.confirmWithShares(
+      prepared.id,
+      { txSignature: "CnfSig1", amount: 1_000n, feeAmount: 5n, reserveAmount: 0n },
+      shares,
+    );
+    expect(confirmed?.status).toBe("CONFIRMED");
+    expect(confirmed?.txSignature).toBe("CnfSig1");
+    expect(confirmed?.confirmedAt).toBeInstanceOf(Date);
+    expect(await payments.listSharesByPayment(prepared.id)).toHaveLength(2);
+
+    // Segunda vez: no duplica shares ni cambia la firma.
+    const again = await payments.confirmWithShares(
+      prepared.id,
+      { txSignature: "CnfSig2", amount: 1_000n, feeAmount: 5n, reserveAmount: 0n },
+      shares,
+    );
+    expect(again?.txSignature).toBe("CnfSig1");
+    expect(await payments.listSharesByPayment(prepared.id)).toHaveLength(2);
+
+    // Falla de FK en un share → no se confirma nada (una sola sentencia).
+    const other = await payments.create({
+      consortiumId: consortium.id,
+      reference: "CERT-CNF-2",
+      referenceHash: "0".repeat(64),
+      amount: 10n,
+      payerWallet: owner.wallet,
+    });
+    await expect(
+      payments.confirmWithShares(
+        other.id,
+        { txSignature: "CnfSig3", amount: 10n, feeAmount: 0n, reserveAmount: 0n },
+        [{ companyId: "00000000-0000-4000-8000-000000000000", memberWallet: "X", amount: 10n }],
+      ),
+    ).rejects.toThrow();
+    expect((await payments.findById(other.id))?.status).toBe("PREPARED");
+  });
+
   it("documents: consent_at + uploaded_by + updateReview object", async () => {
     const users = usersRepo(db);
     const companies = companiesRepo(db);
