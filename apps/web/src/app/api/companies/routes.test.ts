@@ -331,8 +331,8 @@ describe("/api/companies/:id/documents + /api/documents/:id/download", () => {
     const b = (
       await (await upload(id, uploadForm({ docType: "REG_290" }, fakePdf("b")))).json()
     ).data;
-    await docsStore.setReview(a.id, "APPROVED");
-    await docsStore.setReview(b.id, "APPROVED");
+    await docsStore.updateReview(a.id, { review: "APPROVED" });
+    await docsStore.updateReview(b.id, { review: "APPROVED" });
 
     const ra = (await docsStore.findById(a.id))!;
     const rb = (await docsStore.findById(b.id))!;

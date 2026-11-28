@@ -24,6 +24,13 @@ import { MemoryNoncesStore } from "@/server/ports/memory/nonces";
 import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
 import { MemoryUsersStore } from "@/server/ports/memory/users";
 import { drizzleConsortiaStore } from "@/server/ports/drizzle/consortia";
+import { dbBacked, getAppDb } from "@/server/ports/drizzle/db";
+import { DrizzleAuditLog } from "@/server/ports/drizzle/audit";
+import { DrizzleCompaniesStore } from "@/server/ports/drizzle/companies";
+import { DrizzleDocumentsStore } from "@/server/ports/drizzle/documents";
+import { DrizzleNoncesStore } from "@/server/ports/drizzle/nonces";
+import { DrizzleRateLimiter } from "@/server/ports/drizzle/rate-limit";
+import { DrizzleUsersStore } from "@/server/ports/drizzle/users";
 import { AuthService } from "@/server/services/auth.service";
 import { CompanyService } from "@/server/services/company.service";
 import { ConsortiumService } from "@/server/services/consortium.service";
@@ -44,7 +51,6 @@ import { FakeAttesterSigner } from "@/server/chain/attester-signer";
 import type { AttesterSigner } from "@/server/ports/attester-signer";
 import type { AttestationsStore } from "@/server/ports/attestations";
 import { DrizzleAttestationsStore } from "@/server/ports/drizzle/attestations";
-import { dbBacked, getAppDb } from "@/server/ports/drizzle/db";
 import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
 import { AttestationService } from "@/server/services/attestation.service";
 // --- #19 tenders ---
@@ -136,28 +142,75 @@ function getMemoryStores() {
   return memoryStores;
 }
 
+// --- #6 adaptadores Drizzle (@hacka/db/repos) ---
+let drizzleStores:
+  | {
+      users: DrizzleUsersStore;
+      nonces: DrizzleNoncesStore;
+      rateLimiter: DrizzleRateLimiter;
+      audit: DrizzleAuditLog;
+      companies: DrizzleCompaniesStore;
+      documents: DrizzleDocumentsStore;
+    }
+  | undefined;
+
+function getDrizzleStores() {
+  if (!drizzleStores) {
+    const db = getAppDb();
+    drizzleStores = {
+      users: new DrizzleUsersStore(db),
+      nonces: new DrizzleNoncesStore(db),
+      rateLimiter: new DrizzleRateLimiter(db),
+      audit: new DrizzleAuditLog(db),
+      companies: new DrizzleCompaniesStore(db),
+      documents: new DrizzleDocumentsStore(db),
+    };
+  }
+  return drizzleStores;
+}
+
 export function getUsersStore(): UsersStore {
-  return overrides.usersStore ?? getMemoryStores().users;
+  return (
+    overrides.usersStore ??
+    (dbBacked() ? getDrizzleStores().users : getMemoryStores().users)
+  );
 }
 
 export function getNoncesStore(): NoncesStore {
-  return overrides.noncesStore ?? getMemoryStores().nonces;
+  return (
+    overrides.noncesStore ??
+    (dbBacked() ? getDrizzleStores().nonces : getMemoryStores().nonces)
+  );
 }
 
 export function getRateLimiter(): RateLimiter {
-  return overrides.rateLimiter ?? getMemoryStores().rateLimiter;
+  return (
+    overrides.rateLimiter ??
+    (dbBacked()
+      ? getDrizzleStores().rateLimiter
+      : getMemoryStores().rateLimiter)
+  );
 }
 
 export function getAuditLog(): AuditLog {
-  return overrides.auditLog ?? getMemoryStores().audit;
+  return (
+    overrides.auditLog ??
+    (dbBacked() ? getDrizzleStores().audit : getMemoryStores().audit)
+  );
 }
 
 export function getCompaniesStore(): CompaniesStore {
-  return overrides.companiesStore ?? getMemoryStores().companies;
+  return (
+    overrides.companiesStore ??
+    (dbBacked() ? getDrizzleStores().companies : getMemoryStores().companies)
+  );
 }
 
 export function getDocumentsStore(): DocumentsStore {
-  return overrides.documentsStore ?? getMemoryStores().documents;
+  return (
+    overrides.documentsStore ??
+    (dbBacked() ? getDrizzleStores().documents : getMemoryStores().documents)
+  );
 }
 
 export function getCryptoService(): DocumentCrypto {
@@ -392,6 +445,7 @@ export function resetContainer(): void {
   fakeSingleton = undefined;
   memoryStores = undefined;
   memoryTendersStore = undefined;
+  drizzleStores = undefined;
   tenderService = undefined;
   authService = undefined;
   companyService = undefined;

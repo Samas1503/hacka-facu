@@ -1,7 +1,9 @@
+import { AppError } from "@/server/errors";
 import type {
   CompaniesStore,
   CompanyFilters,
   CompanyMemberRole,
+  CompanyPage,
   CompanyPatch,
   CompanyRecord,
   NewCompany,
@@ -40,10 +42,13 @@ export class InMemoryCompaniesStore implements CompaniesStore {
     return c ? clone(c) : null;
   }
 
-  async list(filters: CompanyFilters): Promise<CompanyRecord[]> {
+  async list(
+    filters: CompanyFilters,
+    opts?: { cursor?: string; limit?: number },
+  ): Promise<CompanyPage> {
     const q = filters.q?.trim().toLowerCase();
     const rubro = filters.rubro?.trim().toLowerCase();
-    return [...this.companies.values()]
+    const all = [...this.companies.values()]
       .filter((c) =>
         filters.verified === undefined
           ? true
@@ -58,8 +63,25 @@ export class InMemoryCompaniesStore implements CompaniesStore {
         (a, b) =>
           a.createdAt.getTime() - b.createdAt.getTime() ||
           (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
-      )
-      .map(clone);
+      );
+
+    let start = 0;
+    if (opts?.cursor) {
+      const idx = all.findIndex((c) => c.id === opts.cursor);
+      if (idx === -1) {
+        throw new AppError("VALIDATION", "Cursor inválido");
+      }
+      start = idx + 1;
+    }
+    const limit = opts?.limit;
+    const page =
+      limit === undefined ? all.slice(start) : all.slice(start, start + limit);
+    const hasMore = limit !== undefined && start + limit < all.length;
+    return {
+      items: page.map(clone),
+      nextCursor:
+        hasMore && page.length > 0 ? page[page.length - 1].id : null,
+    };
   }
 
   async update(id: string, patch: CompanyPatch): Promise<CompanyRecord | null> {
