@@ -26,17 +26,17 @@ describe("PDA helpers", () => {
   const consortiumId = 42;
 
   it("derives the config and attestation PDAs documented by the Anchor program", async () => {
-    expect((await findConfigPda())[0]).toBe("FWgqZWtXg8hJEBP59r4q1Zz7oiEThUSF3PDETsoZ3W1C");
-    expect((await findAttestationPda(authority))[0]).toBe("6GHqSAyD6nbfN69nAdG3i6BGWYUs3rjuUuosKfU1nEMV");
+    expect((await findConfigPda())[0]).toBe("8Eyhm9pL2RCthUVFuPS3TRgFZSwofN8LwCR1JSyzLWtj");
+    expect((await findAttestationPda(authority))[0]).toBe("HyKU74mJftrUVLtqcPYYYciMJHn5F2yUs1HVUMNcjyhL");
   });
 
   it("derives consortium, vault and receipt PDAs with the exact seed order", async () => {
     const [consortium] = await findConsortiumPda(creator, consortiumId);
-    expect(consortium).toBe("E4U4mgayE28V4LKcSaLwnLsXX4RCF5rrEhwVWcvoVjvb");
-    expect((await findFundVaultPda(consortium))[0]).toBe("5t4zrSp1hSRwbSj6xad3gqJjpbkpbzf55ZtoMYqzTBRk");
-    expect((await findReserveVaultPda(consortium))[0]).toBe("DE67v16BxuuGQD3jsGfsmWnkfRr9Xc97thspx2QTa7K5");
+    expect(consortium).toBe("5YLGdQvRKjRzZvmYMu3grYXUFK5A3XZxMuqeAEdU2pqw");
+    expect((await findFundVaultPda(consortium))[0]).toBe("4dBCApAGUP527s2Jv9zQdasAdJ7TkJQheFQEQTmVes72");
+    expect((await findReserveVaultPda(consortium))[0]).toBe("CjvvfPd8v2FwNfVeTddt8u3nEUBKpMarY36FVrjcfwGP");
     expect((await findPaymentReceiptPda(consortium, new Uint8Array(32).fill(9)))[0]).toBe(
-      "Gd5syCm6iJ5mWAnkJnPpFZef7i2J2WexJkKrbwcDjmB3",
+      "DQqPghU2istfrpPAk6buzYvpEDWKhr6g5VRVrLndo5Bf",
     );
   });
 });
@@ -61,7 +61,7 @@ describe("labels and generated event decoders", () => {
 describe("event CPI and instruction helpers", () => {
   it("derives the event authority PDA", async () => {
     const { findEventAuthorityPda } = await import("./index");
-    expect((await findEventAuthorityPda())[0]).toBe("8PVHq34dRYvbDBDyf7tRcWBPy6RwgBJDPRaAm3qcRsJw");
+    expect((await findEventAuthorityPda())[0]).toBe("FUsoSakHabBZnZoZpmc5GrvbvvzTkCfoNFcp3qBjcwtF");
   });
 
   it("strips the Anchor CPI event tag before using generated decoders", async () => {

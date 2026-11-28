@@ -2,7 +2,7 @@
 
 Tooling TypeScript para preparar y demostrar el programa `consortium_builder` en **Solana Devnet**.
 
-> **Alcance:** estos scripts no deployan el programa. Asumen que `E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj` ya está deployado en Devnet. Nunca imprimen claves privadas: solo pubkeys, PDAs, signatures y links de Solscan.
+> **Alcance:** estos scripts no deployan el programa. Asumen que `4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ` ya está deployado en Devnet. Nunca imprimen claves privadas: solo pubkeys, PDAs, signatures y links de Solscan.
 
 ## Requisitos
 

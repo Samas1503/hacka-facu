@@ -84,7 +84,7 @@ runMain("init-config", async () => {
     feePayer: admin,
     instructions: setup.instructions,
     details: [
-      `programa: ${solscanAccountUrl("E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj")}`,
+      `programa: ${solscanAccountUrl("4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ")}`,
       `attester: ${attester} (${source})`,
       `usdc mint: ${usdcMint}`,
       `treasury ATA: ${setup.treasury} (owner ${treasuryOwner})`,

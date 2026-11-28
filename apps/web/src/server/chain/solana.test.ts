@@ -40,14 +40,14 @@ describe("PDAs del cliente Codama", () => {
     const [receipt] = await findPaymentReceiptPda(consortium, new Uint8Array(32).fill(2));
     const [eventAuthority] = await findEventAuthorityPda();
 
-    expect(PROGRAM_ID).toBe("E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj");
-    expect(config).toBe("FWgqZWtXg8hJEBP59r4q1Zz7oiEThUSF3PDETsoZ3W1C");
-    expect(attestation).toBe("9U2eoXnvrXDnSkoFW8djyWkLqMbmeQ7sJJbJY8hxL5hg");
-    expect(consortium).toBe("FNg9udiHeywDooMUJBXC89Y3Mihk8MfsFpMnHE3mCEAp");
-    expect(fundVault).toBe("4ZLQGdXfrAPCN6zCS9L6QLmwa4qa44MLMaTdxP6VytS3");
-    expect(reserveVault).toBe("3KQFd3R97pQe4CfF8TD6fnKDU4Tc4K9H6xZgVv1shDNB");
-    expect(receipt).toBe("EcjXerBJPyjqS5P1uQhbtxusXmrtnY7FfqssucHBY9rG");
-    expect(eventAuthority).toBe("8PVHq34dRYvbDBDyf7tRcWBPy6RwgBJDPRaAm3qcRsJw");
+    expect(PROGRAM_ID).toBe("4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ");
+    expect(config).toBe("8Eyhm9pL2RCthUVFuPS3TRgFZSwofN8LwCR1JSyzLWtj");
+    expect(attestation).toBe("83ywTjSsJudcA5HT4WSjTdEEuks4qJawawvvf2Bcobp4");
+    expect(consortium).toBe("8NdKU5DT1vdb32R6Tcg8DXGasF5cey2pu8fsxsuQC7hW");
+    expect(fundVault).toBe("HnutZLTe9KKGFjJtSqaFKjoQVXupKHcH3dyB7HxmnENC");
+    expect(reserveVault).toBe("GheFnTzSL6VE4dhRUasQmYTabwrEPFZQ58r94P1yYg4F");
+    expect(receipt).toBe("865xjsxQYjYrDf8yTe8pbgQahxSRgChTkxvvonjue9bt");
+    expect(eventAuthority).toBe("FUsoSakHabBZnZoZpmc5GrvbvvzTkCfoNFcp3qBjcwtF");
   });
 });
 

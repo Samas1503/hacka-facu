@@ -47,7 +47,7 @@ const serverEnvSchema = z
     SOLANA_PROGRAM_ID: z
       .string()
       .min(32)
-      .default("E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj"),
+      .default("4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ"),
 
     // Solana RPC
     SOLANA_RPC_URL: z.string().url().default("https://api.devnet.solana.com"),
