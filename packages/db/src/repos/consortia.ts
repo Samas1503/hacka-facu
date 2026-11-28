@@ -162,6 +162,10 @@ export function consortiaRepo(db: DbOrTx) {
       return db.select().from(contractApprovals).where(eq(contractApprovals.draftId, draftId));
     },
 
+    async clearApprovals(draftId: string) {
+      await db.delete(contractApprovals).where(eq(contractApprovals.draftId, draftId));
+    },
+
     async upsertVoiceSummary(consortiumId: string, contractHash: string, blobPath: string) {
       const [row] = await db
         .insert(voiceSummaries)

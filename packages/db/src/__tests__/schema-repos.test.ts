@@ -189,6 +189,12 @@ describe("schema + repos (PGlite)", () => {
     const approvals = await consortia.listApprovals(draft.id);
     expect(approvals).toHaveLength(2);
 
+    await consortia.clearApprovals(draft.id);
+    expect(await consortia.listApprovals(draft.id)).toHaveLength(0);
+    // Re-aprobar para poder congelar.
+    await consortia.approveDraft(draft.id, c1.id, owner.id);
+    await consortia.approveDraft(draft.id, c2.id, owner.id);
+
     const frozen = await consortia.freezeDraft(draft.id);
     expect(frozen?.frozen).toBe(true);
   });
