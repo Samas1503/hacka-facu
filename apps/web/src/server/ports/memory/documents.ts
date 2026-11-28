@@ -64,17 +64,4 @@ export class InMemoryDocumentsStore implements DocumentsStore {
     d.reviewedAt = patch.reviewedAt ?? new Date();
     return structuredClone(d);
   }
-
-  /** Solo tests/seed: simula la revisión del attester (#16). */
-  async setReview(
-    id: string,
-    review: DocumentRecord["review"],
-    reviewedBy: string | null = null,
-  ): Promise<void> {
-    const d = this.docs.get(id);
-    if (!d) return;
-    d.review = review;
-    d.reviewedBy = reviewedBy;
-    d.reviewedAt = new Date();
-  }
 }
