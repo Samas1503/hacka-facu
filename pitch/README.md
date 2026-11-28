@@ -78,7 +78,7 @@ Imaginate que sos una PyME de Jujuy y sale una licitación de litio. Sola no lle
 Ganamos con una tarifa por cada UTE constituida, una suscripción mensual al Pasaporte y una comisión chica sobre cada cobro que dividimos.
 
 ### 7 · Cierre — 7 s
-Somos Samuel, Mauricio, Mayko y Franco. Tu próxima UTE puede estar sellada antes de que cierre la licitación. Reclamá tu Pasaporte PyME. ¡Gracias!
+Somos Samuel y Franco. Tu próxima UTE puede estar sellada antes de que cierre la licitación. Reclamá tu Pasaporte PyME. ¡Gracias!
 
 ## Estructura
 
