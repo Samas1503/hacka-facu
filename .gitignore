@@ -25,8 +25,12 @@ test-ledger/
 *keypair*.json
 id.json
 scripts/devnet/demo-wallets.json
+scripts/devnet/out/
 
 # varios
 .DS_Store
 *.log
 coverage/
+
+# hyperframes (pitch deck): historial y artefactos locales
+pitch/.hyperframes/
