@@ -2,7 +2,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { fakeBase58 } from "@/server/chain/fake";
-import { AppError } from "@/server/errors";
 import type { AttesterSigner } from "@/server/ports/attester-signer";
 
 /** Destino opcional de las tx "enviadas" (FakeChain.submit). */
@@ -51,36 +50,4 @@ export class FakeAttesterSigner implements AttesterSigner {
   }
 }
 
-/**
- * Firmante real (solo Devnet) con la keypair de `ATTESTER_SECRET_KEY` (base58).
- * TODO(chain): implementar con el cliente de `packages/solana-client` cuando exista
- * (cargar keypair, armar la tx con blockhash reciente, firmar, enviar y confirmar).
- * P2: Solana Keychain (KMS). No se usa todavía: el container devuelve el fake.
- */
-export class SolanaAttesterSigner implements AttesterSigner {
-  constructor(
-    private readonly secretKey: () => string | undefined = () =>
-      process.env.ATTESTER_SECRET_KEY,
-  ) {}
-
-  publicKey(): string {
-    this.requireKey();
-    // TODO(chain): derivar la pubkey de la keypair.
-    throw new AppError("INTERNAL", "AttesterSigner real no implementado");
-  }
-
-  async signAndSend(instructions: unknown[]): Promise<string> {
-    void instructions;
-    this.requireKey();
-    // TODO(chain): firmar y enviar contra el RPC (SOLANA_RPC_URL).
-    throw new AppError("INTERNAL", "AttesterSigner real no implementado");
-  }
-
-  private requireKey(): string {
-    const key = this.secretKey();
-    if (!key) {
-      throw new AppError("INTERNAL", "ATTESTER_SECRET_KEY no configurada");
-    }
-    return key;
-  }
-}
+export { SolanaAttesterSigner, parseAttesterSecretKey } from "./solana-attester-signer";

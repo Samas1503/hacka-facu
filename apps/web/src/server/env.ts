@@ -42,6 +42,13 @@ const serverEnvSchema = z
     ELEVENLABS_API_KEY: z.string().optional(),
     ELEVENLABS_VOICE_ID: z.string().optional(),
 
+    // Adaptador blockchain: FakeChain sigue siendo el default seguro.
+    CHAIN_ADAPTER: z.enum(["fake", "solana"]).default("fake"),
+    SOLANA_PROGRAM_ID: z
+      .string()
+      .min(32)
+      .default("E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj"),
+
     // Solana RPC
     SOLANA_RPC_URL: z.string().url().default("https://api.devnet.solana.com"),
     SOLANA_RPC_URL_FALLBACK: z.string().url().optional(),
@@ -50,6 +57,13 @@ const serverEnvSchema = z
     // Burner keypairs de la demo: solo tienen sentido en Devnet
     NEXT_PUBLIC_DEMO_WALLETS: z.string().optional(),
   })
+  .refine(
+    (env) => env.CHAIN_ADAPTER !== "solana" || Boolean(env.ATTESTER_SECRET_KEY),
+    {
+      message: "ATTESTER_SECRET_KEY es requerida cuando CHAIN_ADAPTER=solana",
+      path: ["ATTESTER_SECRET_KEY"],
+    },
+  )
   .refine(
     (env) =>
       !env.NEXT_PUBLIC_DEMO_WALLETS || env.SOLANA_CLUSTER === "devnet",

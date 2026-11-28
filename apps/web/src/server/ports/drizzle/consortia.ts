@@ -185,6 +185,10 @@ export function drizzleConsortiaStore(): ConsortiaStore {
       return row ? mapMember(row) : null;
     },
 
+    async listAll() {
+      return (await consortia.list()).map(mapConsortium);
+    },
+
     async listByCompanyIds(companyIds) {
       if (companyIds.length === 0) return [];
       const seen = new Set<string>();
