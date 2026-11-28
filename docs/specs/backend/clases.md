@@ -34,7 +34,7 @@ ReconciliationService*  ChainReader*, repos
 - `sign(payload) / verify(token)` con `jose` (HS256, `SESSION_SECRET`). Cookie `session`: httpOnly, Secure, SameSite=Lax, 12 h.
 
 ### `CompanyService`
-- `create(userId, { legalName, cuit, rubro, isLocalJujuy, authorityWallet })`. Valida el dígito verificador del CUIT y que no esté ya reclamado (si lo está, devuelve `CONFLICT` y queda `UNCLAIMED` hasta que lo valide el attester). Calcula `cuitCommitment`.
+- `create(userId, { legalName, cuit, rubro, isLocalJujuy, authorityWallet, capabilities? })` (`capabilities` es P1, para el matcheo; se puede editar después con `PATCH`). Valida el dígito verificador del CUIT y que no esté ya reclamado (si lo está, devuelve `CONFLICT` y queda `UNCLAIMED` hasta que lo valide el attester). Calcula `cuitCommitment`.
 - `list(filters)`, `getPublicProfile(id)` (nunca devuelve el CUIT completo a quien no es miembro: `30-XXXXXXXX-9`).
 - `setStatus(id, status, actor)`.
 
@@ -63,7 +63,7 @@ ReconciliationService*  ChainReader*, repos
 ### `TenderService`
 - `createFromUrl(url)`: `ScraperService.scrape(url)` (Firecrawl) → `AiService.extractRequirements(text)`.
 - `createFromPdf(file)`: extrae el texto del PDF → IA.
-- Resultado `TenderRequirements` (zod): `{ title, miningCompany, deadline, requiredLocalBps, minFleet, requiredCertifications[], requiredExperienceYears, bidGuaranteePct, estimatedAmountUsd }`.
+- Resultado `TenderRequirements` (zod): `{ title, miningCompany, deadline, requiredLocalBps, minFleet: { trucks, machines }, requiredCertifications[], requiredExperienceYears, requiredServices[], bidGuaranteePct, estimatedAmountUsd }`. Usa las mismas unidades que `companies.capabilities` (`{ fleet: { trucks, machines }, certifications[], experienceYears, services[] }`) para que el matcheo compare campo a campo. El schema `Capabilities` vive en `src/shared/domain.ts`.
 
 ### `AiService`
 - `extractRequirements(text)`, `fillContract(template, data)`. Usa `generateObject` del AI SDK con schema zod. El texto del pliego va **delimitado como dato**, con una instrucción de ignorar órdenes que contenga. Se guardan `model` y `promptVersion`.

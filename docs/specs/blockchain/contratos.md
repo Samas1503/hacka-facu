@@ -74,7 +74,16 @@ pub struct Member {
 `token::mint = config.usdc_mint`, `token::authority = consortium`. Custodia **solo el Fondo Común**; los cobros no pasan por acá, así no se mezclan.
 
 ### Reserve vault (P1, cascada) — token account PDA `["reserve_vault", consortium]`
-`token::mint = config.usdc_mint`, `token::authority = consortium`. Recibe la **reserva para gastos comunes** que se descuenta de cada cobro (ver la cascada en `distribute_payment`). Está separado del fund vault, así los aportes de los socios y los cobros no se mezclan. Campo nuevo en `Consortium`: `pub reserve_bps: u16` (0 a 3000, máximo 30% del neto). **Con `reserve_bps = 0` el comportamiento es idéntico al P0**, así que la cascada no bloquea nada.
+`token::mint = config.usdc_mint`, `token::authority = consortium`. Recibe la **reserva para gastos comunes** que se descuenta de cada cobro (ver la cascada en `distribute_payment`). Está separado del fund vault, así los aportes de los socios y los cobros no se mezclan. Campos nuevos en `Consortium`:
+```rust
+pub reserve_bps: u16,             // 0 a 3000 (máximo 30% del neto)
+#[max_len(4)]
+pub expense_payees: Vec<Pubkey>,  // destinatarios permitidos para pay_expense, fijados al crear
+pub reserve_bump: u8,
+```
+**Con `reserve_bps = 0` el comportamiento es idéntico al P0**, así que la cascada no bloquea nada. Cuando se implemente, `create_consortium` recibe `reserve_bps` y `expense_payees` e **inicializa siempre** el reserve vault (aunque `reserve_bps = 0`), así no hay inicializaciones condicionales.
+
+**Por qué una lista de destinatarios:** el producto existe para que el representante no maneje la plata solo. Con la lista, los destinatarios (subcontratista, cuenta de impuestos, etc.) se fijan al crear el consorcio, todos los socios los aceptan al hacer `sign_and_fund` y el representante solo puede pagar a esas wallets. P2: aprobación M-de-N por gasto.
 
 ### `PaymentReceipt` — PDA `["payment", consortium, reference_hash]`
 ```rust
@@ -84,6 +93,7 @@ pub struct PaymentReceipt {
     pub payer: Pubkey,
     pub amount: u64,       // total pagado
     pub fee: u64,
+    pub reserve: u64,      // (P1, cascada) lo que fue al reserve vault; 0 en el P0
     pub paid_at: i64,
     pub bump: u8,
 }
@@ -130,7 +140,7 @@ Su existencia impide pagar dos veces el mismo certificado (falla el `init`) y si
 
 **`attest_company`**: `attester == config.attester`, `expires_at > now`. Hace `init` de la PDA (el payer es el attester). Emite `CompanyAttested`.
 
-**`create_consortium(id, members: Vec<MemberInput>, representative_index: u8, contract_hash, tender_ref_hash, deadline_ts)`**
+**`create_consortium(id, members: Vec<MemberInput>, representative_index: u8, contract_hash, tender_ref_hash, deadline_ts)`** (P1, cascada: `+ reserve_bps: u16, expense_payees: Vec<Pubkey>`)
 - `2 ≤ members.len() ≤ MAX_MEMBERS`, sin authorities duplicadas, `Σ share_bps == 10_000`, cada `share_bps > 0` y `fund_amount > 0`.
 - `creator` ∈ members; `representative_index < len`.
 - `deadline_ts > now` y `deadline_ts ≤ now + 30 días`.
@@ -140,6 +150,7 @@ Su existencia impide pagar dos veces el mismo certificado (falla el `init`) y si
   - `issuer == config.attester`, `!revoked`, `expires_at > deadline_ts`
 - `local_share_bps = Σ share_bps de los miembros con is_local`; exige `≥ 3_000`.
 - `contract_hash != [0;32]`.
+- (P1, cascada) `reserve_bps ≤ 3_000` (`ReserveTooHigh`); `expense_payees.len() ≤ 4` y sin duplicados (`TooManyPayees` / `DuplicatePayee`); si `reserve_bps > 0`, al menos un destinatario (`MissingPayees`).
 - Inicializa `Consortium` + fund vault y emite `ConsortiumCreated`.
 
 **`sign_and_fund`**: `status == Open`, `now ≤ deadline_ts`, el firmante es miembro y `!signed`. Se pasa su attestation y se re-chequea que esté vigente y no revocada (así una revocación entre la creación y la firma bloquea). `transfer_checked(member_ata → fund_vault, fund_amount)`, después `signed = true`, `deposited = fund_amount`. Si firmaron todos → `Sealed` + `ConsortiumSealed`.
@@ -158,7 +169,7 @@ Su existencia impide pagar dos veces el mismo certificado (falla el `init`) y si
 - `fee = amount * fee_bps / 10_000` → `treasury`.
 - `net = amount - fee`; `share_i = net * bps_i / 10_000` para i < n-1; **el último miembro recibe el remanente** (`net - Σ`), así el total cuadra exacto.
 - Transferencias directas `payer_ata → member_ata_i` (remaining accounts en orden, se valida owner y mint). No pasa por ningún vault.
-- `total_distributed += net`, `payments_count += 1`. Emite `PaymentDistributed { consortium, reference_hash, amount, fee, shares: Vec<u64> }`.
+- `total_distributed += distributable` (en el P0 `distributable = net`; con la cascada, `net - reserve`), `payments_count += 1`. `PaymentReceipt.reserve` guarda la reserva (0 en el P0). Emite `PaymentDistributed { consortium, reference_hash, amount, fee, shares: Vec<u64> }`.
 - Aritmética con `checked_*` y `u128` para las multiplicaciones.
 
 **Cascada (P1)**: el reparto deja de ser sobre el neto completo y pasa a tener tres escalones, en la misma tx:
@@ -168,14 +179,14 @@ Su existencia impide pagar dos veces el mismo certificado (falla el `init`) y si
 
 El evento `PaymentDistributed` suma `reserve: u64`. Ejemplo para la demo: 50.000 USDC, fee 50 bps y reserva 1.000 bps → 250 fee · 4.975 reserva · 44.775 repartidos 45/35/20.
 
-**`pay_expense(amount, expense_ref_hash)`** (P1): `status == Awarded`, firma el `representative`, `amount ≤ saldo del reserve vault`, `expense_ref_hash != 0`. Transfiere `reserve_vault → payee_ata` (el payee viene como cuenta y queda en el evento). Emite `ExpensePaid { consortium, payee, amount, expense_ref_hash, timestamp }`. Así cualquier socio puede auditar en qué se gastó la reserva.
+**`pay_expense(amount, expense_ref_hash)`** (P1): `status == Awarded`, firma el `representative`, **`payee ∈ consortium.expense_payees`** (`PayeeNotAllowed`) y el ATA del payee se valida por owner y mint, `amount ≤ saldo del reserve vault`, `expense_ref_hash != 0`. Transfiere `reserve_vault → payee_ata` (el payee viene como cuenta y queda en el evento). Emite `ExpensePaid { consortium, payee, amount, expense_ref_hash, timestamp }`. Así cualquier socio puede auditar en qué se gastó la reserva.
 
 ## 5. Eventos
 Se usa `emit_cpi!` (los eventos quedan en inner instructions y no se pierden si se truncan los logs; el checkeo los decodifica desde ahí):
 `CompanyAttested`, `AttestationRefreshed`, `AttestationRevoked`, `ConsortiumCreated`, `MemberFunded`, `MemberWithdrew`, `ConsortiumSealed`, `ConsortiumRefunded`, `OutcomeSet`, `FundReleased`, `PaymentDistributed`, `ExpensePaid` (P1). Todos incluyen la pubkey del consorcio o la attestation y un `timestamp`.
 
 ## 6. Errores (`#[error_code]`)
-`Unauthorized`, `InvalidAttester`, `AttestationRevoked`, `AttestationExpired`, `AttestationMismatch`, `TooManyMembers`, `TooFewMembers`, `DuplicateMember`, `InvalidShares`, `InsufficientLocalShare`, `CreatorNotMember`, `InvalidDeadline`, `InvalidStatus`, `DeadlinePassed`, `DeadlineNotReached`, `AlreadySigned`, `NotSigned`, `NotMember`, `InvalidTokenAccount`, `InvalidAmount`, `InvalidHash`, `FeeTooHigh`, `MathOverflow`, `ReserveTooHigh` (P1), `InsufficientReserve` (P1).
+`Unauthorized`, `InvalidAttester`, `AttestationRevoked`, `AttestationExpired`, `AttestationMismatch`, `TooManyMembers`, `TooFewMembers`, `DuplicateMember`, `InvalidShares`, `InsufficientLocalShare`, `CreatorNotMember`, `InvalidDeadline`, `InvalidStatus`, `DeadlinePassed`, `DeadlineNotReached`, `AlreadySigned`, `NotSigned`, `NotMember`, `InvalidTokenAccount`, `InvalidAmount`, `InvalidHash`, `FeeTooHigh`, `MathOverflow`, `ReserveTooHigh`, `InsufficientReserve`, `TooManyPayees`, `DuplicatePayee`, `MissingPayees`, `PayeeNotAllowed` (los últimos seis, P1).
 
 ## 7. Seguridad del programa
 - Ninguna instrucción le permite al admin mover fondos de los vaults (no hay backdoor).

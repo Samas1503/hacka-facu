@@ -19,7 +19,7 @@ Conectar wallet → firmar el mensaje SIWS (`GET /auth/nonce` → `signMessage` 
 Resumen: estado del pasaporte, consorcios activos con su estado y deadline, acciones pendientes ("firmá y fondeá el consorcio X antes de…", "tu ART vence en 5 días").
 
 ### 2.3 Onboarding de empresa — P0
-Wizard en 3 pasos: (1) datos: razón social, CUIT con validación de dígito, rubro, "inscripta en el Registro de Proveedores Locales (Dec. 290/24)" → `POST /companies`; (2) subir documentos por tipo (AFIP libre deuda, ART, Registro 290, ISO, estatuto) con fecha de emisión y vencimiento, PDF ≤ 4 MB, barra de progreso y **checkbox de consentimiento Ley 25.326** → `POST /companies/:id/documents`; (3) enviado a verificación.
+Wizard en 3 pasos: (1) datos: razón social, CUIT con validación de dígito, rubro, "inscripta en el Registro de Proveedores Locales (Dec. 290/24)" y (P1, para el matcheo) **capacidades**: flota (camiones, máquinas), certificaciones, años de experiencia y servicios → `POST /companies`; (2) subir documentos por tipo (AFIP libre deuda, ART, Registro 290, ISO, estatuto) con fecha de emisión y vencimiento, PDF ≤ 4 MB, barra de progreso y **checkbox de consentimiento Ley 25.326** → `POST /companies/:id/documents`; (3) enviado a verificación.
 
 ### 2.4 Mi Pasaporte — P0
 `StatusBadge` (Pendiente / Verificado por Plataforma / Vencido / Revocado), lista de documentos con vigencia (semáforo), attestation on-chain (PDA, `root_hash` como `HashChip`, vencimiento, link a Solscan), botón "actualizar documento" (vuelve a revisión).
@@ -35,7 +35,7 @@ Lista + "Cargar pliego": pegar URL (Firecrawl) o subir PDF → spinner "la IA es
 
 ### 2.8 Sala de Armado — P0 (pantalla estrella)
 Layout en 3 columnas:
-- **Socios:** agregar empresas del directorio, sliders/inputs de % (deben sumar 100%), aporte al Fondo Común por socio, representante (Art. 1465), deadline de firma, número de póliza de la Garantía de Oferta (dato) y (P1) **% de reserva para gastos comunes** (0–30%, por defecto 10%).
+- **Socios:** agregar empresas del directorio, sliders/inputs de % (deben sumar 100%), aporte al Fondo Común por socio, representante (Art. 1465), deadline de firma, número de póliza de la Garantía de Oferta (dato) y (P1) **% de reserva para gastos comunes** (0–30%; **por defecto 0%** hasta que la cascada esté desplegada en Devnet, después 10% sugerido) con su **lista de destinatarios permitidos** (hasta 4 wallets con etiqueta: subcontratista, impuestos...), obligatoria si la reserva es > 0. La UI aclara que el representante solo va a poder pagar a esas wallets.
 - **Compatibilidad** (live, `GET /consortia/:id/compatibility`): medidor de **cupo local** con línea en 30%, checklist de requisitos del pliego ✓/✗, alertas (attestation vencida antes del deadline, socio no verificado).
 - **Contrato:** "Generar contrato con IA" → vista del contrato (markdown/PDF) con las secciones fijas marcadas como "plantilla legal" y las completadas por IA resaltadas · diff entre versiones (P1) · **aprobaciones** por socio · disclaimer "requiere revisión legal; la firma con wallet no es firma digital" · reproductor del **resumen de voz** (ElevenLabs, unos 7 s, P1).
 - CTA final **"Crear consorcio en Solana"** (habilitado solo con contrato aprobado por todos, cupo ≥ 30%, bps = 100% y todas las attestations vigentes) → `useTxFlow('create')`.
@@ -51,7 +51,10 @@ Layout en 3 columnas:
 ### 2.10 Cobros — P0
 - Rol **Minera (demo)**: formulario "Pagar certificado de obra" (consorcio adjudicado, n.º de certificado, monto en USDC-test) con la etiqueta **"Liquidación simulada — en producción: transferencia bancaria + rampa regulada"** → `useTxFlow('distribute')`.
 - Rol socio: historial de cobros del consorcio con el reparto por socio (barras 45/35/20), fee y link a la tx. Animación del split "en 1 segundo" para la demo.
-- (P1, cascada) La animación muestra los tres escalones: **fee → reserva para gastos comunes → socios**. Pestaña "Reserva": saldo del reserve vault y lista de gastos pagados (`ExpensePaid`). El representante tiene un botón **"Pagar gasto común"** (payee, monto, referencia) → `useTxFlow('expense')`.
+- (P1, cascada) La animación muestra los tres escalones: **fee → reserva para gastos comunes → socios**. Pestaña "Reserva": saldo del reserve vault y lista de gastos pagados (`ExpensePaid`). El representante tiene un botón **"Pagar gasto común"** (payee elegido de la lista de destinatarios permitidos, monto, referencia) → `useTxFlow('expense')`.
+
+### 2.11 Faucet Devnet — P0
+Botón en el header: "Cargar SOL + USDC de prueba" → `POST /devnet/faucet`. Muestra los saldos actuales de la wallet.
 
 ### 2.12 Matcheo de socios — P1
 Desde el detalle de una licitación: botón **"Buscar socios"** → `POST /tenders/:id/matches` → spinner "la IA está armando consorcios posibles" → 2–3 tarjetas de propuesta. Cada tarjeta tiene:
@@ -61,9 +64,6 @@ Desde el detalle de una licitación: botón **"Buscar socios"** → `POST /tende
 - CTA **"Armar esta UTE"** → crea el borrador (`POST /consortia` precargado) y lleva a la Sala de Armado.
 
 Si la IA falla, se muestra la propuesta del fallback determinístico con la etiqueta "sugerencia automática".
-
-### 2.11 Faucet Devnet — P0
-Botón en el header: "Cargar SOL + USDC de prueba" → `POST /devnet/faucet`. Muestra los saldos actuales de la wallet.
 
 ## 3. Estados y errores
 - Skeletons al cargar, estados vacíos con CTA y errores con acción de reintento.

@@ -70,7 +70,7 @@ Lo mismo vale para `sign_and_fund`, `withdraw_before_seal`, `refund_if_expired`,
 ### 3.5 Cobro simulado
 Rol Minera: `POST /api/consortia/:id/payments/prepare { reference, amount }` → tx `distribute_payment` (referencia = hash del número de certificado) → firma → `tx/confirm` → se guardan `payments` y `payment_shares`.
 
-(P1, cascada) `payments.reserve_amount` guarda lo que fue a la reserva. Los gastos comunes: `POST /api/consortia/:id/tx/expense { payeeWallet, amount, reference }` (solo el representante) → `pay_expense` → `tx/confirm` → tabla `expenses`.
+(P1, cascada) El borrador del consorcio (`PATCH /consortia/:id`) suma `reserveBps` y `expensePayees` (máximo 4, obligatorio si `reserveBps > 0`), que se pasan a `create_consortium`. `payments.reserve_amount` guarda lo que fue a la reserva. Los gastos comunes: `POST /api/consortia/:id/tx/expense { payeeWallet, amount, reference }` (solo el representante) → `pay_expense` → `tx/confirm` → tabla `expenses`.
 
 ### 3.6 Matcheo de socios (P1)
 `POST /api/tenders/:id/matches` → `MatchingService.propose(tenderId)`:

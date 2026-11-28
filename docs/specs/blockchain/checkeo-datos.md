@@ -24,6 +24,7 @@ class TxBuilder {
   signAndFund(p: { consortium: Address; member: Address }): Promise<UnsignedTx>
   withdraw(...), refundIfExpired(...), setOutcome(...), releaseFund(...)
   distributePayment(p: { consortium: Address; payer: Address; amount: bigint; referenceHash: Uint8Array }): Promise<UnsignedTx>
+  payExpense(p: { consortium: Address; representative: Address; payee: Address; amount: bigint; expenseRefHash: Uint8Array }): Promise<UnsignedTx> // P1, cascada
   attest(p: { authority: Address; rootHash; cuitCommitment; isLocal; expiresAt }): Promise<Instruction[]> // la firma AttesterSigner
 }
 // UnsignedTx = { base64: string; version: 0 | 1; blockhash; lastValidBlockHeight }
@@ -33,7 +34,7 @@ Resuelve las PDAs y los ATAs y arma las remaining accounts en el orden de `conso
 ## 3. `ChainVerifier`
 ```ts
 type TxKind = 'ATTEST' | 'REFRESH_ATTEST' | 'REVOKE_ATTEST' | 'CREATE_CONSORTIUM' | 'SIGN_AND_FUND' | 'WITHDRAW'
-            | 'REFUND_EXPIRED' | 'SET_OUTCOME' | 'RELEASE_FUND' | 'DISTRIBUTE_PAYMENT';
+            | 'REFUND_EXPIRED' | 'SET_OUTCOME' | 'RELEASE_FUND' | 'DISTRIBUTE_PAYMENT' | 'PAY_EXPENSE' /* P1 */;
 type VerifiedEvent = { kind: TxKind; signature: string; slot: bigint; blockTime: number; accounts: Record<string, Address>; data: ... };
 
 verify(signature: string, expected: { kind: TxKind; entity: { consortiumPda?: Address; attestationPda?: Address; signer?: Address } }): Promise<VerifiedEvent>
@@ -75,14 +76,17 @@ Todas validan owner == `PROGRAM_ID`, discriminator y tamaño antes de decodifica
 | `tender_ref_hash`, `deadline`, `representative`, `local_share_bps` | `consortia.*` | campos | alta |
 | saldo del vault | Σ `deposited` de los miembros firmados no reembolsados | balance del token account `fund_vault` | crítica |
 | depósitos por miembro | `consortium_members.deposited` | `members[i].deposited` | alta |
+| (P1) `reserve_bps` y `expense_payees` | `consortia.reserve_bps`, `consortia.expense_payees` | campos | crítica |
+| (P1) saldo de la reserva | Σ `payments.reserve_amount` − Σ `expenses.amount` (− lo repartido en `release_fund`) | balance del token account `reserve_vault` | crítica |
 
 ### 5.3 Cobros
 | Chequeo | Detalle | Severidad |
 |---|---|---|
-| cada `payments` CONFIRMED tiene su `PaymentReceipt` | amount, fee y payer iguales | crítica |
+| cada `payments` CONFIRMED tiene su `PaymentReceipt` | amount, fee, **reserve** (`reserve_amount`) y payer iguales | crítica |
 | cada `PaymentReceipt` on-chain tiene su fila en la BD | si falta → **auto-backfill** desde el evento de la tx | media |
-| Σ shares por pago == amount − fee | `payment_shares` | alta |
-| `total_distributed` y `payments_count` | Σ(amount − fee) y count de la BD | alta |
+| Σ shares por pago == amount − fee − reserve | `payment_shares` (en el P0 `reserve = 0`) | alta |
+| `total_distributed` y `payments_count` | Σ(amount − fee − reserve) y count de la BD | alta |
+| (P1) cada `expenses` tiene su evento `ExpensePaid` y viceversa | payee ∈ `expense_payees`, monto y referencia; si falta en la BD → **auto-backfill** desde la tx | crítica |
 
 ### 5.4 Privacidad (P1)
 Escanear los datos de las cuentas del programa buscando el CUIT (11 dígitos) o el `legal_name` de las empresas de la BD. Cualquier coincidencia es **crítica**.

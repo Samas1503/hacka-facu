@@ -112,6 +112,7 @@ tx_kind:            ATTEST | REFRESH_ATTEST | REVOKE_ATTEST | CREATE_CONSORTIUM 
 | bid_guarantee_policy | text | número de póliza (dato, no se custodia) |
 | reserve_bps | smallint default 0 | (P1, cascada) % del neto que va a la reserva |
 | reserve_vault | varchar(44) | (P1, cascada) PDA `["reserve_vault", consortium]` |
+| expense_payees | jsonb default '[]' | (P1, cascada) `[{ wallet, label }]`, máximo 4; igual al campo on-chain |
 | contract_draft_id | uuid FK | versión aprobada |
 | contract_hash | char(64) | |
 | tender_ref_hash | char(64) | |

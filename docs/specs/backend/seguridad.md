@@ -66,7 +66,7 @@ Implementado en `src/shared/hashing.ts` (lo usan el backend y el checkeo de Mayk
 ## 6. Hardening
 - **Headers** (`next.config` / middleware): CSP con `connect-src` limitado al RPC, Blob y la API; `X-Frame-Options: DENY`; `Referrer-Policy: strict-origin-when-cross-origin`; HSTS.
 - **CSRF:** SameSite=Lax + validar que `Origin` coincida con `NEXT_PUBLIC_APP_URL` en métodos que no sean GET.
-- **Rate limit:** tabla `rate_limits` en Neon (ventana fija) para `auth/*`, `faucet`, `tenders` (IA) y `contract/generate`. P1: Upstash si se agrega.
+- **Rate limit:** tabla `rate_limits` en Neon (ventana fija) para `auth/*`, `faucet`, `tenders` (IA), `contract/generate` y `tenders/:id/matches` (IA, P1). P1: Upstash si se agrega.
 - **Validación:** zod en todos los inputs. Las pubkeys se validan con `isAddress()` de Kit.
 - **Datos on-chain como no confiables:** chequear owner, discriminator y tamaño antes de decodificar. Nunca meter datos on-chain en prompts.
 - **Logs:** nunca loguear secretos, documentos ni el CUIT completo. Los errores van con `requestId`.
@@ -86,6 +86,7 @@ Implementado en `src/shared/hashing.ts` (lo usan el backend y el checkeo de Mayk
 | `ATTESTER_ADMIN_WALLETS` | server | wallets con rol attester en el dashboard (CSV) |
 | `USDC_MINT_AUTHORITY_SECRET` | server | mint authority del USDC de prueba (faucet) |
 | `CRON_SECRET` | server | cron |
+| `SIMULATED_APY_BPS` | server | (P1) APY del yield simulado, por defecto 500 (5%) |
 | `AI_MODEL` + key del proveedor (`AI_GATEWAY_API_KEY` u otra) | server | IA |
 | `FIRECRAWL_API_KEY`, `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | server | sponsors |
 | `SOLANA_RPC_URL`, `SOLANA_RPC_URL_FALLBACK`, `SOLANA_CLUSTER` | server | RPC |
