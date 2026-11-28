@@ -31,3 +31,6 @@ scripts/devnet/out/
 .DS_Store
 *.log
 coverage/
+
+# hyperframes (pitch deck): historial y artefactos locales
+pitch/.hyperframes/
