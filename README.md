@@ -37,7 +37,7 @@ pnpm dev                                       # http://localhost:3000
 |---|---|
 | `pnpm dev` / `pnpm build` | levanta / compila la app web |
 | `pnpm typecheck` | chequea tipos en todo el monorepo |
-| `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle sobre Neon |
+| `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle sobre Neon (rama **dev**; ver `packages/db/README.md`) |
 | `pnpm anchor:build` / `anchor:test` | programa `consortium_builder` |
 | `pnpm client:generate` | IDL → cliente TS (Codama) |
 

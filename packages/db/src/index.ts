@@ -1,5 +1,8 @@
 import { neon, Pool } from "@neondatabase/serverless";
 import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
+import type { NeonDatabase } from "drizzle-orm/neon-serverless";
+import type { PgDatabase } from "drizzle-orm/pg-core";
+
 import * as schema from "./schema";
 
 export function createDb(url = process.env.DATABASE_URL) {
@@ -32,4 +35,12 @@ export function getPool(): Pool {
   return pool;
 }
 
+/** Cliente Drizzle tipado (Neon HTTP, Neon Pool/tx o PGlite). */
+export type DbClient =
+  | NeonHttpDatabase<typeof schema>
+  | NeonDatabase<typeof schema>
+  | PgDatabase<any, typeof schema>;
+
 export { schema };
+export * as enums from "./enums";
+export * as repos from "./repos";
