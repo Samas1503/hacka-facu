@@ -12,6 +12,7 @@ import { StorageService } from "@/server/integrations/storage";
 import type { AuditLog } from "@/server/ports/audit";
 import type { CompaniesStore } from "@/server/ports/companies";
 import type { ConsortiaStore } from "@/server/ports/consortia";
+import type { ContractsStore } from "@/server/ports/contracts";
 import type { DocumentsStore } from "@/server/ports/documents";
 import type { NoncesStore } from "@/server/ports/nonces";
 import type { RateLimiter } from "@/server/ports/rate-limit";
@@ -19,11 +20,13 @@ import type { UsersStore } from "@/server/ports/users";
 import { MemoryAuditLog } from "@/server/ports/memory/audit";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
 import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
+import { InMemoryContractsStore } from "@/server/ports/memory/contracts";
 import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
 import { MemoryNoncesStore } from "@/server/ports/memory/nonces";
 import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
 import { MemoryUsersStore } from "@/server/ports/memory/users";
 import { drizzleConsortiaStore } from "@/server/ports/drizzle/consortia";
+import { drizzleContractsStore } from "@/server/ports/drizzle/contracts";
 import { AuthService } from "@/server/services/auth.service";
 import { CompanyService } from "@/server/services/company.service";
 import { ConsortiumService } from "@/server/services/consortium.service";
@@ -33,6 +36,11 @@ import {
   type AttestationsReader,
   type TendersReader,
 } from "@/server/services/consortium.deps";
+import {
+  ContractService,
+  type ContractAi,
+  type ContractPdf,
+} from "@/server/services/contract.service";
 import { CryptoService } from "@/server/services/crypto.service";
 import {
   DocumentService,
@@ -40,6 +48,7 @@ import {
   type DocumentStorage,
 } from "@/server/services/document.service";
 import { TxConfirmationService } from "@/server/services/tx-confirmation.service";
+import { VoiceService } from "@/server/services/voice.service";
 import { FakeAttesterSigner } from "@/server/chain/attester-signer";
 import type { AttesterSigner } from "@/server/ports/attester-signer";
 import type { AttestationsStore } from "@/server/ports/attestations";
@@ -50,6 +59,8 @@ import { AttestationService } from "@/server/services/attestation.service";
 // --- #19 tenders ---
 import { AiService } from "@/server/ai/ai.service";
 import { ScraperService } from "@/server/integrations/firecrawl";
+import { ElevenLabsClient } from "@/server/integrations/elevenlabs";
+import { PdfService } from "@/server/pdf/pdf.service";
 import { DrizzleTendersStore } from "@/server/ports/drizzle/tenders";
 import { InMemoryTendersStore } from "@/server/ports/memory/tenders";
 import type { TendersStore } from "@/server/ports/tenders";
@@ -86,6 +97,11 @@ export type ContainerPorts = {
   consortiaStore: ConsortiaStore;
   attestationsReader: AttestationsReader;
   tendersReader: TendersReader;
+  // --- #19 contract ---
+  contractsStore: ContractsStore;
+  contractAi: ContractAi;
+  contractPdf: ContractPdf;
+  elevenLabs: ElevenLabsClient;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -99,6 +115,7 @@ let memoryStores:
       companies: InMemoryCompaniesStore;
       documents: InMemoryDocumentsStore;
       consortia: InMemoryConsortiaStore;
+      contracts: InMemoryContractsStore;
     }
   | undefined;
 
@@ -131,6 +148,7 @@ function getMemoryStores() {
       companies: new InMemoryCompaniesStore(),
       documents: new InMemoryDocumentsStore(),
       consortia: new InMemoryConsortiaStore(),
+      contracts: new InMemoryContractsStore(),
     };
   }
   return memoryStores;
@@ -358,9 +376,64 @@ export function getConsortiumService(): ConsortiumService {
       getTendersReader(),
       getTxBuilder(),
       getAuditLog(),
+      getContractsStore(),
     );
   }
   return consortiumService;
+}
+
+// --- #19 contract ---
+
+let contractService: ContractService | undefined;
+let voiceService: VoiceService | undefined;
+let memoryContractsStore: InMemoryContractsStore | undefined;
+
+export function getContractsStore(): ContractsStore {
+  if (overrides.contractsStore) return overrides.contractsStore;
+  if (dbBacked()) return drizzleContractsStore();
+  memoryContractsStore ??= getMemoryStores().contracts;
+  return memoryContractsStore;
+}
+
+export function getContractAi(): ContractAi {
+  if (overrides.contractAi) return overrides.contractAi;
+  // AiService real (getAiService tipa solo extractRequirements para tenders).
+  return overrides.aiService
+    ? (overrides.aiService as unknown as ContractAi)
+    : new AiService();
+}
+
+export function getContractPdf(): ContractPdf {
+  return overrides.contractPdf ?? new PdfService();
+}
+
+export function getElevenLabs(): ElevenLabsClient {
+  return overrides.elevenLabs ?? new ElevenLabsClient();
+}
+
+export function getContractService(): ContractService {
+  contractService ??= new ContractService(
+    getContractsStore(),
+    getConsortiaStore(),
+    getCompaniesStore(),
+    getTendersReader(),
+    getContractAi(),
+    getContractPdf(),
+    getStorageService(),
+  );
+  return contractService;
+}
+
+export function getVoiceService(): VoiceService {
+  voiceService ??= new VoiceService(
+    getContractsStore(),
+    getConsortiaStore(),
+    getCompaniesStore(),
+    getContractService(),
+    getElevenLabs(),
+    getStorageService(),
+  );
+  return voiceService;
 }
 
 export function getTxConfirmationService(): TxConfirmationService {
@@ -384,6 +457,8 @@ export function overrideContainer(partial: Partial<ContainerPorts>): void {
   documentService = undefined;
   consortiumService = undefined;
   txConfirmationService = undefined;
+  contractService = undefined;
+  voiceService = undefined;
 }
 
 export function resetContainer(): void {
@@ -392,10 +467,13 @@ export function resetContainer(): void {
   fakeSingleton = undefined;
   memoryStores = undefined;
   memoryTendersStore = undefined;
+  memoryContractsStore = undefined;
   tenderService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
   consortiumService = undefined;
   txConfirmationService = undefined;
+  contractService = undefined;
+  voiceService = undefined;
 }

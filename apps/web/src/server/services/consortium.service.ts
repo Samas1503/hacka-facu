@@ -15,6 +15,7 @@ import type {
   ExpensePayee,
   NewConsortiumMember,
 } from "@/server/ports/consortia";
+import type { ContractsStore } from "@/server/ports/contracts";
 import type {
   AttestationsReader,
   TendersReader,
@@ -77,6 +78,7 @@ export class ConsortiumService {
     private readonly tenders: TendersReader,
     private readonly txBuilder: TxBuilder,
     private readonly audit: AuditLog,
+    private readonly contracts?: ContractsStore,
   ) {}
 
   async createDraft(
@@ -174,6 +176,14 @@ export class ConsortiumService {
       })),
     );
 
+    const membersChanged = Boolean(patch.members);
+    const agreementTouched =
+      membersChanged ||
+      patch.representativeCompanyId !== undefined ||
+      patch.deadlineAt !== undefined ||
+      patch.bidGuaranteePolicy !== undefined ||
+      patch.name !== undefined;
+
     const updated = await this.store.update(id, {
       name: patch.name?.trim(),
       representativeCompanyId: patch.representativeCompanyId,
@@ -186,8 +196,18 @@ export class ConsortiumService {
       expensePayees: patch.expensePayees,
       fundTotal,
       localShareBps,
+      ...(agreementTouched
+        ? { contractHash: null, contractDraftId: null }
+        : {}),
     });
     if (!updated) throw new AppError("NOT_FOUND", "Consorcio no encontrado");
+
+    if (agreementTouched && this.contracts) {
+      const drafts = await this.contracts.listDrafts(id);
+      for (const d of drafts) {
+        await this.contracts.clearApprovals(d.id);
+      }
+    }
 
     await this.audit.log({
       action: "CONSORTIUM_DRAFT_UPDATE",
@@ -394,13 +414,24 @@ export class ConsortiumService {
     if (consortium.status !== "DRAFT") {
       throw new AppError("CONFLICT", "create exige estado DRAFT", 409);
     }
-    // TODO(#19 contrato): exigir draft congelado + aprobaciones de todos.
-    if (!consortium.contractHash) {
+    if (!consortium.contractHash || !consortium.contractDraftId) {
       throw new AppError(
         "CONFLICT",
-        "Contrato no aprobado: contract_hash requerido",
+        "Contrato no aprobado: se requiere draft congelado con contract_hash",
         409,
       );
+    }
+    if (this.contracts) {
+      const draft = await this.contracts.findDraftById(
+        consortium.contractDraftId,
+      );
+      if (!draft?.frozen || draft.sha256 !== consortium.contractHash) {
+        throw new AppError(
+          "CONFLICT",
+          "Contrato no congelado o hash no coincide con el draft",
+          409,
+        );
+      }
     }
 
     const compat = await this.compatibility(consortium.id, actor);
