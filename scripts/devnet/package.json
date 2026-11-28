@@ -1,0 +1,26 @@
+{
+  "name": "@hacka/devnet-scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "create-usdc-mint": "tsx create-usdc-mint.ts",
+    "init-config": "tsx init-config.ts",
+    "fund-wallets": "tsx fund-wallets.ts",
+    "e2e-demo": "tsx e2e-demo.ts",
+    "inspect": "tsx inspect.ts",
+    "self-test": "tsx self-test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hacka/solana-client": "workspace:*",
+    "@solana-program/system": "0.16.0",
+    "@solana-program/token": "0.18.0",
+    "@solana/kit": "8.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

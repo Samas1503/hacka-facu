@@ -46,7 +46,9 @@ type DemoWalletsFile = {
 
 function loadWallets(): DemoWallets {
   const candidates = [
+    resolve(process.cwd(), "scripts/devnet/out/demo-wallets.json"),
     resolve(process.cwd(), "scripts/devnet/demo-wallets.json"),
+    resolve(process.cwd(), "../../scripts/devnet/out/demo-wallets.json"),
     resolve(process.cwd(), "../../scripts/devnet/demo-wallets.json"),
   ];
   for (const path of candidates) {
