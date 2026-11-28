@@ -36,6 +36,17 @@ import { DrizzleAttestationsStore } from "@/server/ports/drizzle/attestations";
 import { dbBacked, getAppDb } from "@/server/ports/drizzle/db";
 import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
 import { AttestationService } from "@/server/services/attestation.service";
+// --- #19 tenders ---
+import { AiService } from "@/server/ai/ai.service";
+import { ScraperService } from "@/server/integrations/firecrawl";
+import { DrizzleTendersStore } from "@/server/ports/drizzle/tenders";
+import { InMemoryTendersStore } from "@/server/ports/memory/tenders";
+import type { TendersStore } from "@/server/ports/tenders";
+import {
+  TenderService,
+  type TenderAi,
+  type TenderScraper,
+} from "@/server/services/tender.service";
 
 /**
  * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
@@ -57,6 +68,9 @@ export type ContainerPorts = {
   cuitPepper: string;
   attestationsStore: AttestationsStore;
   attesterSigner: AttesterSigner;
+  tendersStore: TendersStore;
+  scraperService: TenderScraper;
+  aiService: TenderAi;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -245,10 +259,40 @@ function resetAttestations(full: boolean): void {
   }
 }
 
+// --- #19 tenders ---
+let memoryTendersStore: InMemoryTendersStore | undefined;
+let tenderService: TenderService | undefined;
+
+export function getTendersStore(): TendersStore {
+  if (overrides.tendersStore) return overrides.tendersStore;
+  if (dbBacked()) return new DrizzleTendersStore();
+  memoryTendersStore ??= new InMemoryTendersStore();
+  return memoryTendersStore;
+}
+
+export function getScraperService(): TenderScraper {
+  return overrides.scraperService ?? new ScraperService();
+}
+
+export function getAiService(): TenderAi {
+  return overrides.aiService ?? new AiService();
+}
+
+export function getTenderService(): TenderService {
+  tenderService ??= new TenderService(
+    getTendersStore(),
+    getScraperService(),
+    getAiService(),
+    getStorageService(),
+  );
+  return tenderService;
+}
+
 /** Inyecta dependencias en tests (o FakeChain custom). */
 export function overrideContainer(partial: Partial<ContainerPorts>): void {
   overrides = { ...overrides, ...partial };
   resetAttestations(false);
+  tenderService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
@@ -259,6 +303,8 @@ export function resetContainer(): void {
   resetAttestations(true);
   fakeSingleton = undefined;
   memoryStores = undefined;
+  memoryTendersStore = undefined;
+  tenderService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
