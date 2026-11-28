@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- bootstrap cliente: estas cargas son externas y dependen de la sesión demo */
 "use client";
 
 import {
@@ -16,22 +17,22 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
-import { sha256 } from "@/shared/hashing";
+import { useRole } from "@/components/layout/role-context";
+import { apiFetch, apiErrorMessage } from "@/lib/api-client";
+import { companyToDemoCompany, tenderToDemoTender, usdcToMicroString } from "@/lib/api-adapters";
+import { signSendAndConfirm } from "@/lib/solana-tx";
+import { useApiQuery } from "@/lib/use-api-query";
+import { ListCompaniesResponse } from "@/shared/api/companies";
+import { PrepareTxResponse } from "@/shared/api/consortia";
+import { ApproveContractResponse, GenerateContractResponse, GetContractResponse } from "@/shared/api/contracts";
+import { ListTendersResponse, TenderDetail as TenderDetailSchema } from "@/shared/api/tenders";
 import { bpsToPct, formatUsdc } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   buildContractSections,
-  buildContractText,
-  DEFAULT_TENDER,
-  demoDirectory,
   evaluateAlerts,
   evaluateRequirements,
-  findTender,
-  serverTenders,
-  storedTenders,
-  subscribeStoredTenders,
   type ContractInput,
   type DemoCompany,
 } from "@/shared/mocks/sala";
@@ -57,11 +58,13 @@ type TxPhase =
   | "confirming"
   | "done";
 
-const seedMembers = (): SalaMember[] => [
-  { company: demoDirectory[0], bps: 4500 }, // Vial Andina (no local)
-  { company: demoDirectory[1], bps: 2000 }, // Logística Puna (local) → cupo 20% < 30%
-  { company: demoDirectory[2], bps: 3500 }, // SegurNOA (no local)
-];
+const seedMembers = (directory: DemoCompany[]): SalaMember[] => {
+  const preferred = ["pyme1", "pyme2", "pyme3"]
+    .map((r) => directory.find((c) => c.roleId === r))
+    .filter((c): c is DemoCompany => !!c);
+  const chosen = (preferred.length >= 2 ? preferred : directory.filter((c) => c.verified).slice(0, 3)).slice(0, 3);
+  return chosen.map((company, i) => ({ company, bps: [4500, 3500, 2000][i] ?? Math.round(10000 / chosen.length) }));
+};
 
 const daysBefore = (iso: string, days: number) =>
   new Date(new Date(iso).getTime() - days * 86_400_000)
@@ -78,15 +81,43 @@ export function SalaClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const licitacion = searchParams.get("licitacion");
-  // Los pliegos cargados en la sesión viven en sessionStorage (store externo).
-  const stored = useSyncExternalStore(
-    subscribeStoredTenders,
-    storedTenders,
-    serverTenders,
-  );
-  const tender = (licitacion && findTender(licitacion, stored)) || DEFAULT_TENDER;
+  const { role, session } = useRole();
 
-  const [members, setMembers] = useState<SalaMember[]>(seedMembers);
+  const tendersQuery = useApiQuery(`tenders:${session.authVersion}`, () =>
+    apiFetch("/api/tenders", ListTendersResponse),
+  );
+  const tenderId = licitacion || tendersQuery.data?.items[0]?.id || "";
+  const tenderQuery = useApiQuery(`tender:${tenderId}:${session.authVersion}`, () =>
+    tenderId
+      ? apiFetch(`/api/tenders/${tenderId}`, TenderDetailSchema)
+      : Promise.reject(new Error("Todavía no hay pliegos cargados")),
+  );
+  const companiesQuery = useApiQuery(`companies:${session.authVersion}`, () =>
+    apiFetch("/api/companies?limit=100", ListCompaniesResponse),
+  );
+  const tender = tenderQuery.data
+    ? tenderToDemoTender(tenderQuery.data)
+    : {
+        id: "",
+        title: "",
+        miningCompany: "",
+        deadline: new Date().toISOString(),
+        requiredLocalBps: 3000,
+        minFleet: { trucks: 0, machines: 0 },
+        requiredCertifications: [],
+        requiredExperienceYears: 0,
+        requiredServices: [],
+        bidGuaranteePct: 0,
+        estimatedAmountUsd: 0,
+        sourceUrl: null,
+        createdAt: new Date().toISOString(),
+      };
+  const directory = useMemo(
+    () => (companiesQuery.data?.items ?? []).map(companyToDemoCompany),
+    [companiesQuery.data],
+  );
+
+  const [members, setMembers] = useState<SalaMember[]>([]);
   // null = el usuario no tocó el campo: toma el default del pliego activo
   // (así funciona también cuando el pliego se resuelve después de montar).
   const [fundTotalInput, setFundTotalInput] = useState<number | null>(null);
@@ -97,9 +128,7 @@ export function SalaClient() {
     fundTotalInput ??
     Math.round((tender.estimatedAmountUsd * tender.bidGuaranteePct) / 100);
   const signDeadline = signDeadlineInput ?? daysBefore(tender.deadline, 3);
-  const [representativeId, setRepresentativeId] = useState(
-    () => seedMembers()[0].company.id,
-  );
+  const [representativeId, setRepresentativeId] = useState("");
   const [policy, setPolicy] = useState("POL-2026-0042");
   const [reserveBps, setReserveBps] = useState(1000);
   const [payees, setPayees] = useState<ReservePayee[]>([
@@ -112,6 +141,9 @@ export function SalaClient() {
   const [contractHash, setContractHash] = useState<string | null>(null);
   const [approvedIds, setApprovedIds] = useState<string[]>([]);
   const [signingId, setSigningId] = useState<string | null>(null);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [contractVersion, setContractVersion] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
   // Snapshot de los datos usados al generar: si cambian, el contrato queda "viejo".
   const [snapshot, setSnapshot] = useState<ContractInput | null>(null);
 
@@ -119,6 +151,15 @@ export function SalaClient() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  useEffect(() => {
+    if (members.length > 0 || directory.length === 0) return;
+    const seeded = seedMembers(directory);
+    if (seeded.length > 0) {
+      setMembers(seeded);
+      setRepresentativeId(seeded[0].company.id);
+    }
+  }, [directory, members.length]);
 
   const localBps = members
     .filter((m) => m.company.isLocal)
@@ -198,52 +239,107 @@ export function SalaClient() {
     setMembers((ms) => rescaleTo(ms.filter((_, i) => i !== index), 10000));
   }
 
-  function generate() {
+  async function syncDraft(): Promise<string> {
+    if (!tender) throw new Error("No hay pliego seleccionado");
+    const deadlineIso = new Date(signDeadline).toISOString();
+    const body = {
+      name: consortiumNameFromTender(tender),
+      tenderId: tender.id,
+      members: members.map((m) => ({
+        companyId: m.company.id,
+        shareBps: m.bps,
+        fundAmount: usdcToMicroString(Math.round((fundTotal * m.bps) / 10000)),
+      })),
+      representativeCompanyId: representativeId,
+      deadlineAt: deadlineIso,
+      bidGuaranteePolicy: policy,
+      reserveBps,
+      expensePayees: payees.filter((p) => p.label.trim() && p.wallet.trim()),
+    };
+    if (draftId) {
+      await apiFetch(`/api/consortia/${draftId}`, undefined, { method: "PATCH", body });
+      return draftId;
+    }
+    const res = await apiFetch("/api/consortia", undefined, { method: "POST", body }) as { id: string };
+    setDraftId(res.id);
+    return res.id;
+  }
+
+  async function generate() {
     timers.current.forEach(clearTimeout);
     timers.current = [];
+    setError(null);
     setPhase("generating");
     setGenStep(0);
     setApprovedIds([]);
     setContractHash(null);
-    // TODO(api): POST /api/consortia/:id/contract/generate → devuelve
-    // draftId, version, sha256 y contentMdPreview (consortia.ts §generate).
     GEN_STEPS.forEach((_, i) =>
       timers.current.push(setTimeout(() => setGenStep(i), 800 * i)),
     );
-    timers.current.push(
-      setTimeout(async () => {
-        setPhase("generated");
-        setSnapshot(contractInput);
-        const text = buildContractText(contractInput);
-        const hash = await sha256(new TextEncoder().encode(text));
-        setContractHash(hash);
-      }, 800 * GEN_STEPS.length),
-    );
+    try {
+      const id = await syncDraft();
+      const version = await apiFetch(`/api/consortia/${id}/contract/generate`, GenerateContractResponse, {
+        method: "POST",
+        body: {},
+      });
+      await apiFetch(`/api/consortia/${id}/contract`, GetContractResponse);
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      setPhase("generated");
+      setSnapshot(contractInput);
+      setContractHash(version.sha256);
+      setContractVersion(version.version);
+      setApprovedIds([]);
+    } catch (err) {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      setPhase("idle");
+      setError(apiErrorMessage(err));
+    }
   }
 
-  function approve(company: DemoCompany) {
+  async function approve(company: DemoCompany) {
+    if (!draftId || !contractVersion) return;
+    setError(null);
     setSigningId(company.id);
-    // TODO(api): POST /api/consortia/:id/contract/approve { companyId, version }
-    timers.current.push(
-      setTimeout(() => {
-        setApprovedIds((ids) =>
-          ids.includes(company.id) ? ids : [...ids, company.id],
-        );
-        setSigningId(null);
-      }, 750),
-    );
+    try {
+      const res = await apiFetch(`/api/consortia/${draftId}/contract/approve`, ApproveContractResponse, {
+        method: "POST",
+        body: { version: contractVersion },
+      });
+      setApprovedIds(res.approvals.map((a) => a.companyId));
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setSigningId(null);
+    }
   }
 
-  function createConsortium() {
+  async function createConsortium() {
+    if (!draftId) return;
+    setError(null);
     setTx("preparing");
-    // TODO(api): POST /api/consortia/:id/tx/create → la wallet firma y envía;
-    // después POST /api/tx/confirm con la firma (arquitectura.md §4).
-    timers.current.push(setTimeout(() => setTx("signing"), 500));
-    timers.current.push(setTimeout(() => setTx("confirming"), 1000));
-    timers.current.push(setTimeout(() => setTx("done"), 1500));
-    timers.current.push(
-      setTimeout(() => router.push("/consorcios/demo"), 2300),
-    );
+    try {
+      const prepared = await apiFetch(`/api/consortia/${draftId}/tx/create`, PrepareTxResponse, {
+        method: "POST",
+        body: {},
+      });
+      setTx("signing");
+      await signSendAndConfirm(prepared, role.id);
+      setTx("done");
+      router.push(`/consorcios/${draftId}?creado=1`);
+    } catch (err) {
+      setError(apiErrorMessage(err));
+      setTx("idle");
+    }
+  }
+
+  if (session.status === "signing-in" || tendersQuery.loading || companiesQuery.loading || !tender) {
+    return <div className="mx-auto max-w-[1500px]"><div className="glass h-96 animate-pulse rounded-2xl" /></div>;
+  }
+  const firstError = tendersQuery.error ?? tenderQuery.error ?? companiesQuery.error;
+  if (firstError) {
+    return <div className="mx-auto max-w-3xl py-16 text-center text-sm text-bad">{firstError.message}</div>;
   }
 
   const preconditions: { ok: boolean; label: string }[] = [
@@ -316,7 +412,7 @@ export function SalaClient() {
           onSetFund={setFund}
           onAdd={addMember}
           onRemove={removeMember}
-          directory={demoDirectory}
+          directory={directory}
           representativeId={representativeId}
           onSetRepresentative={setRepresentativeId}
           fundTotal={fundTotal}
@@ -357,6 +453,7 @@ export function SalaClient() {
         className="glass reveal flex flex-col gap-4 rounded-2xl p-5 md:p-6"
         style={{ "--i": 3 } as React.CSSProperties}
       >
+        {error && <p role="alert" className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{error}</p>}
         {tx === "idle" && (
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <ul className="flex flex-col gap-1.5 sm:grid sm:grid-cols-2 sm:gap-x-6">

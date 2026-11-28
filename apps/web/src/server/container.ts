@@ -1,5 +1,5 @@
 import "server-only";
-import { address } from "@solana/kit";
+import { address, getBase58Decoder } from "@solana/kit";
 import { reconciliationRepo } from "@hacka/db/repos";
 
 import { FakeChain } from "@/server/chain/fake";
@@ -7,7 +7,7 @@ import { SolanaChainReader } from "@/server/chain/chain-reader";
 import { SolanaChainVerifier } from "@/server/chain/chain-verifier";
 import { SolanaReconciliationService } from "@/server/chain/reconciliation-service";
 import { createSolanaRpcClient, type SolanaRpcClient } from "@/server/chain/rpc";
-import { SolanaAttesterSigner } from "@/server/chain/solana-attester-signer";
+import { parseAttesterSecretKey, SolanaAttesterSigner } from "@/server/chain/solana-attester-signer";
 import { SolanaTxBuilder } from "@/server/chain/tx-builder";
 import type {
   ChainReader,
@@ -342,10 +342,18 @@ export function getAuthService(): AuthService {
       sessions: new SessionManager(),
       audit: getAuditLog(),
       appUrl: getPublicEnv().NEXT_PUBLIC_APP_URL,
-      attesterWallets: (env.ATTESTER_ADMIN_WALLETS ?? "")
-        .split(",")
-        .map((w) => w.trim())
-        .filter(Boolean),
+      attesterWallets: (() => {
+        const configured = (env.ATTESTER_ADMIN_WALLETS ?? "")
+          .split(",")
+          .map((w) => w.trim())
+          .filter(Boolean);
+        if (configured.length > 0) return configured;
+        // Demo Devnet: si no se configuró la lista explícita, la wallet que firma
+        // las attestations (`ATTESTER_SECRET_KEY`) es la admin razonable. La pubkey
+        // son los bytes 32..63 del keypair de Solana; nunca loguear el secreto.
+        if (!env.ATTESTER_SECRET_KEY) return [];
+        return [getBase58Decoder().decode(parseAttesterSecretKey(env.ATTESTER_SECRET_KEY).slice(32, 64))];
+      })(),
     });
   }
   return authService;

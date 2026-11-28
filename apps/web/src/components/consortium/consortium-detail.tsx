@@ -25,6 +25,9 @@ import {
 } from "@/components/consortium/tx-dialog";
 import { FundCapsules } from "@/components/charts/fund-capsules";
 import { useRole } from "@/components/layout/role-context";
+import { apiFetch, apiErrorMessage } from "@/lib/api-client";
+import { signSendAndConfirm } from "@/lib/solana-tx";
+import { PrepareTxResponse } from "@/shared/api/consortia";
 import { CountUp } from "@/components/motion/count-up";
 import {
   bpsToPct,
@@ -256,6 +259,19 @@ export function ConsortiumDetail({ initial }: { initial: ConsortiumMock }) {
     });
   };
 
+  const executeAction = async (p: PendingAction): Promise<string> => {
+    try {
+      const prepared = await apiFetch(`/api/consortia/${c.id}/tx/${p.kind}`, PrepareTxResponse, {
+        method: "POST",
+        body: p.kind === "outcome" ? { awarded: p.awarded === true } : {},
+      });
+      const result = await signSendAndConfirm(prepared, role.id);
+      return result.signature;
+    } catch (err) {
+      throw new Error(apiErrorMessage(err));
+    }
+  };
+
   // ---- acciones secundarias según rol y estado -----------------------------
   const actions: { key: string; label: string; icon: LucideIcon; primary: boolean; onClick: () => void }[] = [];
   if (c.status === "OPEN" && me?.state === "signed" && !expired)
@@ -447,6 +463,7 @@ export function ConsortiumDetail({ initial }: { initial: ConsortiumMock }) {
 
       <TxDialog
         pending={pending}
+        execute={executeAction}
         onDone={apply}
         onClose={() => setPending(null)}
       />

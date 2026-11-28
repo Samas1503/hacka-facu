@@ -10,19 +10,15 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDaysLeft } from "@/hooks/use-now";
 import { bpsToPct, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-  demoTenders,
-  extractedTenderTemplate,
-  saveStoredTender,
-  serverTenders,
-  storedTenders,
-  subscribeStoredTenders,
-  type DemoTender,
-} from "@/shared/mocks/sala";
+import type { DemoTender } from "@/shared/mocks/sala";
+import { useRole } from "@/components/layout/role-context";
+import { apiFetch, apiErrorMessage } from "@/lib/api-client";
+import { useApiQuery } from "@/lib/use-api-query";
+import { ListTendersResponse, type TenderSummary, type TenderDetail } from "@/shared/api/tenders";
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("es-AR", {
@@ -30,6 +26,41 @@ const fmtDate = (iso: string) =>
     month: "short",
     year: "numeric",
   });
+
+function summaryToCardTender(t: TenderSummary): DemoTender {
+  return {
+    id: t.id,
+    title: t.title,
+    miningCompany: t.miningCompany,
+    deadline: t.deadline ?? t.createdAt,
+    requiredLocalBps: t.requiredLocalBps,
+    minFleet: { trucks: 0, machines: 0 },
+    requiredCertifications: [],
+    requiredExperienceYears: 0,
+    requiredServices: [],
+    bidGuaranteePct: 0,
+    estimatedAmountUsd: t.estimatedAmountUsd ?? 0,
+    sourceUrl: null,
+    createdAt: t.createdAt,
+  };
+}
+
+function detailToDraft(t: TenderDetail): DraftRequirements {
+  const r = t.requirements;
+  return {
+    title: r.title || t.title,
+    miningCompany: r.miningCompany || t.miningCompany,
+    deadline: (r.deadline ?? t.deadline ?? new Date().toISOString()).slice(0, 16),
+    requiredLocalPct: String((r.requiredLocalBps ?? t.requiredLocalBps) / 100),
+    trucks: String(r.minFleet.trucks),
+    machines: String(r.minFleet.machines),
+    certifications: r.requiredCertifications.join(", "),
+    services: r.requiredServices.join(", "),
+    experienceYears: String(r.requiredExperienceYears),
+    bidGuaranteePct: String(r.bidGuaranteePct ?? 0),
+    estimatedAmountUsd: String(r.estimatedAmountUsd ?? t.estimatedAmountUsd ?? 0),
+  };
+}
 
 /* --------------------------- Tarjeta de pliego ---------------------------- */
 
@@ -121,20 +152,6 @@ interface DraftRequirements {
   estimatedAmountUsd: string;
 }
 
-const toDraft = (t: Omit<DemoTender, "id" | "createdAt" | "sourceUrl">): DraftRequirements => ({
-  title: t.title,
-  miningCompany: t.miningCompany,
-  deadline: t.deadline.slice(0, 16),
-  requiredLocalPct: String(t.requiredLocalBps / 100),
-  trucks: String(t.minFleet.trucks),
-  machines: String(t.minFleet.machines),
-  certifications: t.requiredCertifications.join(", "),
-  services: t.requiredServices.join(", "),
-  experienceYears: String(t.requiredExperienceYears),
-  bidGuaranteePct: String(t.bidGuaranteePct),
-  estimatedAmountUsd: String(t.estimatedAmountUsd),
-});
-
 function Field({
   label,
   className,
@@ -165,26 +182,48 @@ function UploadCard() {
   const [draft, setDraft] = useState<DraftRequirements | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const ready = url.trim().length > 0 || fileName !== null;
 
-  function analyze() {
+  async function analyze() {
     if (!ready || phase === "reading") return;
     setPhase("reading");
     setStep(0);
-    // TODO(api): POST /api/tenders con { url } o multipart con el PDF;
-    // el backend usa Firecrawl/pdf-text + IA para extraer los requisitos.
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
     AI_STEPS.forEach((_, i) => {
       timers.current.push(setTimeout(() => setStep(i), 650 * i));
     });
-    timers.current.push(
-      setTimeout(() => {
-        setDraft(toDraft(extractedTenderTemplate));
-        setPhase("done");
-      }, 650 * AI_STEPS.length),
-    );
+    try {
+      const file = fileRef.current?.files?.[0];
+      const detail = file
+        ? await apiFetch("/api/tenders", undefined, {
+            method: "POST",
+            body: (() => {
+              const form = new FormData();
+              form.set("file", file);
+              return form;
+            })(),
+          }) as TenderDetail
+        : await apiFetch("/api/tenders", undefined, {
+            method: "POST",
+            body: { url: url.trim() },
+          }) as TenderDetail;
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      setDraft(detailToDraft(detail));
+      setCreatedId(detail.id);
+      setPhase("done");
+    } catch (err) {
+      timers.current.forEach(clearTimeout);
+      timers.current = [];
+      setPhase("idle");
+      setFormError(apiErrorMessage(err));
+    }
   }
 
   function reset() {
@@ -196,38 +235,30 @@ function UploadCard() {
     if (fileRef.current) fileRef.current.value = "";
   }
 
-  function save() {
-    if (!draft) return;
-    const tender: DemoTender = {
-      id: crypto.randomUUID(),
-      createdAt: new Date().toISOString(),
-      sourceUrl: url.trim() || null,
-      title: draft.title.trim() || "Pliego sin título",
-      miningCompany: draft.miningCompany.trim() || "Minera sin identificar",
-      deadline: draft.deadline
-        ? new Date(draft.deadline).toISOString()
-        : new Date(Date.now() + 30 * 86_400_000).toISOString(),
-      requiredLocalBps: Math.round(
-        Math.min(100, Math.max(0, Number(draft.requiredLocalPct) || 30)) * 100,
-      ),
-      minFleet: {
-        trucks: Number(draft.trucks) || 0,
-        machines: Number(draft.machines) || 0,
-      },
-      requiredCertifications: draft.certifications
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      requiredServices: draft.services
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      requiredExperienceYears: Number(draft.experienceYears) || 0,
-      bidGuaranteePct: Number(draft.bidGuaranteePct) || 0,
-      estimatedAmountUsd: Number(draft.estimatedAmountUsd) || 0,
-    };
-    saveStoredTender(tender);
-    reset();
+  async function save() {
+    if (!draft || !createdId) return;
+    setFormError(null);
+    try {
+      await apiFetch(`/api/tenders/${createdId}`, undefined, {
+        method: "PATCH",
+        body: {
+          title: draft.title.trim() || "Pliego sin título",
+          miningCompany: draft.miningCompany.trim() || "Minera sin identificar",
+          deadline: draft.deadline ? new Date(draft.deadline).toISOString() : null,
+          requiredLocalBps: Math.round(Math.min(100, Math.max(0, Number(draft.requiredLocalPct) || 30)) * 100),
+          minFleet: { trucks: Number(draft.trucks) || 0, machines: Number(draft.machines) || 0 },
+          requiredCertifications: draft.certifications.split(",").map((s) => s.trim()).filter(Boolean),
+          requiredServices: draft.services.split(",").map((s) => s.trim()).filter(Boolean),
+          requiredExperienceYears: Number(draft.experienceYears) || 0,
+          bidGuaranteePct: Number(draft.bidGuaranteePct) || 0,
+          estimatedAmountUsd: Number(draft.estimatedAmountUsd) || 0,
+        },
+      });
+      reset();
+      window.dispatchEvent(new Event("tenders:changed"));
+    } catch (err) {
+      setFormError(apiErrorMessage(err));
+    }
   }
 
   const set = (k: keyof DraftRequirements) => (v: string) =>
@@ -288,6 +319,10 @@ function UploadCard() {
             </button>
           </div>
         </div>
+      )}
+
+      {formError && (
+        <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-xs text-bad">{formError}</p>
       )}
 
       {phase === "reading" && (
@@ -436,37 +471,54 @@ function UploadCard() {
 /* ------------------------------- Página ----------------------------------- */
 
 export function LicitacionesClient() {
-  // Los pliegos cargados en la sesión viven en sessionStorage (store externo).
-  const stored = useSyncExternalStore(
-    subscribeStoredTenders,
-    storedTenders,
-    serverTenders,
+  const { session } = useRole();
+  const query = useApiQuery(`tenders:${session.authVersion}`, () =>
+    apiFetch("/api/tenders", ListTendersResponse),
   );
 
-  const tenders = [...stored, ...demoTenders];
+  if (session.status === "signing-in") {
+    return <div className="mx-auto max-w-6xl"><div className="glass h-64 animate-pulse rounded-2xl" /></div>;
+  }
+
+  if (query.error) {
+    return (
+      <div className="mx-auto max-w-3xl py-16 text-center">
+        <p className="text-sm text-bad">{query.error.message}</p>
+        <button type="button" onClick={query.refetch} className="mt-4 rounded-lg bg-secondary px-4 py-2 text-sm">Reintentar</button>
+      </div>
+    );
+  }
+
+  const tenders = (query.data?.items ?? []).map(summaryToCardTender);
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <header className="reveal flex flex-col gap-1" style={{ "--i": 0 } as React.CSSProperties}>
         <h1 className="text-2xl font-medium tracking-tight">Licitaciones</h1>
         <p className="text-sm text-muted-foreground">
-          Pliegos de las mineras con cupo de proveedores locales del Decreto
-          290/24. Cargá uno nuevo o entrá a armar tu consorcio.
+          Pliegos reales de la API. Cargá uno nuevo o entrá a armar tu consorcio.
         </p>
       </header>
 
       <UploadCard />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {tenders.map((t, i) => (
-          <TenderCard key={t.id} tender={t} index={i + 1} />
-        ))}
-      </div>
+      {query.loading ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => <div key={i} className="glass h-52 animate-pulse rounded-2xl" />)}
+        </div>
+      ) : tenders.length === 0 ? (
+        <p className="glass rounded-2xl p-6 text-sm text-muted-foreground">Todavía no hay pliegos cargados.</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {tenders.map((t, i) => (
+            <TenderCard key={t.id} tender={t} index={i + 1} />
+          ))}
+        </div>
+      )}
 
       <p className="reveal flex items-center gap-2 text-xs text-muted-foreground" style={{ "--i": tenders.length + 1 } as React.CSSProperties}>
         <Landmark className="size-3.5 shrink-0" aria-hidden />
-        El cupo local mínimo lo fija cada pliego; por defecto es el 30% del
-        Decreto 290/24.
+        El cupo local mínimo lo fija cada pliego; por defecto es el 30% del Decreto 290/24.
       </p>
     </div>
   );
