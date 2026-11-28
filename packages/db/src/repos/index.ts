@@ -35,6 +35,8 @@ export {
   type NewPaymentShare,
   type Expense,
   type NewExpense,
+  type ConfirmPaymentInput,
+  type ConfirmShareInput,
 } from "./payments";
 export { txLogRepo, type TxLogEntry, type NewTxLogEntry } from "./txLog";
 export {

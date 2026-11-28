@@ -193,4 +193,72 @@ describe("withApi", () => {
     );
     expect(res.headers.get("x-request-id")).toBe("req-fixed-id");
   });
+
+  describe("rateLimit: identificador", () => {
+    const WALLET = "HN7cABqLq46Es1jh92dQQisAq662SmxELLLsHHe4YWrH";
+
+    async function setup() {
+      const mod = await load();
+      const container = await import("@/server/container");
+      const keys: string[] = [];
+      container.overrideContainer({
+        rateLimiter: {
+          async hit(key: string) {
+            keys.push(key);
+            return { allowed: true, retryAfterSec: 0 };
+          },
+        },
+      });
+      return { ...mod, keys, container };
+    }
+
+    const withIp = (ip: string) => ({
+      method: "GET",
+      headers: { "x-forwarded-for": `${ip}, 10.0.0.1` },
+    });
+
+    it("faucet con sesión → por wallet (aunque cambie la IP)", async () => {
+      const { withApi, setSessionForTests, resetSessionForTests, keys, container } =
+        await setup();
+      setSessionForTests({ userId: "11111111-1111-4111-a111-111111111111", wallet: WALLET, role: "user" });
+      const handler = withApi(
+        { auth: "user", rateLimit: { key: "faucet", limit: 3, windowSec: 60 } },
+        async () => ({ ok: true }),
+      );
+      await handler(req("http://localhost:3000/api/devnet/faucet", withIp("1.1.1.1")));
+      await handler(req("http://localhost:3000/api/devnet/faucet", withIp("2.2.2.2")));
+      expect(keys).toEqual([`faucet:${WALLET}`, `faucet:${WALLET}`]);
+      resetSessionForTests();
+      container.resetContainer();
+    });
+
+    it("faucet sin sesión → por IP", async () => {
+      const { withApi, setSessionForTests, resetSessionForTests, keys, container } =
+        await setup();
+      setSessionForTests(null);
+      const handler = withApi(
+        { auth: "public", rateLimit: { key: "faucet", limit: 3, windowSec: 60 } },
+        async () => ({ ok: true }),
+      );
+      await handler(req("http://localhost:3000/api/devnet/faucet", withIp("1.1.1.1")));
+      expect(keys).toEqual(["faucet:1.1.1.1"]);
+      resetSessionForTests();
+      container.resetContainer();
+    });
+
+    it("otros kinds siguen por IP aunque haya sesión", async () => {
+      const { withApi, setSessionForTests, resetSessionForTests, keys, container } =
+        await setup();
+      setSessionForTests({ userId: "11111111-1111-4111-a111-111111111111", wallet: WALLET, role: "user" });
+      const handler = withApi(
+        { auth: "user", rateLimit: { key: "ai", limit: 3, windowSec: 60 } },
+        async () => ({ ok: true }),
+      );
+      await handler(req("http://localhost:3000/api/ai", withIp("1.1.1.1")));
+      await handler(req("http://localhost:3000/api/ai"));
+      expect(keys).toEqual(["ai:1.1.1.1", `ai:${WALLET}`]);
+      resetSessionForTests();
+      container.resetContainer();
+    });
+  });
 });

@@ -5,15 +5,35 @@ import { PrepareTxResponse } from "./consortia";
 
 // POST /api/consortia/:id/payments/prepare
 export const PreparePaymentRequest = z.object({
-  reference: z.string().min(1).max(100),
-  amount: UsdcAmount,
+  reference: z.string().trim().min(1).max(100),
+  amount: UsdcAmount.refine((v) => BigInt(v) > BigInt(0), "amount debe ser > 0"),
 });
 export type PreparePaymentRequest = z.infer<typeof PreparePaymentRequest>;
+
+/** Previsualización del reparto (computeSplit, contratos.md §4). */
+export const PaymentSplitPreview = z.object({
+  feeBps: z.number().int(),
+  reserveBps: z.number().int(),
+  fee: UsdcAmount,
+  reserve: UsdcAmount,
+  distributable: UsdcAmount,
+  shares: z.array(
+    z.object({
+      companyId: Uuid,
+      wallet: Address,
+      shareBps: z.number().int(),
+      position: z.number().int(),
+      amount: UsdcAmount,
+    }),
+  ),
+});
+export type PaymentSplitPreview = z.infer<typeof PaymentSplitPreview>;
 
 export const PreparePaymentResponse = PrepareTxResponse.extend({
   paymentId: Uuid,
   referenceHash: Hash,
   amount: UsdcAmount,
+  preview: PaymentSplitPreview,
 });
 export type PreparePaymentResponse = z.infer<typeof PreparePaymentResponse>;
 

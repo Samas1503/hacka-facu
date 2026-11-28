@@ -211,12 +211,15 @@ export function withApi<
 
       if (options.rateLimit) {
         const { key, limit, windowSec } = options.rateLimit;
-        const ip =
-          req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-          session?.wallet ??
-          "anon";
+        const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+        // Faucet: por wallet de la sesión (cambiar de IP no da más fondos);
+        // IP solo si no hay sesión. Resto: IP y, si falta, wallet.
+        const subject =
+          key === "faucet"
+            ? (session?.wallet ?? ip ?? "anon")
+            : (ip ?? session?.wallet ?? "anon");
         const { allowed, retryAfterSec } = await getRateLimiter().hit(
-          `${key}:${ip}`,
+          `${key}:${subject}`,
           limit,
           windowSec,
         );

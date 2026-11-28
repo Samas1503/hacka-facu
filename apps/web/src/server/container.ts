@@ -64,6 +64,18 @@ import {
   type TenderAi,
   type TenderScraper,
 } from "@/server/services/tender.service";
+// --- #23 pagos + faucet ---
+import { SolanaTokenFaucet } from "@/server/integrations/solana-faucet";
+import { DrizzlePaymentsStore } from "@/server/ports/drizzle/payments";
+import { InMemoryPaymentsStore } from "@/server/ports/memory/payments";
+import { FakeTokenFaucet } from "@/server/ports/memory/token-faucet";
+import type { PaymentsStore } from "@/server/ports/payments";
+import type { TokenFaucet } from "@/server/ports/token-faucet";
+import { FaucetService, type SolanaCluster } from "@/server/services/faucet.service";
+import {
+  handleDistributePaymentConfirmed,
+  PaymentService,
+} from "@/server/services/payment.service";
 
 /**
  * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
@@ -92,6 +104,10 @@ export type ContainerPorts = {
   consortiaStore: ConsortiaStore;
   attestationsReader: AttestationsReader;
   tendersReader: TendersReader;
+  // --- #23 pagos + faucet ---
+  paymentsStore: PaymentsStore;
+  tokenFaucet: TokenFaucet;
+  solanaCluster: SolanaCluster;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -423,8 +439,76 @@ export function getTxConfirmationService(): TxConfirmationService {
       getChainVerifier(),
       getAuditLog(),
     );
+    registerPaymentTxHandlers(txConfirmationService);
   }
   return txConfirmationService;
+}
+
+// --- #23 pagos + faucet ---
+let memoryPayments: InMemoryPaymentsStore | undefined;
+
+export function getPaymentsStore(): PaymentsStore {
+  if (overrides.paymentsStore) return overrides.paymentsStore;
+  if (dbBacked()) return new DrizzlePaymentsStore(getAppDb());
+  memoryPayments ??= new InMemoryPaymentsStore();
+  return memoryPayments;
+}
+
+export function getSolanaCluster(): SolanaCluster {
+  return overrides.solanaCluster ?? getServerEnv().SOLANA_CLUSTER;
+}
+
+export function getTokenFaucet(): TokenFaucet {
+  if (overrides.tokenFaucet) return overrides.tokenFaucet;
+  // Nunca red real en tests.
+  if (process.env.NODE_ENV === "test") return new FakeTokenFaucet();
+  const env = getServerEnv();
+  return new SolanaTokenFaucet({
+    rpcUrl: env.SOLANA_RPC_URL,
+    usdcMint: getPublicEnv().NEXT_PUBLIC_USDC_MINT,
+    mintAuthoritySecret: env.USDC_MINT_AUTHORITY_SECRET,
+  });
+}
+
+export function getPaymentService(): PaymentService {
+  return new PaymentService({
+    payments: getPaymentsStore(),
+    consortia: getConsortiaStore(),
+    users: getUsersStore(),
+    companies: getCompaniesStore(),
+    txBuilder: getTxBuilder(),
+    audit: getAuditLog(),
+  });
+}
+
+export function getFaucetService(): FaucetService {
+  return new FaucetService({
+    faucet: getTokenFaucet(),
+    cluster: () => getSolanaCluster(),
+    audit: getAuditLog(),
+  });
+}
+
+/** DISTRIBUTE_PAYMENT en TxConfirmationService (#20): entityId = paymentId. */
+function registerPaymentTxHandlers(svc: TxConfirmationService): void {
+  svc.registerTxHandler(
+    "DISTRIBUTE_PAYMENT",
+    async (ctx) => {
+      await handleDistributePaymentConfirmed(ctx.event, {
+        entityId: ctx.entityId,
+        actorUserId: ctx.actor.userId,
+      });
+    },
+    {
+      entityType: "payment",
+      async resolveConsortiumPda(paymentId) {
+        const payment = await getPaymentsStore().findById(paymentId);
+        if (!payment) return undefined;
+        const consortium = await getConsortiaStore().findById(payment.consortiumId);
+        return consortium?.consortiumPda ?? undefined;
+      },
+    },
+  );
 }
 
 /** Inyecta dependencias en tests (o FakeChain custom). */
@@ -447,6 +531,7 @@ export function resetContainer(): void {
   memoryTendersStore = undefined;
   drizzleStores = undefined;
   tenderService = undefined;
+  memoryPayments = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
