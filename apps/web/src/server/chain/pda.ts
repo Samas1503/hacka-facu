@@ -10,7 +10,7 @@ import {
  * fallback si la pública no está configurada para no derivar PDAs de un programa inexistente.
  */
 export const PLACEHOLDER_PROGRAM_ID =
-  "E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj";
+  "4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ";
 
 export function resolveProgramId(envProgramId?: string | null): Address {
   const raw = envProgramId?.trim() || PLACEHOLDER_PROGRAM_ID;

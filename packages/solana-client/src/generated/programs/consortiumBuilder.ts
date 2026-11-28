@@ -113,7 +113,7 @@ import {
 } from "../pdas";
 
 export const CONSORTIUM_BUILDER_PROGRAM_ADDRESS =
-  "E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj" as Address<"E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj">;
+  "4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ" as Address<"4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ">;
 
 export enum ConsortiumBuilderAccount {
   CompanyAttestation,
@@ -502,7 +502,7 @@ export function identifyConsortiumBuilderInstruction(
 }
 
 export type ParsedConsortiumBuilderInstruction<
-  TProgram extends string = "E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj",
+  TProgram extends string = "4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ",
 > =
   | ({
       instructionType: ConsortiumBuilderInstruction.AttestCompany;

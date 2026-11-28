@@ -9,10 +9,10 @@ resolution = true
 skip-lint = false
 
 [programs.devnet]
-consortium_builder = "E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj"
+consortium_builder = "4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ"
 
 [programs.localnet]
-consortium_builder = "E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj"
+consortium_builder = "4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ"
 
 
 [provider]
