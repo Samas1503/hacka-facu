@@ -8,7 +8,7 @@ export function OnchainLink({ value, kind = "account", children }: { value: stri
       href={`https://solscan.io/${kind}/${value}?cluster=devnet`}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1 font-mono text-xs text-action hover:underline"
+      className={`inline-flex items-center gap-1 text-action underline-offset-4 hover:underline ${children ? "text-sm" : "font-mono text-xs"}`}
     >
       {children ?? shortHash(value, 4)}
       <ExternalLink className="size-3" aria-hidden />
