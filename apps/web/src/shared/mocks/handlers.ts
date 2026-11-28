@@ -50,6 +50,7 @@ export const mockHandlers: Record<string, unknown> = {
   "POST /api/tenders": fixtureTender,
   "GET /api/tenders": fixtureTenders,
   "GET /api/tenders/:id": fixtureGetTender,
+  "PATCH /api/tenders/:id": fixtureGetTender,
 
   "POST /api/consortia": fixtureConsortium,
   "GET /api/consortia": fixtureConsortia,
