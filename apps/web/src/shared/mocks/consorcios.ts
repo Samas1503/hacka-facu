@@ -138,7 +138,8 @@ const combustible: ConsortiumMock = {
   status: "OPEN",
   pda: "8rTqKx9sVbD2wYf5uJhN7mG4cPeA6zL3nRkB1dS9tXoW",
   vault: "6xWpLm2vQyH9rTk4jD7uNbG3fZsA8cE5hK1nP9wRtYqM",
-  contractHash: "7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0",
+  // SHA-256 real de public/demo/contrato-combustible-v1.pdf
+  contractHash: "e4e11af57b154823a1deb251e96a0475e7d727c59005560fa0998f563ed797da",
   bidPolicy: "Póliza 440-77-119012",
   deadline: "2026-11-20T18:00:00-03:00", // venció sin todas las firmas
   deadlinePassed: true,
@@ -166,7 +167,8 @@ const campamento: ConsortiumMock = {
   status: "SEALED",
   pda: "3mGqR7vXsK2dNwT5yH8cJzP4uL9fBeA6nM1hS5tW9rDk",
   vault: "9tDwK4sRyH7vXmN2cQ5gJzB8uL3fEeA6nP1hS9wT5kMd",
-  contractHash: "e1f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3",
+  // SHA-256 real de public/demo/contrato-campamento-v1.pdf
+  contractHash: "c6c440aa18b1fa27452a72c049d64b8a28ed71a3faee9c8f4423d04504570c73",
   bidPolicy: "Póliza 440-77-118455",
   deadline: "2026-11-22T18:00:00-03:00",
   requiredLocalBps: 3000,
@@ -197,7 +199,8 @@ const olaroz: ConsortiumMock = {
   status: "AWARDED",
   pda: "5kNvCx8wQpT2zJh6mG4uDbY9rS3fAeK7nL1cP5tW8dMg",
   vault: "4wMqS9vRtY3uNhK2jD6gGxB8cZ5fAeL7nP1hT4wS9kQm",
-  contractHash: "f2a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4",
+  // SHA-256 real de public/demo/contrato-olaroz-v1.pdf
+  contractHash: "de8bee742c4e2865699799bab0a90bbb76ca57f5c05fb6228f0d06260e6ccb7d",
   bidPolicy: "Póliza 440-77-117890",
   deadline: "2026-11-08T18:00:00-03:00",
   requiredLocalBps: 3000,
@@ -231,7 +234,8 @@ const pozuelos: ConsortiumMock = {
   status: "LOST",
   pda: "2jLcPw6xQrS4yKh9nG7vEbZ3tD5fAmN8cL1dP6wT4gRk",
   vault: "8tMqW2vRyU6xNjK4hD9gFcB7cA5fEeL3nP1hS8wT6kZd",
-  contractHash: "a3b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5",
+  // SHA-256 real de public/demo/contrato-pozuelos-v1.pdf
+  contractHash: "c7c5086a84771894dab5d989c3481d86d7da3d1ca60556b9cdd7be2adcb983bd",
   bidPolicy: "Póliza 440-77-117344",
   deadline: "2026-10-30T18:00:00-03:00",
   requiredLocalBps: 3000,
@@ -262,7 +266,8 @@ const agua: ConsortiumMock = {
   status: "REFUNDED",
   pda: "6hRcVn4wPsT2zKm8xG5vFbY9rD3eAjL7cN1dQ6wS4gHk",
   vault: "3wNpT8sRvY6uKhL2jD4gGcB7cA9fEmL5nP1hS3wT8kXd",
-  contractHash: "b4c5d6e7f8091a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6",
+  // SHA-256 real de public/demo/contrato-agua-v1.pdf
+  contractHash: "d91f16c91bb183d52f88a55c3896f4ed32cba22e2d65c12f399576841a47e075",
   bidPolicy: "Póliza 440-77-117210",
   deadline: "2026-11-05T18:00:00-03:00",
   requiredLocalBps: 3000,

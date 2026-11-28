@@ -1,4 +1,4 @@
-import { BadgeCheck, CircleCheck, FileWarning } from "lucide-react";
+import { BadgeCheck, CircleAlert, CircleCheck, Clock, FileWarning } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { HashChip } from "@/components/brand/hash-chip";
@@ -86,15 +86,26 @@ async function VerifyContent({
           <OnchainLink kind="tx" value={d.txs.create}>
             Creación
           </OnchainLink>
-          <OnchainLink kind="tx" value={d.txs.seal}>
-            Sellado
-          </OnchainLink>
-          <OnchainLink kind="tx" value={d.txs.outcome}>
-            Adjudicación
-          </OnchainLink>
-          <OnchainLink kind="tx" value={d.txs.lastDistribution}>
-            Último reparto
-          </OnchainLink>
+          {d.txs.seal && (
+            <OnchainLink kind="tx" value={d.txs.seal}>
+              Sellado
+            </OnchainLink>
+          )}
+          {d.txs.outcome && (
+            <OnchainLink kind="tx" value={d.txs.outcome}>
+              {d.status === "AWARDED" ? "Adjudicación" : "Resultado"}
+            </OnchainLink>
+          )}
+          {d.txs.refund && (
+            <OnchainLink kind="tx" value={d.txs.refund}>
+              Reembolso
+            </OnchainLink>
+          )}
+          {d.txs.lastDistribution && (
+            <OnchainLink kind="tx" value={d.txs.lastDistribution}>
+              Último reparto
+            </OnchainLink>
+          )}
         </div>
       </section>
 
@@ -126,10 +137,17 @@ async function VerifyContent({
                 <span className="tabular w-12 text-right text-sm text-muted-foreground">
                   {bpsToPct(m.bps)}
                 </span>
-                <span className="inline-flex items-center gap-1 text-xs text-ok">
-                  <CircleCheck className="size-3.5" aria-hidden />
-                  Firmó y fondeó
-                </span>
+                {m.signedFunded ? (
+                  <span className="inline-flex items-center gap-1 text-xs text-ok">
+                    <CircleCheck className="size-3.5" aria-hidden />
+                    Firmó y fondeó
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-xs text-gold">
+                    <Clock className="size-3.5" aria-hidden />
+                    Pendiente de firma
+                  </span>
+                )}
                 {m.isLocalJujuy && (
                   <span className="rounded bg-gold/15 px-1.5 py-0.5 text-[10px] font-medium text-gold">
                     Local Jujuy
@@ -139,8 +157,10 @@ async function VerifyContent({
                   className="text-xs text-muted-foreground"
                   title={`Attestation ${m.attestationPda}`}
                 >
-                  Attestation vigente ·{" "}
-                  {new Date(m.attestationExpiresAt).toLocaleDateString("es-AR")}
+                  {m.attestationActive
+                    ? "Attestation vigente"
+                    : "Attestation vencida"}{" "}
+                  · {new Date(m.attestationExpiresAt).toLocaleDateString("es-AR")}
                 </span>
               </li>
             ))}
@@ -159,11 +179,19 @@ async function VerifyContent({
             thresholdBps={d.requiredLocalBps}
             label="Participación local"
           />
-          <p className="mt-4 flex items-center gap-1.5 text-xs text-ok">
-            <CircleCheck className="size-3.5 shrink-0" aria-hidden />
-            {bpsToPct(localBps)} ≥ {bpsToPct(d.requiredLocalBps)} exigido por el
-            pliego
-          </p>
+          {localBps >= d.requiredLocalBps ? (
+            <p className="mt-4 flex items-center gap-1.5 text-xs text-ok">
+              <CircleCheck className="size-3.5 shrink-0" aria-hidden />
+              {bpsToPct(localBps)} ≥ {bpsToPct(d.requiredLocalBps)} exigido por
+              el pliego
+            </p>
+          ) : (
+            <p className="mt-4 flex items-center gap-1.5 text-xs text-bad">
+              <CircleAlert className="size-3.5 shrink-0" aria-hidden />
+              {bpsToPct(localBps)} {"<"} {bpsToPct(d.requiredLocalBps)} exigido
+              por el pliego
+            </p>
+          )}
         </section>
       </div>
 
@@ -197,7 +225,9 @@ async function VerifyContent({
             />
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
-            Saldo real del vault, leído del RPC.
+            {d.status === "REFUNDED"
+              ? "Vault vacío: los depósitos se devolvieron a los socios."
+              : "Saldo real del vault, leído del RPC."}
           </p>
           <p className="mt-auto pt-3">
             <OnchainLink value={d.vaultAddress}>Ver vault</OnchainLink>

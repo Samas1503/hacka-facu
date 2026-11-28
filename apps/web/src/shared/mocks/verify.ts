@@ -1,6 +1,14 @@
 // Datos públicos del QR de verificación (issue #25) mientras no hay API:
 // GET /api/verify/:pda + lecturas del RPC (vault, attestations).
+import type { ConsortiumStatus } from "@/shared/domain";
 import { cobrosConsortium } from "./cobros";
+import {
+  MY_CONSORTIA,
+  fakeTx,
+  fundDeposited,
+  fundRequired,
+  type ConsortiumMock,
+} from "./consorcios";
 
 export type VerifyMember = {
   legalName: string;
@@ -17,7 +25,7 @@ export type VerifyMock = {
   consortiumPda: string;
   name: string;
   tender: string;
-  status: "AWARDED";
+  status: ConsortiumStatus;
   awardedAt: string;
   requiredLocalBps: number;
   fundRequired: number;
@@ -30,12 +38,108 @@ export type VerifyMock = {
   lastReconciledAt: string;
   mismatches: number;
   members: VerifyMember[];
-  txs: { create: string; seal: string; outcome: string; lastDistribution: string };
+  txs: {
+    create: string;
+    seal?: string;
+    /** set_outcome (adjudicado o no adjudicado). */
+    outcome?: string;
+    refund?: string;
+    lastDistribution?: string;
+  };
 };
 
 /** SHA-256 real de `public/demo/contrato-ute-olaroz-v1.pdf` (verificado con sha256sum). */
 export const VERIFY_CONTRACT_SHA256 =
   "9a4219dc8f5878082e32d1cf83f51e9d26d8ba6905871eabfa8eab6b53959f5e";
+
+// Attestation y wallet por empresa (rol demo): estables entre consorcios, como on-chain.
+const COMPANY_PUBLIC: Record<
+  string,
+  { wallet: string; attestationPda: string; attestationExpiresAt: string }
+> = {
+  pyme1: {
+    wallet: "Via1AndinaSRL1111111111111111111111111111",
+    attestationPda: "AttestVia111111111111111111111111111111",
+    attestationExpiresAt: "2027-01-15",
+  },
+  pyme2: {
+    wallet: "LogPunaSA111111111111111111111111111111111",
+    attestationPda: "AttestPuna11111111111111111111111111111",
+    attestationExpiresAt: "2026-12-01",
+  },
+  pyme3: {
+    wallet: "SegurNOA1111111111111111111111111111111111",
+    attestationPda: "AttestSegur1111111111111111111111111111",
+    attestationExpiresAt: "2027-03-01",
+  },
+};
+
+const LAST_RECONCILED = new Date(Date.now() - 6 * 60_000).toISOString();
+
+const findEvent = (c: ConsortiumMock, label: string) =>
+  c.events.find((e) => e.label.startsWith(label));
+
+const txOf = (c: ConsortiumMock, label: string) => findEvent(c, label)?.tx;
+
+/** Tamaño real de cada public/demo/contrato-<id>-v1.pdf. */
+const CONTRACT_SIZES: Record<string, number> = {
+  demo: 1737,
+  combustible: 1741,
+  campamento: 1742,
+  olaroz: 1733,
+  pozuelos: 1735,
+  agua: 1728,
+};
+
+/** VerifyMock derivado de un consorcio de shared/mocks/consorcios.ts. */
+function verifyFromConsortium(c: ConsortiumMock): VerifyMock {
+  return {
+    consortiumPda: c.pda,
+    name: c.name,
+    tender: c.tender,
+    status: c.status,
+    awardedAt:
+      findEvent(c, "Adjudicado")?.at ?? c.closedAt ?? c.sealedAt ?? c.deadline,
+    requiredLocalBps: c.requiredLocalBps,
+    fundRequired: fundRequired(c),
+    // REFUNDED: el vault ya devolvió los depósitos (saldo 0).
+    vaultBalance: c.status === "REFUNDED" ? 0 : fundDeposited(c),
+    vaultAddress: c.vault,
+    contractHash: c.contractHash,
+    contractFile: {
+      href: `/demo/contrato-${c.id}-v1.pdf`,
+      name: `contrato-${c.id}-v1.pdf`,
+      sizeBytes: CONTRACT_SIZES[c.id] ?? 1735,
+    },
+    policyNumber: c.bidPolicy.replace(/^Póliza\s*/, ""),
+    lastReconciledAt: LAST_RECONCILED,
+    mismatches: 0,
+    members: c.members.map((m) => {
+      const pub = COMPANY_PUBLIC[m.roleId] ?? {
+        wallet: fakeTx(`wallet-${m.roleId}`),
+        attestationPda: fakeTx(`attest-${m.roleId}`),
+        attestationExpiresAt: "2027-06-30",
+      };
+      return {
+        legalName: m.name,
+        wallet: pub.wallet,
+        bps: m.bps,
+        isLocalJujuy: m.isLocal,
+        signedFunded: m.state === "signed",
+        attestationActive: true,
+        attestationExpiresAt: pub.attestationExpiresAt,
+        attestationPda: pub.attestationPda,
+      };
+    }),
+    txs: {
+      create: txOf(c, "Consorcio creado") ?? fakeTx(`create-${c.id}`),
+      seal: txOf(c, "Consorcio sellado"),
+      outcome: txOf(c, "Adjudicado") ?? txOf(c, "No adjudicado"),
+      refund: txOf(c, "Reembolso"),
+      lastDistribution: txOf(c, "Pago distribuido"),
+    },
+  };
+}
 
 const demoVerify: VerifyMock = {
   consortiumPda: cobrosConsortium.pda,
@@ -54,40 +158,21 @@ const demoVerify: VerifyMock = {
     sizeBytes: 3072,
   },
   policyNumber: "POL-OLZ-2026-0114",
-  lastReconciledAt: new Date(Date.now() - 6 * 60_000).toISOString(),
+  lastReconciledAt: LAST_RECONCILED,
   mismatches: 0,
-  members: [
-    {
-      legalName: "Vial Andina SRL",
-      wallet: "Via1AndinaSRL1111111111111111111111111111",
-      bps: 4500,
-      isLocalJujuy: false,
+  members: cobrosConsortium.members.map((m) => {
+    const pub = COMPANY_PUBLIC[m.roleId];
+    return {
+      legalName: m.name,
+      wallet: pub.wallet,
+      bps: m.bps,
+      isLocalJujuy: m.isLocal,
       signedFunded: true,
       attestationActive: true,
-      attestationExpiresAt: "2027-01-15",
-      attestationPda: "AttestVia111111111111111111111111111111",
-    },
-    {
-      legalName: "Logística Puna SA",
-      wallet: "LogPunaSA111111111111111111111111111111111",
-      bps: 3500,
-      isLocalJujuy: true,
-      signedFunded: true,
-      attestationActive: true,
-      attestationExpiresAt: "2026-12-01",
-      attestationPda: "AttestPuna11111111111111111111111111111",
-    },
-    {
-      legalName: "SegurNOA",
-      wallet: "SegurNOA1111111111111111111111111111111111",
-      bps: 2000,
-      isLocalJujuy: false,
-      signedFunded: true,
-      attestationActive: true,
-      attestationExpiresAt: "2027-03-01",
-      attestationPda: "AttestSegur1111111111111111111111111111",
-    },
-  ],
+      attestationExpiresAt: pub.attestationExpiresAt,
+      attestationPda: pub.attestationPda,
+    };
+  }),
   txs: {
     create:
       "2wRbY6eX1bSzYdK0gT6eH4kL0pP5sU6vW9xY1zA3bC5dG7iK9mO1rT3vW0yC1zE4hJ8lN1qR2s",
@@ -99,9 +184,14 @@ const demoVerify: VerifyMock = {
   },
 };
 
+const consortiumMocks = new Map(
+  MY_CONSORTIA.map((c) => [c.pda, verifyFromConsortium(c)] as const),
+);
+
 /** Mock de GET /api/verify/:pda — solo datos públicos (nada de CUITs completos). */
 export function getVerifyMock(pda: string): VerifyMock | null {
-  return pda === demoVerify.consortiumPda ? demoVerify : null;
+  if (pda === demoVerify.consortiumPda) return demoVerify;
+  return consortiumMocks.get(pda) ?? null;
 }
 
 /** PDA del consorcio de la demo (para el QR y el estado "no encontrado"). */
