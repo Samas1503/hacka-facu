@@ -25,6 +25,7 @@ test-ledger/
 *keypair*.json
 id.json
 scripts/devnet/demo-wallets.json
+scripts/devnet/out/
 
 # varios
 .DS_Store
