@@ -21,7 +21,10 @@ export function CountUp({
   const started = useRef(false);
 
   useEffect(() => {
-    if (started.current) return;
+    if (started.current) {
+      setN(value);
+      return;
+    }
     started.current = true;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0;
