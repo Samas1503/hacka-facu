@@ -73,7 +73,7 @@ export class AttestationService {
 
   /** Empresas `PENDING_VERIFICATION` con sus documentos y estado de revisión. */
   async queue(): Promise<AttesterQueueResponse> {
-    const companies = (await this.deps.companies.list({})).filter(
+    const companies = (await this.deps.companies.list({})).items.filter(
       (c) => c.status === "PENDING_VERIFICATION",
     );
     const items = await Promise.all(

@@ -295,7 +295,7 @@ describe("/api/attester", () => {
   it("doc obligatorio rechazado no cuenta", async () => {
     const id = await readyCompany(false);
     const art = (await docs.listByCompany(id)).find((d) => d.docType === "ART")!;
-    await docs.setReview(art.id, "REJECTED");
+    await docs.updateReview(art.id, { review: "REJECTED" });
     const res = await approve(id);
     expect(res.status).toBe(400);
     expect((await res.json()).error.details.missing).toEqual(["ART"]);

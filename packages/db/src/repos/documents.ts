@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, isNull } from "drizzle-orm";
 
 import type { DocReview } from "../enums";
 import { companyDocuments } from "../schema";
@@ -18,7 +18,12 @@ export function documentsRepo(db: DbOrTx) {
       const [row] = await db
         .select()
         .from(companyDocuments)
-        .where(eq(companyDocuments.id, id))
+        .where(
+          and(
+            eq(companyDocuments.id, id),
+            isNull(companyDocuments.deletedAt),
+          ),
+        )
         .limit(1);
       return row ?? null;
     },
@@ -27,10 +32,17 @@ export function documentsRepo(db: DbOrTx) {
       return db
         .select()
         .from(companyDocuments)
-        .where(eq(companyDocuments.companyId, companyId));
+        .where(
+          and(
+            eq(companyDocuments.companyId, companyId),
+            isNull(companyDocuments.deletedAt),
+          ),
+        )
+        .orderBy(asc(companyDocuments.createdAt));
     },
 
-    async listActiveApprovedByCompany(companyId: string) {
+    async listActiveApprovedByCompany(companyId: string, now = new Date()) {
+      const today = now.toISOString().slice(0, 10);
       return db
         .select()
         .from(companyDocuments)
@@ -39,8 +51,10 @@ export function documentsRepo(db: DbOrTx) {
             eq(companyDocuments.companyId, companyId),
             eq(companyDocuments.review, "APPROVED"),
             isNull(companyDocuments.deletedAt),
+            gte(companyDocuments.expiresAt, today),
           ),
-        );
+        )
+        .orderBy(asc(companyDocuments.createdAt));
     },
 
     async updateReview(

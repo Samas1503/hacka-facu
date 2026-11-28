@@ -23,3 +23,25 @@ export const ContractFill = z.object({
     .max(20),
 });
 export type ContractFill = z.infer<typeof ContractFill>;
+
+// Propuesta de consorcio que arma la IA en el matcheo (arquitectura.md §3.6).
+// El schema es permisivo en tamaños: las reglas de negocio (2–8 socios,
+// Σbps = 10000, cupo local) se validan por código en MatchingService y las
+// propuestas que no cumplen se descartan individualmente.
+export const MatchProposal = z.object({
+  companyIds: z.array(z.string().min(1).max(100)).max(20),
+  suggestedBps: z.array(z.number().int()).max(20),
+  rationale: z.string().max(2000),
+  coveredRequirements: z.array(z.string().max(300)).max(50),
+  missingRequirements: z.array(z.string().max(300)).max(50),
+});
+export type MatchProposal = z.infer<typeof MatchProposal>;
+
+/** Máximo de propuestas por pedido. */
+export const MAX_MATCH_PROPOSALS = 3;
+
+// Output.object necesita un objeto raíz: la lista va envuelta en `proposals`.
+export const MatchProposals = z.object({
+  proposals: z.array(MatchProposal).max(MAX_MATCH_PROPOSALS),
+});
+export type MatchProposals = z.infer<typeof MatchProposals>;

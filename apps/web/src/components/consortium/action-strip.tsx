@@ -4,7 +4,17 @@ import { Clock, PenLine } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useRole } from "@/components/layout/role-context";
 import { formatUsdc } from "@/lib/format";
-import type { DemoConsortium } from "@/shared/mocks/demo";
+
+/** Lo mínimo que necesita el strip: deadline y socios con firma. */
+export type StripConsortium = {
+  deadline: string;
+  members: {
+    roleId: string;
+    name: string;
+    fund: number;
+    state: "signed" | "pending";
+  }[];
+};
 
 function subscribeClock(cb: () => void) {
   const t = setInterval(cb, 1000);
@@ -35,7 +45,17 @@ function useCountdown(deadline: string) {
 }
 
 /** Qué tiene que pasar ahora, para el rol activo, y cuánto tiempo queda. */
-export function ActionStrip({ consortium }: { consortium: DemoConsortium }) {
+export function ActionStrip({
+  consortium,
+  onSign,
+  onRefund,
+}: {
+  consortium: StripConsortium;
+  /** Click en "Firmar y depositar" (socio pendiente, plazo abierto). */
+  onSign?: () => void;
+  /** Click en "Ejecutar reembolso" (plazo vencido). */
+  onRefund?: () => void;
+}) {
   const { role } = useRole();
   const left = useCountdown(consortium.deadline);
   const pending = consortium.members.filter((m) => m.state === "pending");
@@ -90,6 +110,7 @@ export function ActionStrip({ consortium }: { consortium: DemoConsortium }) {
       {mustSign && !left?.expired && (
         <button
           type="button"
+          onClick={onSign}
           className="inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-primary-foreground transition-[filter] hover:brightness-110 active:brightness-95"
         >
           <PenLine className="size-4" aria-hidden />
@@ -99,6 +120,7 @@ export function ActionStrip({ consortium }: { consortium: DemoConsortium }) {
       {left?.expired && (
         <button
           type="button"
+          onClick={onRefund}
           className="rounded-lg bg-secondary px-4 py-2.5 text-sm font-medium hover:bg-track"
         >
           Ejecutar reembolso

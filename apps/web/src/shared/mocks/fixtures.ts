@@ -498,6 +498,37 @@ export const fixturePreparePayment: PreparePaymentResponse = {
   paymentId: IDS.payment,
   referenceHash: HASH_REF,
   amount: PAYMENT_AMOUNT,
+  // 50.000 USDC, fee 50 bps, sin reserva → 45/35/20 de 49.750.
+  preview: {
+    feeBps: 50,
+    reserveBps: 0,
+    fee: "250000000",
+    reserve: "0",
+    distributable: "49750000000",
+    shares: [
+      {
+        companyId: IDS.companyAndinos,
+        wallet: WALLETS.andinos,
+        shareBps: 4500,
+        position: 0,
+        amount: "22387500000",
+      },
+      {
+        companyId: IDS.companyPuna,
+        wallet: WALLETS.puna,
+        shareBps: 3500,
+        position: 1,
+        amount: "17412500000",
+      },
+      {
+        companyId: IDS.companyServicios,
+        wallet: WALLETS.servicios,
+        shareBps: 2000,
+        position: 2,
+        amount: "9950000000",
+      },
+    ],
+  },
 };
 
 /** Pago de 50.000 USDC repartido 45/35/20. */
@@ -600,8 +631,14 @@ export const fixtureVerify: VerifyResponse = {
 
 export const fixtureFaucet: FaucetResponse = {
   wallet: WALLETS.user,
-  solSignature: "FaucetSolSig111111111111111111111111111111111111111111111",
-  usdcSignature: "FaucetUsdcSig11111111111111111111111111111111111111111111",
-  solAmount: "1",
-  usdcAmount: "100000000000",
+  sol: {
+    status: "ok",
+    signature: "FaucetSolSig111111111111111111111111111111111111111111111",
+    amount: "1000000000",
+  },
+  usdc: {
+    status: "ok",
+    signature: "FaucetUsdcSig11111111111111111111111111111111111111111111",
+    amount: "100000000000",
+  },
 };

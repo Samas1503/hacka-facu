@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt, ilike, ne, or } from "drizzle-orm";
 
 import type { CompanyStatus } from "../enums";
 import { companies, companyMembers } from "../schema";
@@ -60,20 +60,51 @@ export function companiesRepo(db: DbOrTx) {
 
     async list(filters?: {
       status?: CompanyStatus;
+      /** Solo empresas cuyo status difiere de este (p.ej. excluir VERIFIED). */
+      notStatus?: CompanyStatus;
       isLocalJujuy?: boolean;
       rubro?: string;
+      /** Substring case-insensitive sobre legal_name. */
+      q?: string;
+      /** Cursor de paginación keyset (created_at, id) ASC. */
+      after?: { createdAt: Date; id: string };
+      limit?: number;
     }) {
       const conditions = [];
       if (filters?.status) conditions.push(eq(companies.status, filters.status));
+      if (filters?.notStatus) {
+        conditions.push(ne(companies.status, filters.notStatus));
+      }
       if (filters?.isLocalJujuy !== undefined) {
         conditions.push(eq(companies.isLocalJujuy, filters.isLocalJujuy));
       }
       if (filters?.rubro) conditions.push(eq(companies.rubro, filters.rubro));
-      if (conditions.length === 0) return db.select().from(companies);
-      return db
+      if (filters?.q) {
+        conditions.push(ilike(companies.legalName, `%${filters.q}%`));
+      }
+      if (filters?.after) {
+        const { createdAt, id } = filters.after;
+        conditions.push(
+          or(
+            gt(companies.createdAt, createdAt),
+            and(eq(companies.createdAt, createdAt), gt(companies.id, id)),
+          ),
+        );
+      }
+      let query = db
         .select()
         .from(companies)
-        .where(conditions.length === 1 ? conditions[0] : and(...conditions));
+        .orderBy(asc(companies.createdAt), asc(companies.id))
+        .$dynamic();
+      if (conditions.length > 0) {
+        query = query.where(
+          conditions.length === 1 ? conditions[0] : and(...conditions),
+        );
+      }
+      if (filters?.limit !== undefined) {
+        query = query.limit(filters.limit);
+      }
+      return query;
     },
 
     async update(

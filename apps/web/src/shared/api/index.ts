@@ -10,3 +10,5 @@ export * from "./payments";
 export * from "./tx";
 export * from "./verify";
 export * from "./devnet";
+export * from "./matching";
+export * from "./yield";

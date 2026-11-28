@@ -229,10 +229,10 @@ describe("DocumentService.currentRootHash", () => {
       { ...meta, docType: "FLOTA" },
       owner,
     );
-    await docs.setReview(art.id, "APPROVED");
-    await docs.setReview(afip.id, "APPROVED");
-    await docs.setReview(expired.id, "APPROVED");
-    await docs.setReview(rejected.id, "REJECTED");
+    await docs.updateReview(art.id, { review: "APPROVED" });
+    await docs.updateReview(afip.id, { review: "APPROVED" });
+    await docs.updateReview(expired.id, { review: "APPROVED" });
+    await docs.updateReview(rejected.id, { review: "REJECTED" });
     void pending;
 
     const ra = (await docs.findById(art.id))!;

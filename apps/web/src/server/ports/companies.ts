@@ -41,12 +41,24 @@ export interface CompanyFilters {
   q?: string;
 }
 
+export interface CompanyPage {
+  items: CompanyRecord[];
+  nextCursor: string | null;
+}
+
 export interface CompaniesStore {
   create(data: NewCompany): Promise<CompanyRecord>;
   findById(id: string): Promise<CompanyRecord | null>;
   findByCuit(cuit: string): Promise<CompanyRecord | null>;
-  /** Ordenado por createdAt ASC, id ASC (orden estable para paginar). */
-  list(filters: CompanyFilters): Promise<CompanyRecord[]>;
+  /**
+   * Ordenado por createdAt ASC, id ASC (orden estable). Paginación keyset:
+   * `cursor` es el id de la última empresa de la página anterior; cursor
+   * inexistente lanza VALIDATION. `limit` por defecto = todos los filtros.
+   */
+  list(
+    filters: CompanyFilters,
+    opts?: { cursor?: string; limit?: number },
+  ): Promise<CompanyPage>;
   update(id: string, patch: CompanyPatch): Promise<CompanyRecord | null>;
   setStatus(id: string, status: CompanyStatus): Promise<CompanyRecord | null>;
   addMember(

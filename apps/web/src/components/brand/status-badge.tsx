@@ -20,6 +20,12 @@ const STATUS: Record<string, { label: string; tone: Tone; icon: LucideIcon }> =
       icon: CircleDashed,
     },
     PENDING: { label: "Pendiente", tone: "action", icon: Clock },
+    PENDING_VERIFICATION: {
+      label: "En revisión",
+      tone: "action",
+      icon: Clock,
+    },
+    REJECTED: { label: "Rechazada", tone: "bad", icon: CircleX },
     EXPIRED: { label: "Vencido", tone: "bad", icon: CircleAlert },
     REVOKED: { label: "Revocado", tone: "bad", icon: CircleX },
     DRAFT: { label: "Borrador", tone: "muted", icon: CircleDashed },

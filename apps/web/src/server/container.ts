@@ -27,6 +27,13 @@ import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
 import { MemoryUsersStore } from "@/server/ports/memory/users";
 import { drizzleConsortiaStore } from "@/server/ports/drizzle/consortia";
 import { drizzleContractsStore } from "@/server/ports/drizzle/contracts";
+import { dbBacked, getAppDb } from "@/server/ports/drizzle/db";
+import { DrizzleAuditLog } from "@/server/ports/drizzle/audit";
+import { DrizzleCompaniesStore } from "@/server/ports/drizzle/companies";
+import { DrizzleDocumentsStore } from "@/server/ports/drizzle/documents";
+import { DrizzleNoncesStore } from "@/server/ports/drizzle/nonces";
+import { DrizzleRateLimiter } from "@/server/ports/drizzle/rate-limit";
+import { DrizzleUsersStore } from "@/server/ports/drizzle/users";
 import { AuthService } from "@/server/services/auth.service";
 import { CompanyService } from "@/server/services/company.service";
 import { ConsortiumService } from "@/server/services/consortium.service";
@@ -53,7 +60,6 @@ import { FakeAttesterSigner } from "@/server/chain/attester-signer";
 import type { AttesterSigner } from "@/server/ports/attester-signer";
 import type { AttestationsStore } from "@/server/ports/attestations";
 import { DrizzleAttestationsStore } from "@/server/ports/drizzle/attestations";
-import { dbBacked, getAppDb } from "@/server/ports/drizzle/db";
 import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
 import { AttestationService } from "@/server/services/attestation.service";
 // --- #19 tenders ---
@@ -66,9 +72,30 @@ import { InMemoryTendersStore } from "@/server/ports/memory/tenders";
 import type { TendersStore } from "@/server/ports/tenders";
 import {
   TenderService,
-  type TenderAi,
   type TenderScraper,
 } from "@/server/services/tender.service";
+// --- #23 pagos + faucet ---
+import { SolanaTokenFaucet } from "@/server/integrations/solana-faucet";
+import { DrizzlePaymentsStore } from "@/server/ports/drizzle/payments";
+import { InMemoryPaymentsStore } from "@/server/ports/memory/payments";
+import { FakeTokenFaucet } from "@/server/ports/memory/token-faucet";
+import type { PaymentsStore } from "@/server/ports/payments";
+import type { TokenFaucet } from "@/server/ports/token-faucet";
+import { FaucetService, type SolanaCluster } from "@/server/services/faucet.service";
+import {
+  handleDistributePaymentConfirmed,
+  PaymentService,
+} from "@/server/services/payment.service";
+// --- #29 matcheo / #28 yield ---
+import { DrizzleConsortiumYieldReader } from "@/server/ports/drizzle/matching-readers";
+import {
+  InMemoryConsortiumYieldReader,
+  TenderStoreReader,
+  type ConsortiumYieldReader,
+  type TenderReader,
+} from "@/server/services/matching.deps";
+import { MatchingService } from "@/server/services/matching.service";
+import { YieldService } from "@/server/services/yield.service";
 
 /**
  * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
@@ -92,7 +119,7 @@ export type ContainerPorts = {
   attesterSigner: AttesterSigner;
   tendersStore: TendersStore;
   scraperService: TenderScraper;
-  aiService: TenderAi;
+  aiService: AiService;
   // --- #20 consortia ---
   consortiaStore: ConsortiaStore;
   attestationsReader: AttestationsReader;
@@ -102,6 +129,14 @@ export type ContainerPorts = {
   contractAi: ContractAi;
   contractPdf: ContractPdf;
   elevenLabs: ElevenLabsClient;
+  // --- #23 pagos + faucet ---
+  paymentsStore: PaymentsStore;
+  tokenFaucet: TokenFaucet;
+  solanaCluster: SolanaCluster;
+  // --- #29/#28 ---
+  tenderReader: TenderReader;
+  consortiumYieldReader: ConsortiumYieldReader;
+  simulatedApyBps: number;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -154,28 +189,75 @@ function getMemoryStores() {
   return memoryStores;
 }
 
+// --- #6 adaptadores Drizzle (@hacka/db/repos) ---
+let drizzleStores:
+  | {
+      users: DrizzleUsersStore;
+      nonces: DrizzleNoncesStore;
+      rateLimiter: DrizzleRateLimiter;
+      audit: DrizzleAuditLog;
+      companies: DrizzleCompaniesStore;
+      documents: DrizzleDocumentsStore;
+    }
+  | undefined;
+
+function getDrizzleStores() {
+  if (!drizzleStores) {
+    const db = getAppDb();
+    drizzleStores = {
+      users: new DrizzleUsersStore(db),
+      nonces: new DrizzleNoncesStore(db),
+      rateLimiter: new DrizzleRateLimiter(db),
+      audit: new DrizzleAuditLog(db),
+      companies: new DrizzleCompaniesStore(db),
+      documents: new DrizzleDocumentsStore(db),
+    };
+  }
+  return drizzleStores;
+}
+
 export function getUsersStore(): UsersStore {
-  return overrides.usersStore ?? getMemoryStores().users;
+  return (
+    overrides.usersStore ??
+    (dbBacked() ? getDrizzleStores().users : getMemoryStores().users)
+  );
 }
 
 export function getNoncesStore(): NoncesStore {
-  return overrides.noncesStore ?? getMemoryStores().nonces;
+  return (
+    overrides.noncesStore ??
+    (dbBacked() ? getDrizzleStores().nonces : getMemoryStores().nonces)
+  );
 }
 
 export function getRateLimiter(): RateLimiter {
-  return overrides.rateLimiter ?? getMemoryStores().rateLimiter;
+  return (
+    overrides.rateLimiter ??
+    (dbBacked()
+      ? getDrizzleStores().rateLimiter
+      : getMemoryStores().rateLimiter)
+  );
 }
 
 export function getAuditLog(): AuditLog {
-  return overrides.auditLog ?? getMemoryStores().audit;
+  return (
+    overrides.auditLog ??
+    (dbBacked() ? getDrizzleStores().audit : getMemoryStores().audit)
+  );
 }
 
 export function getCompaniesStore(): CompaniesStore {
-  return overrides.companiesStore ?? getMemoryStores().companies;
+  return (
+    overrides.companiesStore ??
+    (dbBacked() ? getDrizzleStores().companies : getMemoryStores().companies)
+  );
 }
 
 export function getDocumentsStore(): DocumentsStore {
-  return overrides.documentsStore ?? getMemoryStores().documents;
+  return (
+    overrides.documentsStore ??
+    (dbBacked() ? getDrizzleStores().documents : getMemoryStores().documents)
+  );
 }
 
 export function getCryptoService(): DocumentCrypto {
@@ -311,7 +393,8 @@ export function getScraperService(): TenderScraper {
   return overrides.scraperService ?? new ScraperService();
 }
 
-export function getAiService(): TenderAi {
+/** AiService completo: satisface TenderAi (#19) y el Pick<...,"proposeConsortia"> de #29. */
+export function getAiService(): AiService {
   return overrides.aiService ?? new AiService();
 }
 
@@ -396,11 +479,7 @@ export function getContractsStore(): ContractsStore {
 }
 
 export function getContractAi(): ContractAi {
-  if (overrides.contractAi) return overrides.contractAi;
-  // AiService real (getAiService tipa solo extractRequirements para tenders).
-  return overrides.aiService
-    ? (overrides.aiService as unknown as ContractAi)
-    : new AiService();
+  return overrides.contractAi ?? getAiService();
 }
 
 export function getContractPdf(): ContractPdf {
@@ -443,8 +522,136 @@ export function getTxConfirmationService(): TxConfirmationService {
       getChainVerifier(),
       getAuditLog(),
     );
+    registerPaymentTxHandlers(txConfirmationService);
   }
   return txConfirmationService;
+}
+
+// --- #23 pagos + faucet ---
+let memoryPayments: InMemoryPaymentsStore | undefined;
+
+export function getPaymentsStore(): PaymentsStore {
+  if (overrides.paymentsStore) return overrides.paymentsStore;
+  if (dbBacked()) return new DrizzlePaymentsStore(getAppDb());
+  memoryPayments ??= new InMemoryPaymentsStore();
+  return memoryPayments;
+}
+
+export function getSolanaCluster(): SolanaCluster {
+  return overrides.solanaCluster ?? getServerEnv().SOLANA_CLUSTER;
+}
+
+export function getTokenFaucet(): TokenFaucet {
+  if (overrides.tokenFaucet) return overrides.tokenFaucet;
+  // Nunca red real en tests.
+  if (process.env.NODE_ENV === "test") return new FakeTokenFaucet();
+  const env = getServerEnv();
+  return new SolanaTokenFaucet({
+    rpcUrl: env.SOLANA_RPC_URL,
+    usdcMint: getPublicEnv().NEXT_PUBLIC_USDC_MINT,
+    mintAuthoritySecret: env.USDC_MINT_AUTHORITY_SECRET,
+  });
+}
+
+export function getPaymentService(): PaymentService {
+  return new PaymentService({
+    payments: getPaymentsStore(),
+    consortia: getConsortiaStore(),
+    users: getUsersStore(),
+    companies: getCompaniesStore(),
+    txBuilder: getTxBuilder(),
+    audit: getAuditLog(),
+  });
+}
+
+export function getFaucetService(): FaucetService {
+  return new FaucetService({
+    faucet: getTokenFaucet(),
+    cluster: () => getSolanaCluster(),
+    audit: getAuditLog(),
+  });
+}
+
+/** DISTRIBUTE_PAYMENT en TxConfirmationService (#20): entityId = paymentId. */
+function registerPaymentTxHandlers(svc: TxConfirmationService): void {
+  svc.registerTxHandler(
+    "DISTRIBUTE_PAYMENT",
+    async (ctx) => {
+      await handleDistributePaymentConfirmed(ctx.event, {
+        entityId: ctx.entityId,
+        actorUserId: ctx.actor.userId,
+      });
+    },
+    {
+      entityType: "payment",
+      async resolveConsortiumPda(paymentId) {
+        const payment = await getPaymentsStore().findById(paymentId);
+        if (!payment) return undefined;
+        const consortium = await getConsortiaStore().findById(payment.consortiumId);
+        return consortium?.consortiumPda ?? undefined;
+      },
+    },
+  );
+}
+
+// --- #29 matcheo de socios / #28 yield simulado ---
+let matchingMemory:
+  | {
+      consortia: InMemoryConsortiumYieldReader;
+    }
+  | undefined;
+let drizzleConsortiumReader: DrizzleConsortiumYieldReader | undefined;
+let matchingService: MatchingService | undefined;
+let yieldService: YieldService | undefined;
+
+function getMatchingMemory() {
+  if (!matchingMemory) {
+    matchingMemory = {
+      consortia: new InMemoryConsortiumYieldReader(),
+    };
+  }
+  return matchingMemory;
+}
+
+export function getTenderReader(): TenderReader {
+  return overrides.tenderReader ?? new TenderStoreReader(getTendersStore());
+}
+
+export function getConsortiumYieldReader(): ConsortiumYieldReader {
+  if (overrides.consortiumYieldReader) return overrides.consortiumYieldReader;
+  if (dbBacked()) {
+    drizzleConsortiumReader ??= new DrizzleConsortiumYieldReader();
+    return drizzleConsortiumReader;
+  }
+  return getMatchingMemory().consortia;
+}
+
+export function getSimulatedApyBps(): number {
+  if (overrides.simulatedApyBps !== undefined) return overrides.simulatedApyBps;
+  try {
+    return getServerEnv().SIMULATED_APY_BPS;
+  } catch {
+    return 500; // default de seguridad.md §7 si la env está incompleta
+  }
+}
+
+export function getMatchingService(): MatchingService {
+  matchingService ??= new MatchingService({
+    companies: getCompaniesStore(),
+    attestations: getAttestationsReader(),
+    tenders: getTenderReader(),
+    ai: getAiService(),
+  });
+  return matchingService;
+}
+
+export function getYieldService(): YieldService {
+  yieldService ??= new YieldService({
+    consortia: getConsortiumYieldReader(),
+    companies: getCompaniesStore(),
+    apyBps: getSimulatedApyBps,
+  });
+  return yieldService;
 }
 
 /** Inyecta dependencias en tests (o FakeChain custom). */
@@ -452,6 +659,8 @@ export function overrideContainer(partial: Partial<ContainerPorts>): void {
   overrides = { ...overrides, ...partial };
   resetAttestations(false);
   tenderService = undefined;
+  matchingService = undefined;
+  yieldService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
@@ -468,7 +677,13 @@ export function resetContainer(): void {
   memoryStores = undefined;
   memoryTendersStore = undefined;
   memoryContractsStore = undefined;
+  drizzleStores = undefined;
   tenderService = undefined;
+  memoryPayments = undefined;
+  matchingMemory = undefined;
+  drizzleConsortiumReader = undefined;
+  matchingService = undefined;
+  yieldService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
