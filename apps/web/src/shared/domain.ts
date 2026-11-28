@@ -22,8 +22,8 @@ export type Capabilities = z.infer<typeof CapabilitiesSchema>;
 export const TenderRequirementsSchema = z.object({
   title: z.string(),
   miningCompany: z.string(),
-  deadline: z.string().datetime({ offset: true }),
-  requiredLocalBps: z.number().int().min(0).max(10000),
+  deadline: z.string().datetime({ offset: true }).nullable(),
+  requiredLocalBps: z.number().int().min(0).max(10000).default(3000),
   minFleet: z.object({
     trucks: z.number().int().nonnegative(),
     machines: z.number().int().nonnegative(),
@@ -31,8 +31,8 @@ export const TenderRequirementsSchema = z.object({
   requiredCertifications: z.array(z.string()),
   requiredExperienceYears: z.number().int().nonnegative(),
   requiredServices: z.array(z.string()),
-  bidGuaranteePct: z.number().nonnegative(),
-  estimatedAmountUsd: z.number().nonnegative(),
+  bidGuaranteePct: z.number().nonnegative().nullable(),
+  estimatedAmountUsd: z.number().nonnegative().nullable(),
 });
 
 export type TenderRequirements = z.infer<typeof TenderRequirementsSchema>;
