@@ -21,10 +21,12 @@ Prioridades: **P0** = imprescindible para la demo · **P1** = si sobra tiempo ·
 3. **Emisor explícito de las attestations.** La plataforma actúa como `attester` en el MVP y la UI muestra "Verificado por: Plataforma (hackathon)". Las attestations tienen vencimiento y revocación. Usar el Solana Attestation Service queda como P2.
 4. **El cupo ≥30% se valida on-chain** leyendo las attestations. En el pitch se presenta como *auditabilidad*, no como "cumplimiento del Decreto 290".
 5. **No se publican el CUIT ni la razón social on-chain**: solo pubkeys, commitments y hashes con salt.
-6. **No hay yield** en el MVP ni en el modelo de ingresos.
+6. **Yield simulado (P1).** No entra al programa ni mueve fondos: el backend calcula un rendimiento *estimado* sobre el Fondo Común inmovilizado (`fund_total × SIMULATED_APY × días / 365`) y la UI lo muestra con la etiqueta **"Simulado — en producción: protocolo auditado (ej. Kamino)"**. El yield real y el spread de ingresos quedan como roadmap.
 7. **Contrato IA = plantilla + campos.** La IA completa una plantilla del Art. 1464, cada socio aprueba y recién ahí se calcula el hash. Disclaimer visible.
 8. **Firma con wallet = conformidad + mandato financiero**, no firma digital (Ley 25.506). La UI lo dice explícitamente.
 9. **Datos sintéticos** en la demo, con un banner que lo indique.
+10. **Cobro en cascada (P1).** Cada cobro se reparte en tres escalones: fee de la plataforma → **reserva para gastos comunes** (`reserve_bps`, va a un `reserve_vault` separado) → el resto a los socios por bps. El representante paga los gastos desde la reserva con `pay_expense`, que deja el gasto auditable on-chain. Con `reserve_bps = 0` el programa se comporta igual que el P0, así que no bloquea la demo. Ver [contratos §4](blockchain/contratos.md#4-instrucciones).
+11. **Matcheo de empresas (P1).** A partir de un pliego cargado, el sistema propone 2–3 consorcios posibles con empresas del directorio: un filtro duro por código (verificadas, attestation vigente, aportan algo al pliego) y después la IA arma las combinaciones, sugiere los % (con ≥30% local) y explica por qué. "Armar esta UTE" crea el borrador en la Sala de Armado. Ver [dashboard §2.12](frontend/dashboard.md#212-matcheo-de-socios--p1) y [arquitectura §3.6](backend/arquitectura.md#36-matcheo-de-socios-p1).
 
 ## 2. Stack
 
@@ -84,6 +86,7 @@ Hito 1: schema BD + auth SIWS (Samas) · Config + attestations (Mayko) · landin
 Hito 2: documentos + attestations API (Samas) · create_consortium + sign_and_fund (Mayko) · pasaporte + directorio + attester (Mauri)
 Hito 3: licitaciones + IA + consorcios API (Samas) · refund/outcome/distribute + Codama + deploy Devnet (Mayko) · sala de armado + firma (Mauri)
 Hito 4: pagos + faucet (Samas) · checkeo de datos (Mayko) · cobros + /verify (Mauri)
+Hito 4b (P1, si el núcleo funciona): matcheo + yield simulado (Samas + Mauri) · cascada: reserve_vault + pay_expense (Mayko)
 Hito 5: E2E en Devnet con el guion de demo · deploy en Vercel · ensayo del pitch (todos)
 ```
 
@@ -101,4 +104,4 @@ Mientras el programa no esté en Devnet, el front trabaja contra mocks de la API
 
 ## 7. Fuera de alcance (roadmap del pitch)
 
-Rampa fiat (CVU→USDC vía PSAV) y liquidación fiscal neta · firma digital Ley 25.506 / inscripción en el Registro Público · Solana Attestation Service y emisores externos (cámaras, escribanos) · validación automática contra fuentes oficiales (QR de AFIP/SRT) · passkeys / embedded wallets · fee sponsorship con Kora · adendas M-de-N · yield · otras figuras (Consorcio de Cooperación, ACE).
+Rampa fiat (CVU→USDC vía PSAV) y liquidación fiscal neta · firma digital Ley 25.506 / inscripción en el Registro Público · Solana Attestation Service y emisores externos (cámaras, escribanos) · validación automática contra fuentes oficiales (QR de AFIP/SRT) · passkeys / embedded wallets · fee sponsorship con Kora · adendas M-de-N · yield real (el MVP lo simula) y spread de ingresos sobre yield · otras figuras (Consorcio de Cooperación, ACE).

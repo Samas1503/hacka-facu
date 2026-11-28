@@ -12,7 +12,9 @@ AttestationService  AttestationRepo, CompanyRepo, HashingService, AttesterSigner
 TenderService ── TenderRepo, ScraperService, AiService, StorageService
 ContractService  ContractDraftRepo, AiService, PdfService, HashingService, StorageService
 ConsortiumService  ConsortiumRepo, MemberRepo, ContractService, TxBuilder*, ChainVerifier*
-PaymentService ─ PaymentRepo, TxBuilder*, ChainVerifier*
+PaymentService ─ PaymentRepo, ExpenseRepo (P1), TxBuilder*, ChainVerifier*
+MatchingService (P1)  CompanyRepo, AttestationRepo, TenderRepo, AiService
+YieldService (P1) ConsortiumRepo
 TxConfirmationService  ChainVerifier*, ConsortiumService, PaymentService, AttestationService, TxLogRepo
 FaucetService ── AttesterSigner (payer Devnet), FaucetRepo
 VoiceService ─── ElevenLabsClient, StorageService
@@ -81,6 +83,14 @@ ReconciliationService*  ChainReader*, repos
 
 ### `PaymentService`
 - `prepare(consortiumId, { reference, amount }, payerWallet)`, `applyConfirmed(event)`, `list(consortiumId)`.
+- (P1, cascada) `prepareExpense(consortiumId, { payeeWallet, amount, reference }, actor)` (solo el representante), `applyExpenseConfirmed(event)`, `listExpenses(consortiumId)`.
+
+### `MatchingService` (P1)
+- `propose(tenderId): MatchProposal[]`: filtro duro → `AiService.proposeConsortia` → validación por código (Σbps = 10000, local ≥ 3000) → fallback greedy si no queda ninguna. Detalle en [arquitectura §3.6](arquitectura.md#36-matcheo-de-socios-p1).
+- `AiService` suma `proposeConsortia(requirements, candidates)`. Los datos de las empresas van delimitados como dato, igual que el pliego.
+
+### `YieldService` (P1)
+- `estimate(consortiumId)`: `{ principal, apyBps, accrued, since, simulated: true }`. Solo lectura, no toca la cadena.
 
 ### `TxConfirmationService`
 - `confirm({ signature, kind, entityId }, actor)`: es idempotente (si `tx_log.signature` ya existe, devuelve lo guardado). Llama a `ChainVerifier.verify(signature, kind)`, enruta el evento al service que corresponde y escribe `tx_log`.

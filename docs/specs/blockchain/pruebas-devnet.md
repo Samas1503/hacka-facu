@@ -15,6 +15,7 @@ Un archivo por grupo, con helpers `setup()` (programa cargado, mint USDC, config
 | refund_if_expired | antes del deadline falla · después devuelve a todos los que depositaron (balances exactos) · ATA de otro owner falla · lo ejecuta un tercero sin relación (permissionless) |
 | outcome / release | solo el representative · Lost → release por cualquiera · Awarded → release solo el representative · estados inválidos |
 | distribute_payment | split 45/35/20 de 50.000 USDC con fee 50 bps (montos exactos y remanente al último) · mismo `reference_hash` dos veces falla · estado ≠ Awarded falla · ATA con mint incorrecto falla · `amount = 0` falla · monto impar (remanente) cuadra |
+| cascada (P1) | 50.000 USDC con fee 50 bps + reserva 1.000 bps → 250 / 4.975 / 44.775 exactos · `reserve_bps = 0` se comporta igual que P0 · `reserve_bps > 3000` → `ReserveTooHigh` · `pay_expense` solo el representative · `pay_expense` mayor al saldo → `InsufficientReserve` · `release_fund` reparte el saldo de la reserva por bps |
 
 Avanzar el tiempo con `svm.set_sysvar::<Clock>()` para probar el deadline.
 

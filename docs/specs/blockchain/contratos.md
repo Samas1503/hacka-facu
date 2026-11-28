@@ -73,6 +73,9 @@ pub struct Member {
 ### Fund vault — token account PDA `["fund_vault", consortium]`
 `token::mint = config.usdc_mint`, `token::authority = consortium`. Custodia **solo el Fondo Común**; los cobros no pasan por acá, así no se mezclan.
 
+### Reserve vault (P1, cascada) — token account PDA `["reserve_vault", consortium]`
+`token::mint = config.usdc_mint`, `token::authority = consortium`. Recibe la **reserva para gastos comunes** que se descuenta de cada cobro (ver la cascada en `distribute_payment`). Está separado del fund vault, así los aportes de los socios y los cobros no se mezclan. Campo nuevo en `Consortium`: `pub reserve_bps: u16` (0 a 3000, máximo 30% del neto). **Con `reserve_bps = 0` el comportamiento es idéntico al P0**, así que la cascada no bloquea nada.
+
 ### `PaymentReceipt` — PDA `["payment", consortium, reference_hash]`
 ```rust
 pub struct PaymentReceipt {
@@ -120,7 +123,8 @@ Su existencia impide pagar dos veces el mismo certificado (falla el `init`) y si
 | 9 | `refund_if_expired()` | **cualquiera** | P0 |
 | 10 | `set_outcome(awarded: bool)` | `representative` | P0 |
 | 11 | `release_fund()` | cualquiera si `Lost`; `representative` si `Awarded` | P0 |
-| 12 | `distribute_payment(amount, reference_hash)` | payer (wallet minera demo) | P0 |
+| 12 | `distribute_payment(amount, reference_hash)` | payer (wallet minera demo) | P0 (cascada: P1) |
+| 13 | `pay_expense(amount, expense_ref_hash)` | `representative` | P1 (después de la cascada) |
 
 ### Validaciones clave
 
@@ -146,7 +150,7 @@ Su existencia impide pagar dos veces el mismo certificado (falla el `init`) y si
 
 **`set_outcome(awarded)`**: `Sealed`, el firmante es `representative`. Pasa a `Awarded` o `Lost`.
 
-**`release_fund`**: devuelve a cada miembro su `deposited` y pasa a `Closed`. Si `Lost` lo puede ejecutar cualquiera; si `Awarded`, solo el `representative`.
+**`release_fund`**: devuelve a cada miembro su `deposited` y pasa a `Closed`. Si `Lost` lo puede ejecutar cualquiera; si `Awarded`, solo el `representative`. (P1, cascada) Si quedó saldo en el reserve vault, también se reparte por bps (el remanente al último) antes de cerrar.
 
 **`distribute_payment(amount, reference_hash)`**
 - `status == Awarded`, `amount > 0`, `reference_hash != 0`.
@@ -157,12 +161,21 @@ Su existencia impide pagar dos veces el mismo certificado (falla el `init`) y si
 - `total_distributed += net`, `payments_count += 1`. Emite `PaymentDistributed { consortium, reference_hash, amount, fee, shares: Vec<u64> }`.
 - Aritmética con `checked_*` y `u128` para las multiplicaciones.
 
+**Cascada (P1)**: el reparto deja de ser sobre el neto completo y pasa a tener tres escalones, en la misma tx:
+1. `fee = amount * fee_bps / 10_000` → `treasury`.
+2. `reserve = (amount - fee) * reserve_bps / 10_000` → `reserve_vault` (gastos comunes: subcontratistas, impuestos, sueldos).
+3. `distributable = amount - fee - reserve` → socios por bps, con el remanente al último.
+
+El evento `PaymentDistributed` suma `reserve: u64`. Ejemplo para la demo: 50.000 USDC, fee 50 bps y reserva 1.000 bps → 250 fee · 4.975 reserva · 44.775 repartidos 45/35/20.
+
+**`pay_expense(amount, expense_ref_hash)`** (P1): `status == Awarded`, firma el `representative`, `amount ≤ saldo del reserve vault`, `expense_ref_hash != 0`. Transfiere `reserve_vault → payee_ata` (el payee viene como cuenta y queda en el evento). Emite `ExpensePaid { consortium, payee, amount, expense_ref_hash, timestamp }`. Así cualquier socio puede auditar en qué se gastó la reserva.
+
 ## 5. Eventos
 Se usa `emit_cpi!` (los eventos quedan en inner instructions y no se pierden si se truncan los logs; el checkeo los decodifica desde ahí):
-`CompanyAttested`, `AttestationRefreshed`, `AttestationRevoked`, `ConsortiumCreated`, `MemberFunded`, `MemberWithdrew`, `ConsortiumSealed`, `ConsortiumRefunded`, `OutcomeSet`, `FundReleased`, `PaymentDistributed`. Todos incluyen la pubkey del consorcio o la attestation y un `timestamp`.
+`CompanyAttested`, `AttestationRefreshed`, `AttestationRevoked`, `ConsortiumCreated`, `MemberFunded`, `MemberWithdrew`, `ConsortiumSealed`, `ConsortiumRefunded`, `OutcomeSet`, `FundReleased`, `PaymentDistributed`, `ExpensePaid` (P1). Todos incluyen la pubkey del consorcio o la attestation y un `timestamp`.
 
 ## 6. Errores (`#[error_code]`)
-`Unauthorized`, `InvalidAttester`, `AttestationRevoked`, `AttestationExpired`, `AttestationMismatch`, `TooManyMembers`, `TooFewMembers`, `DuplicateMember`, `InvalidShares`, `InsufficientLocalShare`, `CreatorNotMember`, `InvalidDeadline`, `InvalidStatus`, `DeadlinePassed`, `DeadlineNotReached`, `AlreadySigned`, `NotSigned`, `NotMember`, `InvalidTokenAccount`, `InvalidAmount`, `InvalidHash`, `FeeTooHigh`, `MathOverflow`.
+`Unauthorized`, `InvalidAttester`, `AttestationRevoked`, `AttestationExpired`, `AttestationMismatch`, `TooManyMembers`, `TooFewMembers`, `DuplicateMember`, `InvalidShares`, `InsufficientLocalShare`, `CreatorNotMember`, `InvalidDeadline`, `InvalidStatus`, `DeadlinePassed`, `DeadlineNotReached`, `AlreadySigned`, `NotSigned`, `NotMember`, `InvalidTokenAccount`, `InvalidAmount`, `InvalidHash`, `FeeTooHigh`, `MathOverflow`, `ReserveTooHigh` (P1), `InsufficientReserve` (P1).
 
 ## 7. Seguridad del programa
 - Ninguna instrucción le permite al admin mover fondos de los vaults (no hay backdoor).
