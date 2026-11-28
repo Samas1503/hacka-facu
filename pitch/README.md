@@ -8,7 +8,7 @@ Necesitás Node 22 o más nuevo. La primera vez el CLI se descarga solo.
 
 ```bash
 cd pitch
-npx hyperframes@0.9.104 present .        # sirve el deck en http://localhost:3004
+npx hyperframes@0.9.104 present .        # sirve el deck en http://localhost:3004 (otro puerto: --port 3010)
 ```
 
 1. Abrí `http://localhost:3004`: esa pestaña es la del **presentador**.
@@ -26,6 +26,13 @@ npx hyperframes@0.9.104 present .        # sirve el deck en http://localhost:300
 | `←` / `Backspace` | Anterior |
 | `P` | Abrir la ventana de audiencia (modo presentador) |
 | `F` | Pantalla completa |
+
+### Animaciones y transiciones
+
+- Al avanzar (`→`), cada slide entra con un **barrido**: un velo oscuro con borde cian cruza de izquierda a derecha (0,55 s) y el contenido entra escalonado (bajada → título → elementos, 0,4–0,6 s cada uno). Cada fragmento tiene su propia entrada (contadores, cubos que vuelan y encajan, sello, haz de pago, etc.).
+- Al retroceder (`←`), el slideshow salta a la slide anterior ya armada y el velo barre al revés (0,5 s), sin repetir las entradas.
+- Las animaciones nunca bloquean: si apretás `→` en el medio de una, salta al paso siguiente.
+- Sólo se animan dentro de `present`. En `check`/`snapshot` cada fragmento se ve en su estado final. Con *reducir movimiento* activado en el sistema (`prefers-reduced-motion`), el deck salta directo a cada estado sin animar.
 
 ### Antes de presentar
 
