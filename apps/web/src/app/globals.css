@@ -43,6 +43,8 @@
   --color-ok: var(--ok);
   --color-bad: var(--bad);
   --color-action: var(--action);
+  --color-gold: var(--gold);
+  --color-cream: var(--cream);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -88,42 +90,44 @@
 }
 
 .dark {
-  /* Paleta "carbón" (ref. Rafal Baran). Verde = verificado on-chain, rojo = no cumple, azul = acción en curso. */
-  --background: #141312; /* carbón con un dejo de piedra de la Puna */
-  --foreground: #f3f1ee;
-  --card: #201e1c;
-  --card-foreground: #f5f5f5;
-  --popover: #2a2826;
-  --popover-foreground: #f5f5f5;
-  --primary: #3b72e8;
-  --primary-foreground: #ffffff;
-  --secondary: #2e2b28;
-  --secondary-foreground: #f5f5f5;
-  --muted: #2e2b28;
-  --muted-foreground: #a29d97;
-  --accent: #2e2b28;
-  --accent-foreground: #f5f5f5;
-  --destructive: #eb6263;
-  --border: rgb(255 255 255 / 7%);
-  --input: rgb(255 255 255 / 12%);
-  --ring: #3b72e8;
-  --track: #36322f;
-  --ok: #0aac23;
-  --bad: #eb6263;
-  --action: #3b72e8;
-  --chart-1: #338ced; /* socios: orden fijo, validado CVD sobre #262626 */
-  --chart-2: #e76624;
-  --chart-3: #00a888;
-  --chart-4: #d28e05;
-  --chart-5: #e24d8b;
-  --sidebar: #181715;
-  --sidebar-foreground: #f5f5f5;
-  --sidebar-primary: #3b72e8;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #262422;
-  --sidebar-accent-foreground: #f5f5f5;
-  --sidebar-border: rgb(255 255 255 / 6%);
-  --sidebar-ring: #3b72e8;
+  /* Negro cálido + marcas monocromáticas en crema; dorado solo para deltas y la acción en curso. */
+  --background: #0d0b09;
+  --foreground: #efe7da;
+  --card: #16130f;
+  --card-foreground: #efe7da;
+  --popover: #1e1a16;
+  --popover-foreground: #efe7da;
+  --primary: #efe3cf;
+  --primary-foreground: #15120e;
+  --secondary: #221e19;
+  --secondary-foreground: #efe7da;
+  --muted: #221e19;
+  --muted-foreground: #8d847a;
+  --accent: #221e19;
+  --accent-foreground: #efe7da;
+  --destructive: #e08a78;
+  --border: rgb(255 240 220 / 7%);
+  --input: rgb(255 240 220 / 12%);
+  --ring: #d9b26f;
+  --track: #2a251f;
+  --ok: #a9cf98;
+  --bad: #e08a78;
+  --action: #d9b26f;
+  --gold: #d9b26f;
+  --cream: #efe3cf;
+  --chart-1: #efe3cf; /* socios: tonos de crema, siempre con etiqueta directa */
+  --chart-2: #b2a592;
+  --chart-3: #6f665a;
+  --chart-4: #d9b26f;
+  --chart-5: #4d463d;
+  --sidebar: #100e0b;
+  --sidebar-foreground: #efe7da;
+  --sidebar-primary: #efe3cf;
+  --sidebar-primary-foreground: #15120e;
+  --sidebar-accent: #1c1814;
+  --sidebar-accent-foreground: #efe7da;
+  --sidebar-border: rgb(255 240 220 / 6%);
+  --sidebar-ring: #d9b26f;
 }
 
 @layer base {
@@ -162,5 +166,31 @@
   }
   to {
     transform: scaleY(1);
+  }
+}
+
+/* Tarjeta de vidrio sutil: borde fino + brillo arriba + sombra suave. */
+@utility glass {
+  background:
+    linear-gradient(180deg, rgb(255 240 220 / 4.5%), rgb(255 240 220 / 1%) 60%),
+    var(--card);
+  border: 1px solid var(--border);
+  box-shadow:
+    inset 0 1px 0 rgb(255 240 220 / 6%),
+    0 24px 48px -24px rgb(0 0 0 / 70%);
+}
+
+/* Fondo de la página: viñeta cálida muy leve */
+body {
+  background-image: radial-gradient(120% 80% at 50% 0%, #17130f 0%, var(--background) 60%);
+  background-attachment: fixed;
+}
+
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

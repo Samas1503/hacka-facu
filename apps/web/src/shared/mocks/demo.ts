@@ -21,7 +21,8 @@ export type DemoConsortium = typeof demoConsortium;
 
 // 50.000 USDC con fee 50 bps y reserva 1.000 bps (ver docs/specs/blockchain/contratos.md, cascada).
 export const demoPayment = {
-  reference: "Certificado de obra N.º 3",
+  consortium: "UTE Transporte de Personal Olaroz",
+  reference: "Certificado de obra N.º 9",
   amount: 50000,
   fee: 250,
   reserve: 4975,
@@ -31,3 +32,16 @@ export const demoPayment = {
     { name: "SegurNOA", amount: 8955 },
   ],
 };
+
+// Historial de cobros por certificado de obra (USDC), el último es demoPayment.
+export const demoPaymentHistory = [
+  { label: "C1", amount: 21000 },
+  { label: "C2", amount: 28500 },
+  { label: "C3", amount: 26000 },
+  { label: "C4", amount: 34000 },
+  { label: "C5", amount: 39500 },
+  { label: "C6", amount: 37000 },
+  { label: "C7", amount: 44000 },
+  { label: "C8", amount: 41000 },
+  { label: "C9", amount: 50000 },
+];

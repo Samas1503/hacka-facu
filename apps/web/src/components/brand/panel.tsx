@@ -13,7 +13,7 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("rounded-2xl bg-card p-5 md:p-6", className)}>
+    <section className={cn("glass rounded-2xl p-5 md:p-6", className)}>
       <header className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-[15px] font-medium text-foreground">{title}</h2>
         {aside && <div className="text-sm text-muted-foreground">{aside}</div>}
