@@ -287,7 +287,9 @@ export class FakeChain implements TxBuilder, ChainVerifier, ChainReader {
       ["consortium", expected.entity.consortiumPda],
       ["signer", expected.entity.signer],
     ] as const) {
-      const got = event.accounts[key];
+      const got =
+        event.accounts[key] ??
+        (key === "consortium" ? event.accounts.consortiumPda : undefined);
       if (want && got !== undefined && got !== want) {
         throw new AppError("CHAIN_MISMATCH", `Cuenta ${key} no coincide`, 422, {
           expected: want,
