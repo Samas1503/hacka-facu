@@ -1,0 +1,253 @@
+     DEV3PACK GLOBAL HACKATHON • 27–29 NOV 2026 • BUILD STATION JUJUY DEV & SUPERTEAM                                  BUILT ON
+     ARGENTINA                                                                                                         SOLANA
+
+
+     Plataforma B2B para Armado Express y Trazabilidad de
+     Consorcios Mineros
+     Confianza criptográfica entre PyMEs, armado legal de UTEs asistido por IA, custodia neutral de garantías en USDC
+     y cobros divididos al instante.
+
+      🏆 Best App Overall ($5,000 USDC)       🤖 Best Agentic App ($250)       💸 Best DeFi App ($250 USDC)
+      ⚡ Sponsors: Solana • Supabase • Firecrawl • ElevenLabs
+
+
+
+
+ 🎯 Resumen Ejecutivo & La Paradoja del Papeleo
+ Cuando varias PyMEs mineras intentan armar una Unión Transitoria (UTE), buscan cubrir la falta de confianza sumando
+ más capas de papeleo legal (anexos de indemnidad, pagarés cruzados, copias certificadas cada 30 días). El problema es
+ que más papeles no resuelven la desconfianza: un PDF se adultera en minutos y un contrato firmado no impide que el
+ socio administrador retenga los cobros 60 días (solo habilita un juicio de años), logrando únicamente hacer todo más
+ tedioso hasta perder la ventana de licitación. En Solana reemplazamos burocracia defensiva por confianza
+ programable: credenciales criptográficas inalterables, contrato UTE generado con IA, Escrow Todo-o-Nada en USDC y
+ cobros divididos al segundo.
+
+
+01     Diagnóstico del Problema Real en Jujuy y el NOA
+
+6 + 15 + 40                           ≥ 70%                              ≥ 30% UTE                              15–30 días
+Proyectos de litio NOA (6             Compre local anual y mano de       Integración mínima de                  Ventana real para ofertar un
+operando, 15 avanzados, +40           obra jujeña exigida (Dec.          proveedores locales en cada            pliego vs. meses de escribanía
+iniciales)                            290/24)                            consorcio
+
+
+
+ ⚖️ Marco Normativo Real que Exige Asociarse
+ • Decreto Acuerdo N° 290-DEyP/2024 (Jujuy): Reglamenta el Registro Provincial de Proveedores Locales de
+ Productores Mineros. Exige ≥70% de contratación local y establece que toda Unión Transitoria (UTE) debe contar con al
+ menos 30% de participación de proveedores locales inscriptos.
+ • Código Civil y Comercial de la Nación (Arts. 1463 a 1469 — Unión Transitoria): Regula el contrato constitutivo, el
+ Fondo Común Operativo y el representante, pero los pliegos mineros imponen cláusula obligatoria de
+ responsabilidad solidaria (anulando en la práctica la regla mancomunada del Art. 1467 CCyCN).
+
+
+Fricción al Armar el
+                                   Qué ocurre hoy entre las empresas mineras                           Consecuencia Directa
+Consorcio
+
+1. El círculo vicioso del          Para cubrir la desconfianza suman más anexos, pagarés y             De tanto sumar burocracia defensiva,
+papeleo ("Más papel ≠ Más          copias certificadas; pero un PDF igual se adultera y no evita       se les vence el plazo de 15–30 días y
+confianza")                        que te retengan pagos, volviendo todo más tedioso.                  pierden la licitación.
+
+2. Desconfianza y trampa de        Como el pliego exige solidaridad, si te asociás con una             Parálisis por desconfianza: las PyMEs
+Solidaridad                        empresa que tiene deuda laboral/fiscal oculta, seguro               rechazan asociarse con firmas fuera de
+                                   vencido o es una "sucursal cáscara", respondés con tu               su círculo íntimo.
+                                   patrimonio.
+
+3. Nadie quiere transferir         El Art. 1464 inc. f exige constituir un Fondo Común                 Bloqueo de coordinación financiera a
+primero al Fondo Común             Operativo y cubrir la Garantía de Oferta (1%–5%). Ningún            horas de presentar la oferta ante la
+                                   socio quiere depositar en la cuenta bancaria de otro antes de       minera.
+                                   firmar todo.
+
+4. Temor al "Socio Líder" en       En la UTE clásica, el representante (Art. 1465 CCyCN) recibe        Ruptura de consorcios, asfixia de
+los cobros                         el 100% del pago de la minera y suele demorar 30–90 días en         capital de trabajo y disputas legales.
+                                   girar su parte a las PyMEs más chicas.
+ 02    Análisis de Competencia (Web2 vs. Web3) — Nuestro "Blue Ocean"
+
+Las plataformas actuales gestionan proveedores individuales para la minera o trazan el mineral exportado, pero ninguna
+resuelve el armado legal, documental y fiduciario horizontal entre empresas que forman un consorcio:
+
+                                                SAP Ariba /                                            MineHub /                         Squads                     Nuestra
+ Capacidad Crítica                                                         Minexus / SICEP
+                                                 Wherex                                                Minespider                        Multisig                  Plataforma
+
+ Foco en la industria minera                    Compras a 1                     Control               Mineral hacia                      Multifirma            Armado de UTEs
+                                                 proveedor                    contratista p/          Europa (ESG)                    cripto genérica               B2B
+                                                                                 minera
+
+ Auditoría KYB entre pares sin                 Silo cerrado                      Solo ve la              No aplica                         No                       Si • Hash
+ exponer secretos                                                                 minera                                                                          Attestations
+
+ Cruce de Pliego + Redacción                         No                                No                      No                          No               Si • Agente Legal IA
+ Contrato UTE con IA
+
+ Control on-chain de Cupo Local                      No                    Revisión manual                     No                          No                     Si • Regla en
+ (≥30% Dec. 290/24)                                                                                                                                                 Contrato
+
+ Escrow Todo-o-Nada + Reparto                        No                                No                      No                        Manual               Si • Vault + Split 1
+ Automático USDC                                                                                                                         (votos)                      seg
+
+
+ 03    Cómo Funciona la Solución: Armado del Consorcio en 4 Pasos
+
+
+
+         1. PASAPORTE PYME (KYB)                    2. SALA UTE + AGENTE IA                        3. FIRMA & ESCROW USDC                           4. TRAZABILIDAD & SPLIT
+         AFIP, ART, ISO, Reg. Minero 290/24        Cruza Pliego vs. Capacidad Socios               Firma M-de-M + Aporte Caución                     Adendas y Remitos Sellados
+             Legajo privado en Supabase             Valida >=30% Local + Solidaridad                Todo-o-Nada (Refund si falta 1)                 Cobro dividido 45% / 35% / 20%
+
+
+          Attestation SHA-256 en Solana            Genera Contrato Art. 1464 + Hash                Certificado QR p/ Sobre Minera                    Liquidación Atómica < 1 seg
+
+
+
+
+                      Arquitectura enfocada 100% en resolver la confianza documental, legal y financiera al constituir y operar el consorcio.
+
+
+
+  1. Homologación Verificable ("Cero Empresas                                                  2. Agente IA Armador de UTE (Track Agentic)
+  Fantasma")                                                                                     Lee el pliego de licitación (vía PDF o Firecrawl) y
+      Cada empresa carga su carpeta legal una vez (CUIT,                                         evalúa si las empresas reunidas en la sala alcanzan la
+      libre deuda fiscal/laboral, póliza ART, ISO, flota e                                       flota, experiencia y el ≥30% de integración local.
+      inscripción Decreto 290/24).                                                               Redacta en segundos el Contrato Constitutivo de
+      Los PDFs quedan cifrados en privado (Supabase) y en                                        UTE (Art. 1464 CCyCN) con cláusulas de indemnidad
+      Solana se publica solo la Attestation firmada con                                          cruzada ante solidaridad y tabla de participación.
+      hashes SHA-256 y fechas de vigencia.                                                       Con ElevenLabs genera un resumen de voz claro con
+      Cualquier potencial socio verifica en 1 clic que el otro                                   las obligaciones de cada socio antes de firmar.
+      está en regla sin espiarle balances ni clientes.
+
+
+
+  3. Constitución Atómica + Fondo Común en Escrow                                              4. Pasaporte QR para la Minera + Split de Cobros
+  (DeFi)                                                                                         Al completarse las firmas y el fondeo, emite un
+      El contrato en Solana registra el hash del acuerdo UTE                                     Certificado QR Auditable On-Chain que se adjunta al
+      y abre un Vault multiparte en USDC para integrar la                                        sobre de licitación para probar solvencia y validez ante
+      Garantía de Oferta / Fondo Operativo.                                                      la minera.
+      Garantía Todo-o-Nada: Nadie queda expuesto; si falta                                       Adjudicada la obra, cada pago en USDC que entra al
+      1 firma o depósito al vencer el plazo, cada PyME retira                                    Vault del consorcio se reparte atómicamente en 1
+      el 100% de sus fondos automáticamente.                                                     segundo a la wallet de cada PyME según su % pactado,
+      Mientras la minera evalúa el pliego (60–90 días), la                                       eliminando la retención de fondos del socio líder.
+      caución bloqueada puede generar Yield DeFi seguro.
+ 04   ¿Sirve para Todos los Tipos de Consorcios Mineros? (Mapa de Alcance)
+
+En Argentina se denomina "consorcio minero" a 5 figuras jurídicas distintas. Mostrar con claridad cuáles cubrimos (y cuáles
+no) nos blinda ante preguntas legales o de negocio del jurado:
+
+ Tipo de Consorcio / Figura               Encaje        Cómo funciona nuestro Armado de Consorcio (y límites reales)
+
+ 1. UTE de Proveedores por               100% IDEAL     Caso Estrella de la Demo. Resuelve el armado contrarreloj (15–30 días), verifica
+ Licitación                                             el ≥30% de proveedor local jujeño, protege el aporte de caución y divide cada
+ (Arts. 1463–1469 CCyCN)                                certificado de obra sin intermediarios.
+
+ 2. Consorcio de Cooperación             95% IDEAL      Alianza permanente de PyMEs del mismo rubro (ej. metalúrgicas, logística o EPP)
+ (Arts. 1470–1478 CCyCN)                                para vender en bloque a varias minas. Automatiza el estatuto común, legajos al
+                                                        día y reparto proporcional de ventas.
+
+ 3. Agrupación de Colaboración           90% IDEAL      Infraestructura compartida sin fin de lucro (ej. empresas de un mismo salar co-
+ (ACE)                                                  financiando mantenimiento de rutas de ripio o monitoreo hídrico). Resuelve la
+ (Arts. 1453–1462 CCyCN)                                recaudación transparente del Fondo Común.
+
+ 4. Exploración (Farm-In / Earn-          PARCIAL       Sirve como Escrow de inversión por hitos (liberar tramos en USDC al certificar
+ In)                                                    perforaciones), pero la transferencia de titularidad de cateos/minas requiere
+ (Juniors + Inversores / JEMSE)                         escritura en la Escribanía de Minas (Código de Minería).
+
+ 5. Joint Venture Societario             NO APLICA      Sociedades Anónimas cerradas a 30 años por cientos de millones USD y RIGI. Se
+ Majors                                                 estructuran con banca internacional. En el pitch aclaramos que atacamos la
+ (Ej. Sales de Jujuy S.A. / Exar S.A.)                  cadena de proveedores B2B, no el JV dueño del salar.
+
+
+ 05   Matriz FODA Honesta: Puntos Fuertes, Puntos Débiles y Defensas
+
+ 💪 Puntos Fuertes (Por qué destaca en Dev3pack)                 ⚠️ Puntos Débiles / Objeciones y Cómo Defenderlos
+                                                                👉
+ 1. Alcance limpio, enfocado y 100% construible: Al             Objeción 1 — "¿Por qué no usar solo DocuSign + Banco?":
+ centrarnos de lleno en el armado, firma y tesorería del           Defensa: DocuSign firma un PDF pero no custodia ni devuelve
+ consorcio, podemos mostrar en 30h un producto redondo,         cauciones si un socio se baja, ni impide que el socio administrador
+ creíble y funcional en Devnet sin piezas inconclusas.          retenga 60 días los cobros. Un banco tarda meses en abrir un
+                                                                fideicomiso para una UTE; Solana lo hace en 1 segundo y por $0.001.
+
+ 2. Anclaje territorial único + Escalabilidad B2B: Resuelve     Objeción 2 — Fricción de Wallets en PyMEs tradicionales: Un dueño
+
+                                                                👉
+ un dolor real y documentado del litio en Jujuy (Decreto        de empresa vial no quiere lidiar con frases semilla.
+ 290/24), pero el mismo motor sirve para consorcios de             Defensa: Abstracción de cuentas (login corporativo con correo /
+ construcción, petróleo (Vaca Muerta) o agroexportación.        passkeys) y rampas locales ARS ↔ USDC integradas para operar como
+                                                                una cuenta fintech común.
+
+
+                                                                👉
+ 3. Sinergia natural con los 3 Tracks y Sponsors: Combina       Objeción 3 — Validez frente a IGJ / Registro Público:
+ impacto real enterprise (Overall $5k), agente                     Defensa: El Art. 1463 CCyCN habilita instrumento privado y libertad
+ redactor/auditor de contratos (Agentic $250) y Vault           de formas (Art. 1446). Nuestra plataforma otorga fecha cierta
+ multiparte con Yield + Split (DeFi $250).                      inmutable (SHA-256), auditoría previa y mandato financiero
+                                                                autoejecutable desde el minuto cero mientras corre la inscripción
+                                                                registral.
+
+ 4. Doble beneficio (Proveedores + Operadora Minera): Las       Objeción 4 — Confidencialidad de documentos sensibles: Ninguna
+
+                                                                👉
+ PyMEs se asocian sin miedo y cobran al instante; la minera     empresa subiría sus balances públicos a una blockchain.
+ recibe ofertas con carpetas pre-validadas y garantías reales      Defensa: Arquitectura híbrida: documentos cifrados off-chain en
+ ya bloqueadas.                                                 Supabase y únicamente hashes criptográficos y flags booleanos en
+                                                                Solana.
+ 06    Modelo de Negocios B2B (Ingresos Reales en USDC, Sin Token Volátil)
+
+Una licitación minera promedio para UTEs mueve entre USD 150.000 y USD 2.000.000+. El modelo captura valor real con
+costos mínimos para las PyMEs:
+
+  1. Fee de Constitución Express de UTE ($250–$500                      2. Take-Rate sobre Split de Cobros (0.5% – 1.0%)
+  USD)                                                                  Pequeña comisión automática descontada cuando el
+  Cargo fijo por consorcio exitosamente sellado                         contrato ejecuta distribute_payment sobre facturas
+  (generación legal asistida por IA, auditoría cruzada de               cobradas. Es hasta 5 veces más económico que
+  carpetas, anclaje on-chain y emisión del Certificado QR               estructurar y mantener un fideicomiso bancario de
+  para presentar en el pliego). Reemplaza semanas de                    administración.
+  honorarios y gestoría previa.
+
+
+
+  3. Spread sobre Yield de Garantías (20% del Yield)                    4. Suscripción SaaS "Pasaporte Proveedor" ($50–
+  El Fondo Común Operativo y las cauciones en USDC                      $120/mes)
+  quedan inmovilizados durante los meses de evaluación y                Membresía mensual por empresa para mantener su
+  obra. Colocados opcionalmente en protocolos DeFi                      legajo homologado con Attestations vigentes, alertas
+  auditados (~5%–8% APY), rinden para las PyMEs y dejan                 tempranas de vencimiento (ART, AFIP, renovación anual
+  un margen recurrente.                                                 Registro Minero) y buscador de socios compatibles.
+
+
+ 07    Plan de MVP Ejecutable (30 Horas) & Guion de Demo (2 Minutos)
+
+  🛠️ Alcance Técnico Limpio y Directo (Solana Devnet)                   🎬 Guion Cronometrado para el Video / Jurado (2:00
+      Smart Contract en Anchor (consortium_builder):                    min)
+      1. attest_company: Registra PyME con hash de                         0:00–0:25 | La Trampa del Papeleo: "Cuando 3 PyMEs
+      carpeta legal, vencimiento y flag is_local_jujuy.                    mineras intentan armar una UTE en Jujuy, tratan de
+      2. create_consortium: Crea la UTE anclando el                        tapar la falta de confianza sumando montañas de
+      contract_pdf_hash, wallets socias, % de                              papeleo. Pero más papeles no dan más confianza: un
+      participación (bps), caución requerida y valida on-chain             PDF se adultera y no frena que el socio líder te pise los
+      local_share_bps >= 3000 (≥30%).                                      cobros; solo hace todo tan tedioso que llegan tarde al
+      3. sign_and_fund_vault: Cada socio firma                             cierre del pliego."
+
+      conformidad y deposita su cuota en USDC; al firmar el                0:25–1:00 | Auditoría + IA Armadora: Elegimos 3
+      último pasa a SEALED (o habilita                                     PyMEs con Attestations verdes en Solana, cargamos un
+      refund_if_expired).                                                  pliego minero real y el Agente IA valida que superamos
+                                                                           el 30% local, redacta el Contrato de UTE (Art. 1464) y
+      4. distribute_payment: Reparte atómicamente
+                                                                           calcula su hash SHA-256.
+      cualquier pago entrante en USDC a todas las PyMEs
+      según sus bps.                                                       1:00–1:35 | Firma Multiparte y Caución Protegida:
+                                                                           Los 3 socios firman con sus wallets y depositan su
+      App Web (Next.js + Wallet Adapter + Supabase + IA):
+                                                                           parte del Fondo Común en USDC en el Escrow Vault →
+      Directorio de PyMEs verificadas, Sala de Armado con IA
+                                                                           se sella la UTE y escaneamos el Certificado QR
+      redactora del PDF Art. 1464, panel de firmas/depósito
+                                                                           Auditable que ve la minera.
+      y página pública QR de verificación para la minera.
+                                                                           1:35–2:00 | Cobro Instantáneo sin Intermediarios:
+                                                                           Simulamos el pago de $50,000 USDC de un certificado
+                                                                           de obra y mostramos en vivo cómo se divide en 1
+                                                                           segundo directo a la cuenta de cada PyME.
+
+
+Dossier de Producto & Arquitectura — Equipo Jujuy • Dev3pack   Foco: Armado de Consorcios B2B • Solana (Anchor + USDC + Attestations) •
+Global Hackathon (Nov 2026)                                    Supabase • Firecrawl • ElevenLabs
+
