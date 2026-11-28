@@ -47,4 +47,9 @@ export interface DocumentsStore {
     now: Date,
   ): Promise<DocumentRecord[]>;
   softDelete(id: string): Promise<void>;
+  /** Revisión del attester (#16). `null` si no existe. */
+  updateReview(
+    id: string,
+    patch: { review: DocReview; reviewedBy?: string | null; reviewedAt?: Date },
+  ): Promise<DocumentRecord | null>;
 }

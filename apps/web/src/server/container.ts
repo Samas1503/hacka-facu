@@ -11,24 +11,71 @@ import { getPublicEnv } from "@/shared/env.public";
 import { StorageService } from "@/server/integrations/storage";
 import type { AuditLog } from "@/server/ports/audit";
 import type { CompaniesStore } from "@/server/ports/companies";
+import type { ConsortiaStore } from "@/server/ports/consortia";
 import type { DocumentsStore } from "@/server/ports/documents";
 import type { NoncesStore } from "@/server/ports/nonces";
 import type { RateLimiter } from "@/server/ports/rate-limit";
 import type { UsersStore } from "@/server/ports/users";
 import { MemoryAuditLog } from "@/server/ports/memory/audit";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
+import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
 import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
 import { MemoryNoncesStore } from "@/server/ports/memory/nonces";
 import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
 import { MemoryUsersStore } from "@/server/ports/memory/users";
+import { drizzleConsortiaStore } from "@/server/ports/drizzle/consortia";
+import { dbBacked, getAppDb } from "@/server/ports/drizzle/db";
+import { DrizzleAuditLog } from "@/server/ports/drizzle/audit";
+import { DrizzleCompaniesStore } from "@/server/ports/drizzle/companies";
+import { DrizzleDocumentsStore } from "@/server/ports/drizzle/documents";
+import { DrizzleNoncesStore } from "@/server/ports/drizzle/nonces";
+import { DrizzleRateLimiter } from "@/server/ports/drizzle/rate-limit";
+import { DrizzleUsersStore } from "@/server/ports/drizzle/users";
 import { AuthService } from "@/server/services/auth.service";
 import { CompanyService } from "@/server/services/company.service";
+import { ConsortiumService } from "@/server/services/consortium.service";
+import {
+  EmptyAttestationsReader,
+  EmptyTendersReader,
+  type AttestationsReader,
+  type TendersReader,
+} from "@/server/services/consortium.deps";
 import { CryptoService } from "@/server/services/crypto.service";
 import {
   DocumentService,
   type DocumentCrypto,
   type DocumentStorage,
 } from "@/server/services/document.service";
+import { TxConfirmationService } from "@/server/services/tx-confirmation.service";
+import { FakeAttesterSigner } from "@/server/chain/attester-signer";
+import type { AttesterSigner } from "@/server/ports/attester-signer";
+import type { AttestationsStore } from "@/server/ports/attestations";
+import { DrizzleAttestationsStore } from "@/server/ports/drizzle/attestations";
+import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
+import { AttestationService } from "@/server/services/attestation.service";
+// --- #19 tenders ---
+import { AiService } from "@/server/ai/ai.service";
+import { ScraperService } from "@/server/integrations/firecrawl";
+import { DrizzleTendersStore } from "@/server/ports/drizzle/tenders";
+import { InMemoryTendersStore } from "@/server/ports/memory/tenders";
+import type { TendersStore } from "@/server/ports/tenders";
+import {
+  TenderService,
+  type TenderAi,
+  type TenderScraper,
+} from "@/server/services/tender.service";
+// --- #23 pagos + faucet ---
+import { SolanaTokenFaucet } from "@/server/integrations/solana-faucet";
+import { DrizzlePaymentsStore } from "@/server/ports/drizzle/payments";
+import { InMemoryPaymentsStore } from "@/server/ports/memory/payments";
+import { FakeTokenFaucet } from "@/server/ports/memory/token-faucet";
+import type { PaymentsStore } from "@/server/ports/payments";
+import type { TokenFaucet } from "@/server/ports/token-faucet";
+import { FaucetService, type SolanaCluster } from "@/server/services/faucet.service";
+import {
+  handleDistributePaymentConfirmed,
+  PaymentService,
+} from "@/server/services/payment.service";
 
 /**
  * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
@@ -48,6 +95,19 @@ export type ContainerPorts = {
   cryptoService: DocumentCrypto;
   storageService: DocumentStorage;
   cuitPepper: string;
+  attestationsStore: AttestationsStore;
+  attesterSigner: AttesterSigner;
+  tendersStore: TendersStore;
+  scraperService: TenderScraper;
+  aiService: TenderAi;
+  // --- #20 consortia ---
+  consortiaStore: ConsortiaStore;
+  attestationsReader: AttestationsReader;
+  tendersReader: TendersReader;
+  // --- #23 pagos + faucet ---
+  paymentsStore: PaymentsStore;
+  tokenFaucet: TokenFaucet;
+  solanaCluster: SolanaCluster;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -60,6 +120,7 @@ let memoryStores:
       audit: MemoryAuditLog;
       companies: InMemoryCompaniesStore;
       documents: InMemoryDocumentsStore;
+      consortia: InMemoryConsortiaStore;
     }
   | undefined;
 
@@ -91,33 +152,81 @@ function getMemoryStores() {
       audit: new MemoryAuditLog(),
       companies: new InMemoryCompaniesStore(),
       documents: new InMemoryDocumentsStore(),
+      consortia: new InMemoryConsortiaStore(),
     };
   }
   return memoryStores;
 }
 
+// --- #6 adaptadores Drizzle (@hacka/db/repos) ---
+let drizzleStores:
+  | {
+      users: DrizzleUsersStore;
+      nonces: DrizzleNoncesStore;
+      rateLimiter: DrizzleRateLimiter;
+      audit: DrizzleAuditLog;
+      companies: DrizzleCompaniesStore;
+      documents: DrizzleDocumentsStore;
+    }
+  | undefined;
+
+function getDrizzleStores() {
+  if (!drizzleStores) {
+    const db = getAppDb();
+    drizzleStores = {
+      users: new DrizzleUsersStore(db),
+      nonces: new DrizzleNoncesStore(db),
+      rateLimiter: new DrizzleRateLimiter(db),
+      audit: new DrizzleAuditLog(db),
+      companies: new DrizzleCompaniesStore(db),
+      documents: new DrizzleDocumentsStore(db),
+    };
+  }
+  return drizzleStores;
+}
+
 export function getUsersStore(): UsersStore {
-  return overrides.usersStore ?? getMemoryStores().users;
+  return (
+    overrides.usersStore ??
+    (dbBacked() ? getDrizzleStores().users : getMemoryStores().users)
+  );
 }
 
 export function getNoncesStore(): NoncesStore {
-  return overrides.noncesStore ?? getMemoryStores().nonces;
+  return (
+    overrides.noncesStore ??
+    (dbBacked() ? getDrizzleStores().nonces : getMemoryStores().nonces)
+  );
 }
 
 export function getRateLimiter(): RateLimiter {
-  return overrides.rateLimiter ?? getMemoryStores().rateLimiter;
+  return (
+    overrides.rateLimiter ??
+    (dbBacked()
+      ? getDrizzleStores().rateLimiter
+      : getMemoryStores().rateLimiter)
+  );
 }
 
 export function getAuditLog(): AuditLog {
-  return overrides.auditLog ?? getMemoryStores().audit;
+  return (
+    overrides.auditLog ??
+    (dbBacked() ? getDrizzleStores().audit : getMemoryStores().audit)
+  );
 }
 
 export function getCompaniesStore(): CompaniesStore {
-  return overrides.companiesStore ?? getMemoryStores().companies;
+  return (
+    overrides.companiesStore ??
+    (dbBacked() ? getDrizzleStores().companies : getMemoryStores().companies)
+  );
 }
 
 export function getDocumentsStore(): DocumentsStore {
-  return overrides.documentsStore ?? getMemoryStores().documents;
+  return (
+    overrides.documentsStore ??
+    (dbBacked() ? getDrizzleStores().documents : getMemoryStores().documents)
+  );
 }
 
 export function getCryptoService(): DocumentCrypto {
@@ -135,6 +244,8 @@ export function getCuitPepper(): string | undefined {
 let authService: AuthService | undefined;
 let companyService: CompanyService | undefined;
 let documentService: DocumentService | undefined;
+let consortiumService: ConsortiumService | undefined;
+let txConfirmationService: TxConfirmationService | undefined;
 
 export function getAuthService(): AuthService {
   if (!authService) {
@@ -180,19 +291,250 @@ export function getDocumentService(): DocumentService {
   return documentService;
 }
 
+// --- #16 attestations ---
+
+let memoryAttestations: InMemoryAttestationsStore | undefined;
+let drizzleAttestations: DrizzleAttestationsStore | undefined;
+let fakeAttesterSigner: FakeAttesterSigner | undefined;
+let attestationService: AttestationService | undefined;
+
+export function getAttestationsStore(): AttestationsStore {
+  if (overrides.attestationsStore) return overrides.attestationsStore;
+  if (dbBacked()) {
+    drizzleAttestations ??= new DrizzleAttestationsStore(getAppDb());
+    return drizzleAttestations;
+  }
+  memoryAttestations ??= new InMemoryAttestationsStore();
+  return memoryAttestations;
+}
+
+/**
+ * Firmante del attester. Por ahora siempre el fake (registra la tx en la
+ * FakeChain para que `verify` la encuentre). TODO(chain): SolanaAttesterSigner
+ * cuando exista el cliente real.
+ */
+export function getAttesterSigner(): AttesterSigner {
+  if (overrides.attesterSigner) return overrides.attesterSigner;
+  if (!fakeAttesterSigner) {
+    const verifier = getChainVerifier();
+    fakeAttesterSigner = new FakeAttesterSigner(
+      verifier instanceof FakeChain ? verifier : undefined,
+    );
+  }
+  return fakeAttesterSigner;
+}
+
+export function getAttestationService(): AttestationService {
+  attestationService ??= new AttestationService({
+    attestations: getAttestationsStore(),
+    companies: getCompaniesStore(),
+    documents: getDocumentsStore(),
+    documentService: getDocumentService(),
+    txBuilder: getTxBuilder(),
+    verifier: getChainVerifier(),
+    signer: getAttesterSigner(),
+    audit: getAuditLog(),
+  });
+  return attestationService;
+}
+
+function resetAttestations(full: boolean): void {
+  attestationService = undefined;
+  fakeAttesterSigner = undefined;
+  if (full) {
+    memoryAttestations = undefined;
+    drizzleAttestations = undefined;
+  }
+}
+
+// --- #19 tenders ---
+let memoryTendersStore: InMemoryTendersStore | undefined;
+let tenderService: TenderService | undefined;
+
+export function getTendersStore(): TendersStore {
+  if (overrides.tendersStore) return overrides.tendersStore;
+  if (dbBacked()) return new DrizzleTendersStore();
+  memoryTendersStore ??= new InMemoryTendersStore();
+  return memoryTendersStore;
+}
+
+export function getScraperService(): TenderScraper {
+  return overrides.scraperService ?? new ScraperService();
+}
+
+export function getAiService(): TenderAi {
+  return overrides.aiService ?? new AiService();
+}
+
+export function getTenderService(): TenderService {
+  tenderService ??= new TenderService(
+    getTendersStore(),
+    getScraperService(),
+    getAiService(),
+    getStorageService(),
+  );
+  return tenderService;
+}
+
+// --- #20 consortia ---
+
+export function getConsortiaStore(): ConsortiaStore {
+  return (
+    overrides.consortiaStore ??
+    (dbBacked() ? drizzleConsortiaStore() : getMemoryStores().consortia)
+  );
+}
+
+/** Unificado con AttestationsStore (#16); overrideable en tests. */
+export function getAttestationsReader(): AttestationsReader {
+  if (overrides.attestationsReader) return overrides.attestationsReader;
+  // En tests sin override: vacío (los tests de #20 seed-ean su reader).
+  if (process.env.NODE_ENV === "test" && !overrides.attestationsStore) {
+    return new EmptyAttestationsReader();
+  }
+  return {
+    findActiveByCompany: (companyId) =>
+      getAttestationsStore().findActiveByCompany(companyId),
+  };
+}
+
+/** Unificado con TendersStore (#19); overrideable en tests. */
+export function getTendersReader(): TendersReader {
+  if (overrides.tendersReader) return overrides.tendersReader;
+  if (process.env.NODE_ENV === "test" && !overrides.tendersStore) {
+    return new EmptyTendersReader();
+  }
+  return {
+    async findById(id) {
+      const row = await getTendersStore().findById(id);
+      if (!row) return null;
+      return {
+        id: row.id,
+        title: row.title,
+        requiredLocalBps: row.requiredLocalBps,
+        requirements: row.requirements ?? {},
+      };
+    },
+  };
+}
+
+export function getConsortiumService(): ConsortiumService {
+  if (!consortiumService) {
+    consortiumService = new ConsortiumService(
+      getConsortiaStore(),
+      getCompaniesStore(),
+      getAttestationsReader(),
+      getTendersReader(),
+      getTxBuilder(),
+      getAuditLog(),
+    );
+  }
+  return consortiumService;
+}
+
+export function getTxConfirmationService(): TxConfirmationService {
+  if (!txConfirmationService) {
+    txConfirmationService = new TxConfirmationService(
+      getConsortiaStore(),
+      getChainVerifier(),
+      getAuditLog(),
+    );
+    registerPaymentTxHandlers(txConfirmationService);
+  }
+  return txConfirmationService;
+}
+
+// --- #23 pagos + faucet ---
+let memoryPayments: InMemoryPaymentsStore | undefined;
+
+export function getPaymentsStore(): PaymentsStore {
+  if (overrides.paymentsStore) return overrides.paymentsStore;
+  if (dbBacked()) return new DrizzlePaymentsStore(getAppDb());
+  memoryPayments ??= new InMemoryPaymentsStore();
+  return memoryPayments;
+}
+
+export function getSolanaCluster(): SolanaCluster {
+  return overrides.solanaCluster ?? getServerEnv().SOLANA_CLUSTER;
+}
+
+export function getTokenFaucet(): TokenFaucet {
+  if (overrides.tokenFaucet) return overrides.tokenFaucet;
+  // Nunca red real en tests.
+  if (process.env.NODE_ENV === "test") return new FakeTokenFaucet();
+  const env = getServerEnv();
+  return new SolanaTokenFaucet({
+    rpcUrl: env.SOLANA_RPC_URL,
+    usdcMint: getPublicEnv().NEXT_PUBLIC_USDC_MINT,
+    mintAuthoritySecret: env.USDC_MINT_AUTHORITY_SECRET,
+  });
+}
+
+export function getPaymentService(): PaymentService {
+  return new PaymentService({
+    payments: getPaymentsStore(),
+    consortia: getConsortiaStore(),
+    users: getUsersStore(),
+    companies: getCompaniesStore(),
+    txBuilder: getTxBuilder(),
+    audit: getAuditLog(),
+  });
+}
+
+export function getFaucetService(): FaucetService {
+  return new FaucetService({
+    faucet: getTokenFaucet(),
+    cluster: () => getSolanaCluster(),
+    audit: getAuditLog(),
+  });
+}
+
+/** DISTRIBUTE_PAYMENT en TxConfirmationService (#20): entityId = paymentId. */
+function registerPaymentTxHandlers(svc: TxConfirmationService): void {
+  svc.registerTxHandler(
+    "DISTRIBUTE_PAYMENT",
+    async (ctx) => {
+      await handleDistributePaymentConfirmed(ctx.event, {
+        entityId: ctx.entityId,
+        actorUserId: ctx.actor.userId,
+      });
+    },
+    {
+      entityType: "payment",
+      async resolveConsortiumPda(paymentId) {
+        const payment = await getPaymentsStore().findById(paymentId);
+        if (!payment) return undefined;
+        const consortium = await getConsortiaStore().findById(payment.consortiumId);
+        return consortium?.consortiumPda ?? undefined;
+      },
+    },
+  );
+}
+
 /** Inyecta dependencias en tests (o FakeChain custom). */
 export function overrideContainer(partial: Partial<ContainerPorts>): void {
   overrides = { ...overrides, ...partial };
+  resetAttestations(false);
+  tenderService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
+  consortiumService = undefined;
+  txConfirmationService = undefined;
 }
 
 export function resetContainer(): void {
   overrides = {};
+  resetAttestations(true);
   fakeSingleton = undefined;
   memoryStores = undefined;
+  memoryTendersStore = undefined;
+  drizzleStores = undefined;
+  tenderService = undefined;
+  memoryPayments = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
+  consortiumService = undefined;
+  txConfirmationService = undefined;
 }

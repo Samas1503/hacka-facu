@@ -1,0 +1,15 @@
+import { getAttestationService } from "@/server/container";
+import { withApi } from "@/server/http/withApi";
+import {
+  AttesterCompanyParams,
+  RejectCompanyRequest,
+} from "@/shared/api/attester";
+
+export const POST = withApi(
+  { auth: "attester", params: AttesterCompanyParams, body: RejectCompanyRequest },
+  async ({ session, params, body }) =>
+    getAttestationService().reject(params.id, body.reason, {
+      userId: session!.userId,
+      wallet: session!.wallet,
+    }),
+);

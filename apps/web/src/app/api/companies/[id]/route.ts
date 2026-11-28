@@ -1,4 +1,8 @@
-import { getCompanyService, getDocumentService } from "@/server/container";
+import {
+  getAttestationService,
+  getCompanyService,
+  getDocumentService,
+} from "@/server/container";
 import { withApi } from "@/server/http/withApi";
 import {
   CompanyIdParams,
@@ -12,8 +16,11 @@ export const GET = withApi(
       params.id,
       session,
     );
-    const rootHash = await getDocumentService().currentRootHash(params.id);
-    return { ...profile, rootHash };
+    const [rootHash, attestation] = await Promise.all([
+      getDocumentService().currentRootHash(params.id),
+      getAttestationService().summary(params.id),
+    ]);
+    return { ...profile, attestation, rootHash };
   },
 );
 

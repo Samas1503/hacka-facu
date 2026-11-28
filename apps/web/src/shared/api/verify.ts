@@ -14,6 +14,8 @@ export const VerifyMemberPublic = z.object({
   isLocalJujuy: z.boolean(),
   cuitMasked: MaskedCuit.nullable(),
   legalName: z.string().nullable(),
+  signed: z.boolean(),
+  deposited: UsdcAmount,
 });
 
 export const VerifyResponse = z.object({

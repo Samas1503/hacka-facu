@@ -87,21 +87,13 @@ export class CompanyService {
     input: ListCompaniesInput,
   ): Promise<{ items: CompanyPublicProfile[]; nextCursor: string | null }> {
     const { cursor, limit = DEFAULT_LIMIT, ...filters } = input;
-    const all = await this.store.list(filters);
-
-    let start = 0;
-    if (cursor) {
-      const idx = all.findIndex((c) => c.id === cursor);
-      if (idx === -1) {
-        throw new AppError("VALIDATION", "Cursor inválido");
-      }
-      start = idx + 1;
-    }
-    const page = all.slice(start, start + limit);
-    const hasMore = start + limit < all.length;
+    const { items, nextCursor } = await this.store.list(filters, {
+      cursor,
+      limit,
+    });
     return {
-      items: page.map((c) => toPublicProfile(c, false)),
-      nextCursor: hasMore && page.length > 0 ? page[page.length - 1].id : null,
+      items: items.map((c) => toPublicProfile(c, false)),
+      nextCursor,
     };
   }
 
@@ -185,7 +177,8 @@ export function toPublicProfile(
     status: c.status,
     authorityWallet: c.authorityWallet,
     capabilities: c.capabilities,
-    // TODO(#16): resumen de la attestation vigente cuando exista el store.
+    // El detalle (GET /api/companies/:id) la completa con AttestationService.summary.
+    // TODO(#16): incluirla también en el directorio (list).
     attestation: null,
   };
   if (revealCuit) profile.cuit = c.cuit;
