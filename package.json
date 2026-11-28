@@ -10,7 +10,7 @@
     "db:generate": "pnpm --filter @hacka/db generate",
     "db:migrate": "pnpm --filter @hacka/db migrate",
     "db:seed": "pnpm --filter @hacka/db seed",
-    "anchor:build": "NO_DNA=1 anchor build",
+    "anchor:build": "NO_DNA=1 anchor build --tools-version v1.58 --arch v0",
     "anchor:test": "NO_DNA=1 anchor test",
     "client:generate": "pnpm --filter @hacka/solana-client generate"
   }

@@ -1,0 +1,2468 @@
+{
+  "address": "E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj",
+  "metadata": {
+    "name": "consortium_builder",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Consorcios Mineros B2B: attestations KYB, escrow todo-o-nada y split de cobros"
+  },
+  "instructions": [
+    {
+      "name": "attest_company",
+      "discriminator": [
+        51,
+        177,
+        198,
+        47,
+        151,
+        216,
+        89,
+        88
+      ],
+      "accounts": [
+        {
+          "name": "attester",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority"
+        },
+        {
+          "name": "attestation",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  116,
+                  116,
+                  101,
+                  115,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "root_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "cuit_commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "is_local",
+          "type": "bool"
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "create_consortium",
+      "discriminator": [
+        199,
+        190,
+        205,
+        147,
+        239,
+        81,
+        19,
+        195
+      ],
+      "accounts": [
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "creator"
+              },
+              {
+                "kind": "arg",
+                "path": "args.id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "fund_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  117,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateConsortiumArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "distribute_payment",
+      "discriminator": [
+        93,
+        244,
+        213,
+        5,
+        216,
+        41,
+        110,
+        26
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium.creator",
+                "account": "Consortium"
+              },
+              {
+                "kind": "account",
+                "path": "consortium.id",
+                "account": "Consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payment_receipt",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  121,
+                  109,
+                  101,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              },
+              {
+                "kind": "arg",
+                "path": "reference_hash"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "payer_ata",
+          "writable": true
+        },
+        {
+          "name": "treasury",
+          "writable": true
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "reference_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_config",
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "treasury"
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "attester",
+          "type": "pubkey"
+        },
+        {
+          "name": "usdc_mint",
+          "type": "pubkey"
+        },
+        {
+          "name": "treasury",
+          "type": "pubkey"
+        },
+        {
+          "name": "fee_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "pay_expense",
+      "discriminator": [
+        175,
+        75,
+        182,
+        39,
+        138,
+        14,
+        96,
+        102
+      ],
+      "accounts": [
+        {
+          "name": "representative",
+          "signer": true
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium.creator",
+                "account": "Consortium"
+              },
+              {
+                "kind": "account",
+                "path": "consortium.id",
+                "account": "Consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "payee"
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "payee_ata",
+          "writable": true
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        },
+        {
+          "name": "expense_ref_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "refresh_attestation",
+      "discriminator": [
+        139,
+        255,
+        0,
+        69,
+        135,
+        127,
+        111,
+        33
+      ],
+      "accounts": [
+        {
+          "name": "attester",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority"
+        },
+        {
+          "name": "attestation",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  116,
+                  116,
+                  101,
+                  115,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "root_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "is_local",
+          "type": "bool"
+        },
+        {
+          "name": "expires_at",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "refund_if_expired",
+      "discriminator": [
+        238,
+        147,
+        221,
+        74,
+        90,
+        244,
+        80,
+        176
+      ],
+      "accounts": [
+        {
+          "name": "executor",
+          "signer": true
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium.creator",
+                "account": "Consortium"
+              },
+              {
+                "kind": "account",
+                "path": "consortium.id",
+                "account": "Consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "fund_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  117,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "release_fund",
+      "discriminator": [
+        93,
+        20,
+        135,
+        230,
+        79,
+        227,
+        89,
+        113
+      ],
+      "accounts": [
+        {
+          "name": "executor",
+          "signer": true
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium.creator",
+                "account": "Consortium"
+              },
+              {
+                "kind": "account",
+                "path": "consortium.id",
+                "account": "Consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "fund_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  117,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "reserve_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  115,
+                  101,
+                  114,
+                  118,
+                  101,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "revoke_attestation",
+      "discriminator": [
+        12,
+        156,
+        103,
+        161,
+        194,
+        246,
+        211,
+        179
+      ],
+      "accounts": [
+        {
+          "name": "attester",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority"
+        },
+        {
+          "name": "attestation",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  116,
+                  116,
+                  101,
+                  115,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "authority"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "set_outcome",
+      "discriminator": [
+        25,
+        150,
+        191,
+        63,
+        167,
+        132,
+        12,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "representative",
+          "signer": true
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium.creator",
+                "account": "Consortium"
+              },
+              {
+                "kind": "account",
+                "path": "consortium.id",
+                "account": "Consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": [
+        {
+          "name": "awarded",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "sign_and_fund",
+      "discriminator": [
+        178,
+        105,
+        6,
+        173,
+        117,
+        185,
+        132,
+        35
+      ],
+      "accounts": [
+        {
+          "name": "member",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium.creator",
+                "account": "Consortium"
+              },
+              {
+                "kind": "account",
+                "path": "consortium.id",
+                "account": "Consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "attestation",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  116,
+                  116,
+                  101,
+                  115,
+                  116,
+                  97,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "member"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "member_ata",
+          "writable": true
+        },
+        {
+          "name": "fund_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  117,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "update_config",
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "treasury"
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "attester",
+          "type": "pubkey"
+        },
+        {
+          "name": "usdc_mint",
+          "type": "pubkey"
+        },
+        {
+          "name": "treasury",
+          "type": "pubkey"
+        },
+        {
+          "name": "fee_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "withdraw_before_seal",
+      "discriminator": [
+        174,
+        173,
+        237,
+        219,
+        112,
+        10,
+        250,
+        0
+      ],
+      "accounts": [
+        {
+          "name": "member",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "consortium",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  115,
+                  111,
+                  114,
+                  116,
+                  105,
+                  117,
+                  109
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium.creator",
+                "account": "Consortium"
+              },
+              {
+                "kind": "account",
+                "path": "consortium.id",
+                "account": "Consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "usdc_mint"
+        },
+        {
+          "name": "member_ata",
+          "writable": true
+        },
+        {
+          "name": "fund_vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  117,
+                  110,
+                  100,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "consortium"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program"
+        },
+        {
+          "name": "event_authority"
+        },
+        {
+          "name": "program"
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "CompanyAttestation",
+      "discriminator": [
+        172,
+        82,
+        242,
+        193,
+        72,
+        14,
+        19,
+        201
+      ]
+    },
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Consortium",
+      "discriminator": [
+        104,
+        177,
+        8,
+        245,
+        133,
+        120,
+        14,
+        194
+      ]
+    },
+    {
+      "name": "PaymentReceipt",
+      "discriminator": [
+        168,
+        198,
+        209,
+        4,
+        60,
+        235,
+        126,
+        109
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "AttestationRefreshed",
+      "discriminator": [
+        230,
+        84,
+        202,
+        68,
+        213,
+        45,
+        19,
+        191
+      ]
+    },
+    {
+      "name": "AttestationRevoked",
+      "discriminator": [
+        47,
+        106,
+        65,
+        238,
+        200,
+        127,
+        163,
+        50
+      ]
+    },
+    {
+      "name": "CompanyAttested",
+      "discriminator": [
+        159,
+        43,
+        20,
+        247,
+        18,
+        13,
+        5,
+        60
+      ]
+    },
+    {
+      "name": "ConsortiumCreated",
+      "discriminator": [
+        1,
+        55,
+        31,
+        69,
+        79,
+        209,
+        149,
+        58
+      ]
+    },
+    {
+      "name": "ConsortiumRefunded",
+      "discriminator": [
+        39,
+        130,
+        254,
+        10,
+        144,
+        191,
+        26,
+        180
+      ]
+    },
+    {
+      "name": "ConsortiumSealed",
+      "discriminator": [
+        66,
+        190,
+        135,
+        166,
+        33,
+        170,
+        129,
+        112
+      ]
+    },
+    {
+      "name": "ExpensePaid",
+      "discriminator": [
+        123,
+        204,
+        59,
+        105,
+        55,
+        102,
+        197,
+        149
+      ]
+    },
+    {
+      "name": "FundReleased",
+      "discriminator": [
+        30,
+        9,
+        251,
+        207,
+        187,
+        49,
+        218,
+        187
+      ]
+    },
+    {
+      "name": "MemberFunded",
+      "discriminator": [
+        70,
+        197,
+        9,
+        117,
+        135,
+        78,
+        128,
+        173
+      ]
+    },
+    {
+      "name": "MemberWithdrew",
+      "discriminator": [
+        16,
+        237,
+        54,
+        181,
+        198,
+        177,
+        186,
+        160
+      ]
+    },
+    {
+      "name": "OutcomeSet",
+      "discriminator": [
+        81,
+        167,
+        175,
+        82,
+        19,
+        12,
+        90,
+        91
+      ]
+    },
+    {
+      "name": "PaymentDistributed",
+      "discriminator": [
+        37,
+        229,
+        184,
+        133,
+        74,
+        128,
+        225,
+        84
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "Unauthorized",
+      "msg": "No autorizado"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidAttester",
+      "msg": "Attester inválido"
+    },
+    {
+      "code": 6002,
+      "name": "AttestationRevoked",
+      "msg": "La attestation está revocada"
+    },
+    {
+      "code": 6003,
+      "name": "AttestationExpired",
+      "msg": "La attestation está vencida"
+    },
+    {
+      "code": 6004,
+      "name": "AttestationMismatch",
+      "msg": "La attestation no corresponde al miembro"
+    },
+    {
+      "code": 6005,
+      "name": "TooManyMembers",
+      "msg": "Demasiados miembros"
+    },
+    {
+      "code": 6006,
+      "name": "TooFewMembers",
+      "msg": "Se requieren al menos dos miembros"
+    },
+    {
+      "code": 6007,
+      "name": "DuplicateMember",
+      "msg": "Miembro duplicado"
+    },
+    {
+      "code": 6008,
+      "name": "InvalidShares",
+      "msg": "Shares inválidos"
+    },
+    {
+      "code": 6009,
+      "name": "InsufficientLocalShare",
+      "msg": "El cupo local debe ser al menos 30%"
+    },
+    {
+      "code": 6010,
+      "name": "CreatorNotMember",
+      "msg": "El creador debe ser miembro"
+    },
+    {
+      "code": 6011,
+      "name": "InvalidDeadline",
+      "msg": "Deadline inválido"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidStatus",
+      "msg": "Estado inválido"
+    },
+    {
+      "code": 6013,
+      "name": "DeadlinePassed",
+      "msg": "Deadline vencido"
+    },
+    {
+      "code": 6014,
+      "name": "DeadlineNotReached",
+      "msg": "Deadline aún no alcanzado"
+    },
+    {
+      "code": 6015,
+      "name": "AlreadySigned",
+      "msg": "El miembro ya firmó"
+    },
+    {
+      "code": 6016,
+      "name": "NotSigned",
+      "msg": "El miembro no firmó"
+    },
+    {
+      "code": 6017,
+      "name": "NotMember",
+      "msg": "No es miembro"
+    },
+    {
+      "code": 6018,
+      "name": "InvalidTokenAccount",
+      "msg": "Token account inválida"
+    },
+    {
+      "code": 6019,
+      "name": "InvalidAmount",
+      "msg": "Monto inválido"
+    },
+    {
+      "code": 6020,
+      "name": "InvalidHash",
+      "msg": "Hash inválido"
+    },
+    {
+      "code": 6021,
+      "name": "FeeTooHigh",
+      "msg": "El fee máximo es 100 bps (1%)"
+    },
+    {
+      "code": 6022,
+      "name": "MathOverflow",
+      "msg": "Overflow aritmético"
+    },
+    {
+      "code": 6023,
+      "name": "ReserveTooHigh",
+      "msg": "La reserva máxima es 3000 bps (30%)"
+    },
+    {
+      "code": 6024,
+      "name": "InsufficientReserve",
+      "msg": "Reserva insuficiente"
+    },
+    {
+      "code": 6025,
+      "name": "TooManyPayees",
+      "msg": "Demasiados destinatarios de gastos"
+    },
+    {
+      "code": 6026,
+      "name": "DuplicatePayee",
+      "msg": "Destinatario de gastos duplicado"
+    },
+    {
+      "code": 6027,
+      "name": "MissingPayees",
+      "msg": "Faltan destinatarios para la reserva"
+    },
+    {
+      "code": 6028,
+      "name": "PayeeNotAllowed",
+      "msg": "Destinatario no permitido"
+    }
+  ],
+  "types": [
+    {
+      "name": "AttestationRefreshed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "attestation",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "root_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "is_local",
+            "type": "bool"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AttestationRevoked",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "attestation",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CompanyAttestation",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "root_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "cuit_commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "is_local",
+            "type": "bool"
+          },
+          {
+            "name": "issued_at",
+            "type": "i64"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "revoked",
+            "type": "bool"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CompanyAttested",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "attestation",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "issuer",
+            "type": "pubkey"
+          },
+          {
+            "name": "root_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "is_local",
+            "type": "bool"
+          },
+          {
+            "name": "expires_at",
+            "type": "i64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "attester",
+            "type": "pubkey"
+          },
+          {
+            "name": "usdc_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "fee_bps",
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Consortium",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "representative",
+            "type": "pubkey"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ConsortiumStatus"
+              }
+            }
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "contract_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "tender_ref_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "deadline_ts",
+            "type": "i64"
+          },
+          {
+            "name": "fund_total",
+            "type": "u64"
+          },
+          {
+            "name": "local_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "total_distributed",
+            "type": "u64"
+          },
+          {
+            "name": "payments_count",
+            "type": "u32"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "reserve_bps",
+            "type": "u16"
+          },
+          {
+            "name": "expense_payees",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "members",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "Member"
+                }
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          },
+          {
+            "name": "reserve_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConsortiumCreated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "creator",
+            "type": "pubkey"
+          },
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "representative",
+            "type": "pubkey"
+          },
+          {
+            "name": "contract_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "tender_ref_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "deadline_ts",
+            "type": "i64"
+          },
+          {
+            "name": "fund_total",
+            "type": "u64"
+          },
+          {
+            "name": "local_share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "reserve_bps",
+            "type": "u16"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConsortiumRefunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_refunded",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConsortiumSealed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ConsortiumStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Sealed"
+          },
+          {
+            "name": "Awarded"
+          },
+          {
+            "name": "Lost"
+          },
+          {
+            "name": "Refunded"
+          },
+          {
+            "name": "Closed"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreateConsortiumArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "id",
+            "type": "u64"
+          },
+          {
+            "name": "members",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "MemberInput"
+                }
+              }
+            }
+          },
+          {
+            "name": "representative_index",
+            "type": "u8"
+          },
+          {
+            "name": "contract_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "tender_ref_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "deadline_ts",
+            "type": "i64"
+          },
+          {
+            "name": "reserve_bps",
+            "type": "u16"
+          },
+          {
+            "name": "expense_payees",
+            "type": {
+              "vec": "pubkey"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ExpensePaid",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "payee",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "expense_ref_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FundReleased",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_released",
+            "type": "u64"
+          },
+          {
+            "name": "reserve_released",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Member",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "fund_amount",
+            "type": "u64"
+          },
+          {
+            "name": "deposited",
+            "type": "u64"
+          },
+          {
+            "name": "signed",
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemberFunded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "member",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemberInput",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "share_bps",
+            "type": "u16"
+          },
+          {
+            "name": "fund_amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemberWithdrew",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "member",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OutcomeSet",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "awarded",
+            "type": "bool"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PaymentDistributed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "reference_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "reserve",
+            "type": "u64"
+          },
+          {
+            "name": "shares",
+            "type": {
+              "vec": "u64"
+            }
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PaymentReceipt",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "consortium",
+            "type": "pubkey"
+          },
+          {
+            "name": "reference_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "payer",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "fee",
+            "type": "u64"
+          },
+          {
+            "name": "reserve",
+            "type": "u64"
+          },
+          {
+            "name": "paid_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}

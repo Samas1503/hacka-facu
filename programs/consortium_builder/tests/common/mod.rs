@@ -1,0 +1,181 @@
+#![allow(dead_code)]
+use anchor_lang::prelude::Pubkey;
+use anchor_lang::solana_program::system_program;
+use anchor_litesvm::{AnchorContext, AnchorLiteSVM, Signer, TestHelpers};
+use anchor_spl::token;
+use consortium_builder::state::{ConsortiumStatus, CreateConsortiumArgs, MemberInput};
+
+pub const TOKEN_PROGRAM: Pubkey = token::ID;
+
+pub fn test_ctx() -> AnchorContext {
+    AnchorLiteSVM::build_with_program(
+        consortium_builder::ID,
+        include_bytes!("../../../../target/deploy/consortium_builder.so"),
+    )
+}
+
+pub fn event_authority() -> Pubkey {
+    consortium_builder::EVENT_AUTHORITY_AND_BUMP.0
+}
+
+pub struct Env {
+    pub admin: anchor_litesvm::Keypair,
+    pub attester: anchor_litesvm::Keypair,
+    pub usdc_mint: anchor_litesvm::Keypair,
+    pub treasury: Pubkey,
+    pub config: Pubkey,
+}
+
+pub fn setup_env(ctx: &mut AnchorContext) -> Env {
+    let admin = ctx.svm.create_funded_account(20_000_000_000).unwrap();
+    let attester = ctx.svm.create_funded_account(2_000_000_000).unwrap();
+    let treasury_owner = ctx.svm.create_funded_account(2_000_000_000).unwrap();
+    let usdc_mint = ctx.svm.create_token_mint(&admin, 6).unwrap();
+    let treasury = ctx.svm.create_associated_token_account(&usdc_mint.pubkey(), &treasury_owner).unwrap();
+    let (config, _) = Pubkey::find_program_address(&[b"config"], &consortium_builder::ID);
+    Env { admin, attester, usdc_mint, treasury, config }
+}
+
+pub fn initialize_config(ctx: &mut AnchorContext, env: &Env) {
+    let ix = ctx.program()
+        .accounts(consortium_builder::accounts::InitializeConfig {
+            admin: env.admin.pubkey(),
+            config: env.config,
+            usdc_mint: env.usdc_mint.pubkey(),
+            treasury: env.treasury,
+            token_program: TOKEN_PROGRAM,
+            system_program: system_program::id(),
+        })
+        .args(consortium_builder::instruction::InitializeConfig {
+            attester: env.attester.pubkey(),
+            usdc_mint: env.usdc_mint.pubkey(),
+            treasury: env.treasury,
+            fee_bps: 50,
+        })
+        .instruction().unwrap();
+    ctx.execute_instruction(ix, &[&env.admin]).unwrap().assert_success();
+}
+
+pub fn attestation_pda(authority: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[b"attestation", authority.as_ref()], &consortium_builder::ID).0
+}
+
+pub fn attest_company(ctx: &mut AnchorContext, env: &Env, authority: &anchor_litesvm::Keypair, is_local: bool, expires_at: i64) -> Pubkey {
+    let attestation = attestation_pda(&authority.pubkey());
+    let ix = ctx.program()
+        .accounts(consortium_builder::accounts::AttestCompany {
+            attester: env.attester.pubkey(),
+            config: env.config,
+            authority: authority.pubkey(),
+            attestation,
+            system_program: system_program::id(),
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::AttestCompany {
+            root_hash: [7; 32],
+            cuit_commitment: [8; 32],
+            is_local,
+            expires_at,
+        })
+        .instruction().unwrap();
+    ctx.execute_instruction(ix, &[&env.attester]).unwrap().assert_success();
+    attestation
+}
+
+pub struct ConsortiumFixture {
+    pub consortium: Pubkey,
+    pub fund_vault: Pubkey,
+    pub reserve_vault: Pubkey,
+    pub members: Vec<anchor_litesvm::Keypair>,
+    pub member_atas: Vec<Pubkey>,
+    pub attestations: Vec<Pubkey>,
+    pub deadline_ts: i64,
+}
+
+pub fn consortium_pdas(creator: &Pubkey, id: u64) -> (Pubkey, Pubkey, Pubkey) {
+    let consortium = Pubkey::find_program_address(
+        &[b"consortium", creator.as_ref(), id.to_le_bytes().as_ref()],
+        &consortium_builder::ID,
+    ).0;
+    let fund_vault = Pubkey::find_program_address(&[b"fund_vault", consortium.as_ref()], &consortium_builder::ID).0;
+    let reserve_vault = Pubkey::find_program_address(&[b"reserve_vault", consortium.as_ref()], &consortium_builder::ID).0;
+    (consortium, fund_vault, reserve_vault)
+}
+
+pub fn create_standard_consortium(ctx: &mut AnchorContext, env: &Env, reserve_bps: u16, payees: Vec<Pubkey>) -> ConsortiumFixture {
+    let id = 42;
+    let mut members = Vec::new();
+    let mut member_atas = Vec::new();
+    let mut attestations = Vec::new();
+    let shares = [4_000u16, 3_000, 3_000];
+    let amounts = [100_000u64, 80_000, 70_000];
+    let local = [true, false, true];
+    for i in 0..3 {
+        let member = ctx.svm.create_funded_account(3_000_000_000).unwrap();
+        let ata = ctx.svm.create_associated_token_account(&env.usdc_mint.pubkey(), &member).unwrap();
+        ctx.svm.mint_to(&env.usdc_mint.pubkey(), &ata, &env.admin, amounts[i] * 2).unwrap();
+        attestations.push(attest_company(ctx, env, &member, local[i], 20_000));
+        members.push(member);
+        member_atas.push(ata);
+    }
+    let creator = members[0].pubkey();
+    let (consortium, fund_vault, reserve_vault) = consortium_pdas(&creator, id);
+    let args = CreateConsortiumArgs {
+        id,
+        members: members.iter().enumerate().map(|(i, member)| MemberInput {
+            authority: member.pubkey(),
+            share_bps: shares[i],
+            fund_amount: amounts[i],
+        }).collect(),
+        representative_index: 0,
+        contract_hash: [1; 32],
+        tender_ref_hash: [2; 32],
+        deadline_ts: 10_000,
+        reserve_bps,
+        expense_payees: payees,
+    };
+    let mut ix = ctx.program()
+        .accounts(consortium_builder::accounts::CreateConsortium {
+            creator,
+            config: env.config,
+            consortium,
+            usdc_mint: env.usdc_mint.pubkey(),
+            fund_vault,
+            reserve_vault,
+            token_program: TOKEN_PROGRAM,
+            system_program: system_program::id(),
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::CreateConsortium { args })
+        .instruction().unwrap();
+    ix.accounts.extend(attestations.iter().map(|a| anchor_litesvm::AccountMeta::new_readonly(*a, false)));
+    ctx.execute_instruction(ix, &[&members[0]]).unwrap().assert_success();
+    ConsortiumFixture { consortium, fund_vault, reserve_vault, members, member_atas, attestations, deadline_ts: 10_000 }
+}
+
+pub fn sign_and_fund(ctx: &mut AnchorContext, env: &Env, fixture: &ConsortiumFixture, index: usize) -> anchor_litesvm::TransactionResult {
+    let member = &fixture.members[index];
+    let ix = ctx.program()
+        .accounts(consortium_builder::accounts::SignAndFund {
+            member: member.pubkey(),
+            config: env.config,
+            consortium: fixture.consortium,
+            attestation: fixture.attestations[index],
+            usdc_mint: env.usdc_mint.pubkey(),
+            member_ata: fixture.member_atas[index],
+            fund_vault: fixture.fund_vault,
+            token_program: TOKEN_PROGRAM,
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::SignAndFund {})
+        .instruction().unwrap();
+    ctx.execute_instruction(ix, &[member]).unwrap()
+}
+
+pub fn consortium_status(ctx: &AnchorContext, consortium: Pubkey) -> ConsortiumStatus {
+    let account: consortium_builder::state::Consortium = ctx.get_account(&consortium).unwrap();
+    account.status
+}
