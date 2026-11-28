@@ -22,3 +22,35 @@ Reemplazamos semanas de burocracia defensiva por **confianza programable**:
 ## 📄 Documentación
 
 - [**Dossier Estratégico & Arquitectura (PDF)**](./docs/PROPUESTA_HACKATHON_CONSORCIOS_MINEROS_SOLANA.pdf)
+
+## 🛠️ Setup local
+
+Requisitos: Node 22+, pnpm 10, Rust + Solana CLI + Anchor 1.2 (solo para el programa).
+
+```bash
+pnpm install
+cp apps/web/.env.example apps/web/.env.local   # completar valores
+pnpm dev                                       # http://localhost:3000
+```
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm dev` / `pnpm build` | levanta / compila la app web |
+| `pnpm typecheck` | chequea tipos en todo el monorepo |
+| `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle sobre Neon |
+| `pnpm anchor:build` / `anchor:test` | programa `consortium_builder` |
+| `pnpm client:generate` | IDL → cliente TS (Codama) |
+
+Estructura:
+
+```
+apps/web/                     # Next.js → Vercel (landing, dashboard, API)
+packages/db/                  # schema Drizzle, migraciones, seed
+packages/solana-client/       # cliente Codama + PDAs
+programs/consortium_builder/  # programa Anchor
+tests/                        # LiteSVM / Surfpool
+scripts/devnet/               # mint USDC test, wallets demo, E2E
+docs/specs/                   # specs por área
+```
+
+`/api/health` muestra el estado de BD, Blob y RPC.

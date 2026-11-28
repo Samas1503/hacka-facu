@@ -1,0 +1,17 @@
+{
+  "name": "hacka-facu",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev": "pnpm --filter @hacka/web dev",
+    "build": "pnpm --filter @hacka/web build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @hacka/db generate",
+    "db:migrate": "pnpm --filter @hacka/db migrate",
+    "db:seed": "pnpm --filter @hacka/db seed",
+    "anchor:build": "NO_DNA=1 anchor build",
+    "anchor:test": "NO_DNA=1 anchor test",
+    "client:generate": "pnpm --filter @hacka/solana-client generate"
+  }
+}
