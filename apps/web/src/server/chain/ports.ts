@@ -104,14 +104,29 @@ export interface TxBuilder {
     expenseRefHash: Uint8Array;
   }): Promise<UnsignedTx>;
 
-  attest(p: {
+  attest(p: AttestParams): Promise<unknown[]>;
+
+  /** PDA `["attestation", company_authority]` (contratos.md §2). */
+  attestationPda(authority: Address): Promise<Address>;
+
+  /** `refresh_attestation`: re-emite sobre la PDA existente. Lo firma AttesterSigner. */
+  refreshAttestation(p: AttestParams): Promise<unknown[]>;
+
+  /** `revoke_attestation`. Lo firma AttesterSigner. */
+  revokeAttestation(p: {
     authority: Address;
-    rootHash: Uint8Array;
-    cuitCommitment: Uint8Array;
-    isLocal: boolean;
-    expiresAt: bigint;
+    attestation: Address;
   }): Promise<unknown[]>;
 }
+
+export type AttestParams = {
+  authority: Address;
+  rootHash: Uint8Array;
+  cuitCommitment: Uint8Array;
+  isLocal: boolean;
+  /** Unix seconds. */
+  expiresAt: bigint;
+};
 
 export interface ChainVerifier {
   verify(signature: string, expected: VerifyExpected): Promise<VerifiedEvent>;

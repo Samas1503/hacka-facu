@@ -256,6 +256,8 @@ export const fixtureAttesterQueue: AttesterQueueResponse = {
       isLocalJujuy: true,
       status: "PENDING_VERIFICATION",
       documentsPending: 0,
+      missingRequired: [],
+      documents: fixtureDocuments.items,
       submittedAt: "2026-03-10T12:00:00.000Z",
     },
   ],
