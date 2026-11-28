@@ -44,6 +44,7 @@ export function jsonSafe(value: unknown): JsonValue {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : String(value);
   }
+  if (value instanceof Date) return value.toISOString();
   if (value instanceof Uint8Array) return bytesToHex(value);
   if (Array.isArray(value)) return value.map((item) => jsonSafe(item));
   if (typeof value === "object") {
