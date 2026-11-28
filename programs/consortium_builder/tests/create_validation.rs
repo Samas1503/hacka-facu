@@ -139,3 +139,121 @@ fn create_consortium_rejects_insufficient_local_share() {
         "InsufficientLocalShare",
     );
 }
+
+#[test]
+fn create_consortium_rejects_attestations_out_of_order() {
+    let mut ctx = test_ctx();
+    let env = setup_env(&mut ctx);
+    initialize_config(&mut ctx, &env);
+    let creator = ctx.svm.create_funded_account(5_000_000_000).unwrap();
+    let other = ctx.svm.create_funded_account(1_000_000_000).unwrap();
+    let attestations = vec![
+        attest_company(&mut ctx, &env, &creator, true, 20_000),
+        attest_company(&mut ctx, &env, &other, true, 20_000),
+    ];
+    ctx.svm.expire_blockhash();
+    let reversed = [attestations[1], attestations[0]];
+    expect_create_error(
+        &mut ctx,
+        &env,
+        &creator,
+        args(101, vec![member(creator.pubkey(), 5_000, 1), member(other.pubkey(), 5_000, 1)]),
+        &reversed,
+        "AttestationMismatch",
+    );
+}
+
+#[test]
+fn create_consortium_rejects_attestation_expiring_before_deadline() {
+    let mut ctx = test_ctx();
+    let env = setup_env(&mut ctx);
+    initialize_config(&mut ctx, &env);
+    let creator = ctx.svm.create_funded_account(5_000_000_000).unwrap();
+    let other = ctx.svm.create_funded_account(1_000_000_000).unwrap();
+    let attestations = vec![
+        attest_company(&mut ctx, &env, &creator, true, 20_000),
+        attest_company(&mut ctx, &env, &other, true, 10_000),
+    ];
+    ctx.svm.expire_blockhash();
+    expect_create_error(
+        &mut ctx,
+        &env,
+        &creator,
+        args(102, vec![member(creator.pubkey(), 5_000, 1), member(other.pubkey(), 5_000, 1)]),
+        &attestations,
+        "AttestationExpired",
+    );
+}
+
+#[test]
+fn create_consortium_rejects_revoked_attestation() {
+    let mut ctx = test_ctx();
+    let env = setup_env(&mut ctx);
+    initialize_config(&mut ctx, &env);
+    let creator = ctx.svm.create_funded_account(5_000_000_000).unwrap();
+    let other = ctx.svm.create_funded_account(1_000_000_000).unwrap();
+    let attestations = vec![
+        attest_company(&mut ctx, &env, &creator, true, 20_000),
+        attest_company(&mut ctx, &env, &other, true, 20_000),
+    ];
+    let ix = ctx.program()
+        .accounts(consortium_builder::accounts::RevokeAttestation {
+            attester: env.attester.pubkey(),
+            config: env.config,
+            authority: other.pubkey(),
+            attestation: attestations[1],
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::RevokeAttestation {})
+        .instruction().unwrap();
+    ctx.execute_instruction(ix, &[&env.attester]).unwrap().assert_success();
+    ctx.svm.expire_blockhash();
+    expect_create_error(
+        &mut ctx,
+        &env,
+        &creator,
+        args(103, vec![member(creator.pubkey(), 5_000, 1), member(other.pubkey(), 5_000, 1)]),
+        &attestations,
+        "AttestationRevoked",
+    );
+}
+
+#[test]
+fn create_consortium_rejects_attestation_from_stale_issuer() {
+    let mut ctx = test_ctx();
+    let env = setup_env(&mut ctx);
+    initialize_config(&mut ctx, &env);
+    let creator = ctx.svm.create_funded_account(5_000_000_000).unwrap();
+    let other = ctx.svm.create_funded_account(1_000_000_000).unwrap();
+    let attestations = vec![
+        attest_company(&mut ctx, &env, &creator, true, 20_000),
+        attest_company(&mut ctx, &env, &other, true, 20_000),
+    ];
+    let replacement_attester = ctx.svm.create_funded_account(1_000_000_000).unwrap();
+    let ix = ctx.program()
+        .accounts(consortium_builder::accounts::UpdateConfig {
+            admin: env.admin.pubkey(),
+            config: env.config,
+            usdc_mint: env.usdc_mint.pubkey(),
+            treasury: env.treasury,
+            token_program: TOKEN_PROGRAM,
+        })
+        .args(consortium_builder::instruction::UpdateConfig {
+            attester: replacement_attester.pubkey(),
+            usdc_mint: env.usdc_mint.pubkey(),
+            treasury: env.treasury,
+            fee_bps: 50,
+        })
+        .instruction().unwrap();
+    ctx.execute_instruction(ix, &[&env.admin]).unwrap().assert_success();
+    ctx.svm.expire_blockhash();
+    expect_create_error(
+        &mut ctx,
+        &env,
+        &creator,
+        args(104, vec![member(creator.pubkey(), 5_000, 1), member(other.pubkey(), 5_000, 1)]),
+        &attestations,
+        "InvalidAttester",
+    );
+}
