@@ -1,5 +1,14 @@
 import "server-only";
+import { address } from "@solana/kit";
+import { reconciliationRepo } from "@hacka/db/repos";
+
 import { FakeChain } from "@/server/chain/fake";
+import { SolanaChainReader } from "@/server/chain/chain-reader";
+import { SolanaChainVerifier } from "@/server/chain/chain-verifier";
+import { SolanaReconciliationService } from "@/server/chain/reconciliation-service";
+import { createSolanaRpcClient, type SolanaRpcClient } from "@/server/chain/rpc";
+import { SolanaAttesterSigner } from "@/server/chain/solana-attester-signer";
+import { SolanaTxBuilder } from "@/server/chain/tx-builder";
 import type {
   ChainReader,
   ChainVerifier,
@@ -154,6 +163,50 @@ let memoryStores:
     }
   | undefined;
 
+
+let solanaChain:
+  | {
+      rpc: SolanaRpcClient;
+      reader: SolanaChainReader;
+      txBuilder: SolanaTxBuilder;
+      verifier: SolanaChainVerifier;
+      signer: SolanaAttesterSigner;
+    }
+  | undefined;
+let reconciliationService: SolanaReconciliationService | undefined;
+
+function chainAdapter(): "fake" | "solana" {
+  try {
+    return getServerEnv().CHAIN_ADAPTER;
+  } catch (error) {
+    // Si CHAIN_ADAPTER=solana la env inválida debe fallar ruidosamente. Si no
+    // podemos parsear env en tests incompletos y no se pidió solana explícito,
+    // preservamos FakeChain como default seguro.
+    if (process.env.CHAIN_ADAPTER === "solana") throw error;
+    return "fake";
+  }
+}
+
+function getSolanaChain() {
+  if (!solanaChain) {
+    const env = getServerEnv();
+    const programId = address(env.SOLANA_PROGRAM_ID);
+    const rpc = createSolanaRpcClient({
+      rpcUrl: env.SOLANA_RPC_URL,
+      fallbackRpcUrl: env.SOLANA_RPC_URL_FALLBACK,
+    });
+    const reader = new SolanaChainReader(rpc, programId);
+    solanaChain = {
+      rpc,
+      reader,
+      txBuilder: new SolanaTxBuilder(rpc, reader, programId),
+      verifier: new SolanaChainVerifier(rpc, programId),
+      signer: new SolanaAttesterSigner(rpc, () => env.ATTESTER_SECRET_KEY),
+    };
+  }
+  return solanaChain;
+}
+
 function getFakeChain(): FakeChain {
   if (!fakeSingleton) {
     fakeSingleton = new FakeChain();
@@ -162,15 +215,17 @@ function getFakeChain(): FakeChain {
 }
 
 export function getTxBuilder(): TxBuilder {
-  return overrides.txBuilder ?? getFakeChain();
+  return overrides.txBuilder ?? (chainAdapter() === "solana" ? getSolanaChain().txBuilder : getFakeChain());
 }
 
 export function getChainVerifier(): ChainVerifier {
-  return overrides.chainVerifier ?? getFakeChain();
+  return overrides.chainVerifier ??
+    (chainAdapter() === "solana" ? getSolanaChain().verifier : getFakeChain());
 }
 
 export function getChainReader(): ChainReader {
-  return overrides.chainReader ?? getFakeChain();
+  return overrides.chainReader ??
+    (chainAdapter() === "solana" ? getSolanaChain().reader : getFakeChain());
 }
 
 function getMemoryStores() {
@@ -346,6 +401,7 @@ export function getAttestationsStore(): AttestationsStore {
  */
 export function getAttesterSigner(): AttesterSigner {
   if (overrides.attesterSigner) return overrides.attesterSigner;
+  if (chainAdapter() === "solana") return getSolanaChain().signer;
   if (!fakeAttesterSigner) {
     const verifier = getChainVerifier();
     fakeAttesterSigner = new FakeAttesterSigner(
@@ -594,6 +650,33 @@ function registerPaymentTxHandlers(svc: TxConfirmationService): void {
   );
 }
 
+/** Servicio de reconciliación real. Solo existe en modo solana; en fake devuelve error ruidoso al usarlo. */
+export function getReconciliationService(): SolanaReconciliationService {
+  if (chainAdapter() !== "solana") {
+    throw new Error("SolanaReconciliationService requiere CHAIN_ADAPTER=solana");
+  }
+  if (!reconciliationService) {
+    const persistence = dbBacked()
+      ? reconciliationRepo(getAppDb())
+      : undefined;
+    reconciliationService = new SolanaReconciliationService(
+      getSolanaChain().reader,
+      {
+        consortia: getConsortiaStore(),
+        companies: getCompaniesStore(),
+        attestations: getAttestationsStore(),
+        payments: getPaymentsStore(),
+      },
+      {
+        expectedMint: process.env.NEXT_PUBLIC_USDC_MINT || undefined,
+        persistence,
+        currentRootHash: (companyId) => getDocumentService().currentRootHash(companyId),
+      },
+    );
+  }
+  return reconciliationService;
+}
+
 // --- #29 matcheo de socios / #28 yield simulado ---
 let matchingMemory:
   | {
@@ -674,6 +757,8 @@ export function resetContainer(): void {
   overrides = {};
   resetAttestations(true);
   fakeSingleton = undefined;
+  solanaChain = undefined;
+  reconciliationService = undefined;
   memoryStores = undefined;
   memoryTendersStore = undefined;
   memoryContractsStore = undefined;

@@ -109,6 +109,8 @@ export interface ConsortiaStore {
   ): Promise<ConsortiumMemberRecord | null>;
   /** Consorcios donde alguna de las empresas figura como socio. */
   listByCompanyIds(companyIds: string[]): Promise<ConsortiumRecord[]>;
+  /** Opcional para reconciliación global/backfill administrativo. */
+  listAll?(): Promise<ConsortiumRecord[]>;
   /** Próximo onchainId (u64) único por creatorWallet. */
   nextOnchainId(creatorWallet: string): Promise<bigint>;
 

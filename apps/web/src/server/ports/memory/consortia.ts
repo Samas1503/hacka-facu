@@ -132,6 +132,10 @@ export class InMemoryConsortiaStore implements ConsortiaStore {
     return cloneMember(next);
   }
 
+  async listAll(): Promise<ConsortiumRecord[]> {
+    return [...this.consortia.values()].map(cloneConsortium);
+  }
+
   async listByCompanyIds(companyIds: string[]): Promise<ConsortiumRecord[]> {
     if (companyIds.length === 0) return [];
     const set = new Set(companyIds);

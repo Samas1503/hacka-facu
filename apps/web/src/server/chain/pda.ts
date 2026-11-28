@@ -6,13 +6,11 @@ import {
   type Address,
 } from "@solana/kit";
 
-/**
- * Placeholder válido (base58, 32 bytes) cuando falta NEXT_PUBLIC_PROGRAM_ID.
- * Solo para derivar PDAs en tests/dev hasta que exista el programa real.
- * Generado de forma determinista (bytes 0xC0..); no es un programa desplegado.
+/** Programa Anchor real de consortium_builder (contratos.md). Se usa como
+ * fallback si la pública no está configurada para no derivar PDAs de un programa inexistente.
  */
 export const PLACEHOLDER_PROGRAM_ID =
-  "DySeBLWJ6vJiLwLvcVf5Wfj2a2pFqqTDH1xEDMXVCMHx";
+  "E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj";
 
 export function resolveProgramId(envProgramId?: string | null): Address {
   const raw = envProgramId?.trim() || PLACEHOLDER_PROGRAM_ID;
