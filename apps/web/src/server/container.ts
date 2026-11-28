@@ -11,24 +11,35 @@ import { getPublicEnv } from "@/shared/env.public";
 import { StorageService } from "@/server/integrations/storage";
 import type { AuditLog } from "@/server/ports/audit";
 import type { CompaniesStore } from "@/server/ports/companies";
+import type { ConsortiaStore } from "@/server/ports/consortia";
 import type { DocumentsStore } from "@/server/ports/documents";
 import type { NoncesStore } from "@/server/ports/nonces";
 import type { RateLimiter } from "@/server/ports/rate-limit";
 import type { UsersStore } from "@/server/ports/users";
 import { MemoryAuditLog } from "@/server/ports/memory/audit";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
+import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
 import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
 import { MemoryNoncesStore } from "@/server/ports/memory/nonces";
 import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
 import { MemoryUsersStore } from "@/server/ports/memory/users";
+import { drizzleConsortiaStore } from "@/server/ports/drizzle/consortia";
 import { AuthService } from "@/server/services/auth.service";
 import { CompanyService } from "@/server/services/company.service";
+import { ConsortiumService } from "@/server/services/consortium.service";
+import {
+  EmptyAttestationsReader,
+  EmptyTendersReader,
+  type AttestationsReader,
+  type TendersReader,
+} from "@/server/services/consortium.deps";
 import { CryptoService } from "@/server/services/crypto.service";
 import {
   DocumentService,
   type DocumentCrypto,
   type DocumentStorage,
 } from "@/server/services/document.service";
+import { TxConfirmationService } from "@/server/services/tx-confirmation.service";
 import { FakeAttesterSigner } from "@/server/chain/attester-signer";
 import type { AttesterSigner } from "@/server/ports/attester-signer";
 import type { AttestationsStore } from "@/server/ports/attestations";
@@ -71,6 +82,10 @@ export type ContainerPorts = {
   tendersStore: TendersStore;
   scraperService: TenderScraper;
   aiService: TenderAi;
+  // --- #20 consortia ---
+  consortiaStore: ConsortiaStore;
+  attestationsReader: AttestationsReader;
+  tendersReader: TendersReader;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -83,6 +98,7 @@ let memoryStores:
       audit: MemoryAuditLog;
       companies: InMemoryCompaniesStore;
       documents: InMemoryDocumentsStore;
+      consortia: InMemoryConsortiaStore;
     }
   | undefined;
 
@@ -114,6 +130,7 @@ function getMemoryStores() {
       audit: new MemoryAuditLog(),
       companies: new InMemoryCompaniesStore(),
       documents: new InMemoryDocumentsStore(),
+      consortia: new InMemoryConsortiaStore(),
     };
   }
   return memoryStores;
@@ -158,6 +175,8 @@ export function getCuitPepper(): string | undefined {
 let authService: AuthService | undefined;
 let companyService: CompanyService | undefined;
 let documentService: DocumentService | undefined;
+let consortiumService: ConsortiumService | undefined;
+let txConfirmationService: TxConfirmationService | undefined;
 
 export function getAuthService(): AuthService {
   if (!authService) {
@@ -288,6 +307,73 @@ export function getTenderService(): TenderService {
   return tenderService;
 }
 
+// --- #20 consortia ---
+
+export function getConsortiaStore(): ConsortiaStore {
+  return (
+    overrides.consortiaStore ??
+    (dbBacked() ? drizzleConsortiaStore() : getMemoryStores().consortia)
+  );
+}
+
+/** Unificado con AttestationsStore (#16); overrideable en tests. */
+export function getAttestationsReader(): AttestationsReader {
+  if (overrides.attestationsReader) return overrides.attestationsReader;
+  // En tests sin override: vacío (los tests de #20 seed-ean su reader).
+  if (process.env.NODE_ENV === "test" && !overrides.attestationsStore) {
+    return new EmptyAttestationsReader();
+  }
+  return {
+    findActiveByCompany: (companyId) =>
+      getAttestationsStore().findActiveByCompany(companyId),
+  };
+}
+
+/** Unificado con TendersStore (#19); overrideable en tests. */
+export function getTendersReader(): TendersReader {
+  if (overrides.tendersReader) return overrides.tendersReader;
+  if (process.env.NODE_ENV === "test" && !overrides.tendersStore) {
+    return new EmptyTendersReader();
+  }
+  return {
+    async findById(id) {
+      const row = await getTendersStore().findById(id);
+      if (!row) return null;
+      return {
+        id: row.id,
+        title: row.title,
+        requiredLocalBps: row.requiredLocalBps,
+        requirements: row.requirements ?? {},
+      };
+    },
+  };
+}
+
+export function getConsortiumService(): ConsortiumService {
+  if (!consortiumService) {
+    consortiumService = new ConsortiumService(
+      getConsortiaStore(),
+      getCompaniesStore(),
+      getAttestationsReader(),
+      getTendersReader(),
+      getTxBuilder(),
+      getAuditLog(),
+    );
+  }
+  return consortiumService;
+}
+
+export function getTxConfirmationService(): TxConfirmationService {
+  if (!txConfirmationService) {
+    txConfirmationService = new TxConfirmationService(
+      getConsortiaStore(),
+      getChainVerifier(),
+      getAuditLog(),
+    );
+  }
+  return txConfirmationService;
+}
+
 /** Inyecta dependencias en tests (o FakeChain custom). */
 export function overrideContainer(partial: Partial<ContainerPorts>): void {
   overrides = { ...overrides, ...partial };
@@ -296,6 +382,8 @@ export function overrideContainer(partial: Partial<ContainerPorts>): void {
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
+  consortiumService = undefined;
+  txConfirmationService = undefined;
 }
 
 export function resetContainer(): void {
@@ -308,4 +396,6 @@ export function resetContainer(): void {
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
+  consortiumService = undefined;
+  txConfirmationService = undefined;
 }

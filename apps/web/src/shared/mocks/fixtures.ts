@@ -548,6 +548,8 @@ export const fixtureVerify: VerifyResponse = {
       isLocalJujuy: true,
       cuitMasked: "30-XXXXXXXX-9",
       legalName: "Transportes Andinos del Norte SRL",
+      signed: true,
+      deposited: "67500000000",
     },
     {
       wallet: WALLETS.puna,
@@ -555,6 +557,8 @@ export const fixtureVerify: VerifyResponse = {
       isLocalJujuy: true,
       cuitMasked: "30-XXXXXXXX-7",
       legalName: "Metalúrgica Puna SA",
+      signed: true,
+      deposited: "52500000000",
     },
     {
       wallet: WALLETS.servicios,
@@ -562,6 +566,8 @@ export const fixtureVerify: VerifyResponse = {
       isLocalJujuy: true,
       cuitMasked: "33-XXXXXXXX-1",
       legalName: "Servicios Mineros Jujeños SA",
+      signed: true,
+      deposited: "30000000000",
     },
   ],
   chainVerified: true,
