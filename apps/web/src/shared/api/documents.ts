@@ -3,11 +3,15 @@ import { DOC_REVIEW, DOC_TYPE } from "@/shared/domain";
 import { Hash, IsoDate, Uuid } from "./common";
 
 // POST /api/companies/:id/documents (multipart: file + fields)
-// Schema de los campos del form (el archivo se valida aparte).
+// Schema de los campos del form (el archivo `file` se valida aparte:
+// PDF por magic bytes `%PDF-`, ≤ 4 MB).
+export const MAX_DOCUMENT_BYTES = 4 * 1024 * 1024;
 export const UploadDocumentFields = z.object({
   docType: z.enum(DOC_TYPE),
   issuedAt: z.string().date(),
   expiresAt: z.string().date(),
+  /** Checkbox Ley 25.326: el form debe mandar `consent=true`. */
+  consent: z.literal("true", { message: "Se requiere consentimiento" }),
 });
 export type UploadDocumentFields = z.infer<typeof UploadDocumentFields>;
 

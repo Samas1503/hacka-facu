@@ -29,6 +29,8 @@ export const CompanyPublicProfile = z.object({
   id: Uuid,
   legalName: z.string(),
   cuitMasked: MaskedCuit,
+  /** CUIT completo (solo dígitos): presente solo para miembros o attester. */
+  cuit: z.string().regex(/^\d{11}$/).optional(),
   rubro: z.string(),
   isLocalJujuy: z.boolean(),
   status: z.enum(COMPANY_STATUS),
@@ -74,3 +76,22 @@ export const GetCompanyResponse = CompanyPublicProfile.extend({
   rootHash: Hash.nullable(),
 });
 export type GetCompanyResponse = z.infer<typeof GetCompanyResponse>;
+
+// PATCH /api/companies/:id — solo miembros. CUIT y estado no son editables
+// (`strict`: cualquier otra clave → 400).
+export const UpdateCompanyRequest = z
+  .object({
+    legalName: z.string().min(1).max(200).optional(),
+    rubro: z.string().min(1).optional(),
+    isLocalJujuy: z.boolean().optional(),
+    authorityWallet: Address.optional(),
+    capabilities: CapabilitiesSchema.optional(),
+  })
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, {
+    message: "Se requiere al menos un campo",
+  });
+export type UpdateCompanyRequest = z.infer<typeof UpdateCompanyRequest>;
+
+export const UpdateCompanyResponse = CompanyPublicProfile;
+export type UpdateCompanyResponse = z.infer<typeof UpdateCompanyResponse>;
