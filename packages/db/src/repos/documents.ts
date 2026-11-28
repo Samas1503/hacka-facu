@@ -45,13 +45,20 @@ export function documentsRepo(db: DbOrTx) {
 
     async updateReview(
       id: string,
-      review: DocReview,
-      reviewedBy: string | null,
-      reviewedAt = new Date(),
+      patch: {
+        review: DocReview;
+        reviewedBy?: string | null;
+        reviewedAt?: Date;
+      },
     ) {
       const [row] = await db
         .update(companyDocuments)
-        .set({ review, reviewedBy, reviewedAt, updatedAt: new Date() })
+        .set({
+          review: patch.review,
+          reviewedBy: patch.reviewedBy ?? null,
+          reviewedAt: patch.reviewedAt ?? new Date(),
+          updatedAt: new Date(),
+        })
         .where(eq(companyDocuments.id, id))
         .returning();
       return row ?? null;

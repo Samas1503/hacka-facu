@@ -43,5 +43,5 @@ export {
   type NewReconciliationRun,
 } from "./reconciliation";
 export { auditRepo, type AuditEntry, type NewAuditEntry } from "./audit";
-export { rateLimitsRepo, type RateLimit } from "./rateLimits";
+export { rateLimitsRepo, type RateLimit, type RateLimitHit } from "./rateLimits";
 export type { DbOrTx } from "./types";

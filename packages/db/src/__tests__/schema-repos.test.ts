@@ -2,9 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import {
   attestationsRepo,
+  authNoncesRepo,
   companiesRepo,
   consortiaRepo,
+  documentsRepo,
   paymentsRepo,
+  rateLimitsRepo,
   usersRepo,
 } from "../repos";
 import { seedDb } from "../seed";
@@ -259,6 +262,92 @@ describe("schema + repos (PGlite)", () => {
       txSignature: "ExpenseTxSig111111111111111111111111111111111111111111111111111111111111",
     });
     expect(expense.amount).toBe(100_000n);
+  });
+
+  it("documents: consent_at + uploaded_by + updateReview object", async () => {
+    const users = usersRepo(db);
+    const companies = companiesRepo(db);
+    const documents = documentsRepo(db);
+
+    const owner = await users.upsertByWallet({
+      wallet: "DocTestOwner111111111111111111111111111",
+    });
+    const company = await companies.create({
+      legalName: "Docs Co",
+      cuit: "30712345892",
+      createdBy: owner.id,
+    });
+
+    const doc = await documents.create({
+      companyId: company.id,
+      docType: "AFIP_LIBRE_DEUDA",
+      blobPath: "docs/x.bin",
+      iv: "iv",
+      authTag: "tag",
+      fileSha256: "f".repeat(64),
+      salt: "a".repeat(32),
+      saltedHash: "b".repeat(64),
+      sizeBytes: 1024,
+      consentAt: new Date(),
+      uploadedBy: owner.id,
+    });
+    expect(doc.consentAt).toBeInstanceOf(Date);
+    expect(doc.uploadedBy).toBe(owner.id);
+
+    const reviewed = await documents.updateReview(doc.id, {
+      review: "APPROVED",
+      reviewedBy: owner.id,
+    });
+    expect(reviewed?.review).toBe("APPROVED");
+    expect(reviewed?.reviewedBy).toBe(owner.id);
+  });
+
+  it("authNonces.consume es atómico (solo una vez, wallet y vigencia)", async () => {
+    const nonces = authNoncesRepo(db);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 60_000);
+    await nonces.create({
+      nonce: "nonce-atomic-1",
+      wallet: "NonceWallet1111111111111111111111111111",
+      expiresAt,
+    });
+
+    expect(await nonces.consume("nonce-atomic-1", "NonceWallet1111111111111111111111111111", now)).toBe(
+      true,
+    );
+    expect(await nonces.consume("nonce-atomic-1", "NonceWallet1111111111111111111111111111", now)).toBe(
+      false,
+    );
+    expect(await nonces.consume("nonce-atomic-1", "OtherWallet1111111111111111111111111111", now)).toBe(
+      false,
+    );
+
+    await nonces.create({
+      nonce: "nonce-expired",
+      wallet: "NonceWallet1111111111111111111111111111",
+      expiresAt: new Date(now.getTime() - 1000),
+    });
+    expect(
+      await nonces.consume("nonce-expired", "NonceWallet1111111111111111111111111111", now),
+    ).toBe(false);
+  });
+
+  it("rateLimits.hit atómico con reset de ventana", async () => {
+    const rates = rateLimitsRepo(db);
+    const key = "test:hit:1";
+    const now = new Date();
+
+    expect(await rates.hit(key, 2, 60, now)).toEqual({ allowed: true, retryAfterSec: 0 });
+    expect(await rates.hit(key, 2, 60, now)).toEqual({ allowed: true, retryAfterSec: 0 });
+    const blocked = await rates.hit(key, 2, 60, now);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSec).toBeGreaterThan(0);
+
+    const afterWindow = new Date(now.getTime() + 61_000);
+    expect(await rates.hit(key, 2, 60, afterWindow)).toEqual({
+      allowed: true,
+      retryAfterSec: 0,
+    });
   });
 
   it("seed es idempotente (sin attestations, PENDING_VERIFICATION)", async () => {

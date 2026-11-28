@@ -144,6 +144,8 @@ export const companyDocuments = pgTable(
     review: docReviewEnum("review").notNull().default("PENDING"),
     reviewedBy: uuid("reviewed_by").references(() => users.id),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+    uploadedBy: uuid("uploaded_by").references(() => users.id),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     ...timestamps,
   },
@@ -400,7 +402,8 @@ export const usersRelations = relations(users, ({ many }) => ({
   createdTenders: many(tenders),
   createdDrafts: many(contractDrafts),
   contractApprovals: many(contractApprovals),
-  reviewedDocuments: many(companyDocuments),
+  reviewedDocuments: many(companyDocuments, { relationName: "documentReviewer" }),
+  uploadedDocuments: many(companyDocuments, { relationName: "documentUploader" }),
 }));
 
 export const companiesRelations = relations(companies, ({ one, many }) => ({
@@ -436,6 +439,12 @@ export const companyDocumentsRelations = relations(companyDocuments, ({ one }) =
   reviewer: one(users, {
     fields: [companyDocuments.reviewedBy],
     references: [users.id],
+    relationName: "documentReviewer",
+  }),
+  uploader: one(users, {
+    fields: [companyDocuments.uploadedBy],
+    references: [users.id],
+    relationName: "documentUploader",
   }),
 }));
 

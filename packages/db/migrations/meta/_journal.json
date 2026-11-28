@@ -8,6 +8,13 @@
       "when": 1795891890572,
       "tag": "0000_spotty_thunderbolts",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795892237259,
+      "tag": "0001_sloppy_iron_monger",
+      "breakpoints": true
     }
   ]
 }

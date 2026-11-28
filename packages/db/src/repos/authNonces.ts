@@ -1,4 +1,4 @@
-import { eq, lt } from "drizzle-orm";
+import { and, eq, gt, isNull, lt } from "drizzle-orm";
 
 import { authNonces } from "../schema";
 import type { DbOrTx } from "./types";
@@ -16,6 +16,26 @@ export function authNoncesRepo(db: DbOrTx) {
     async findByNonce(nonce: string) {
       const [row] = await db.select().from(authNonces).where(eq(authNonces.nonce, nonce)).limit(1);
       return row ?? null;
+    },
+
+    /**
+     * Consume atómico: marca used_at solo si el nonce existe, pertenece a la wallet,
+     * no fue usado y no expiró. Devuelve true si se consumió.
+     */
+    async consume(nonce: string, wallet: string, now = new Date()): Promise<boolean> {
+      const [row] = await db
+        .update(authNonces)
+        .set({ usedAt: now })
+        .where(
+          and(
+            eq(authNonces.nonce, nonce),
+            eq(authNonces.wallet, wallet),
+            isNull(authNonces.usedAt),
+            gt(authNonces.expiresAt, now),
+          ),
+        )
+        .returning({ nonce: authNonces.nonce });
+      return Boolean(row);
     },
 
     async markUsed(nonce: string, usedAt = new Date()) {
