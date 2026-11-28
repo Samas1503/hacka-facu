@@ -2,7 +2,15 @@ import { ExternalLink } from "lucide-react";
 import { shortHash } from "@/lib/format";
 
 /** Link a Solscan en Devnet. `kind` = account | tx. */
-export function OnchainLink({ value, kind = "account", children }: { value: string; kind?: "account" | "tx"; children?: React.ReactNode }) {
+export function OnchainLink({
+  value,
+  kind = "account",
+  children,
+}: {
+  value: string;
+  kind?: "account" | "tx";
+  children?: React.ReactNode;
+}) {
   return (
     <a
       href={`https://solscan.io/${kind}/${value}?cluster=devnet`}

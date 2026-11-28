@@ -20,7 +20,11 @@ export function HashChip({ value, label }: { value: string; label?: string }) {
     >
       {label && <span className="font-sans">{label}</span>}
       {shortHash(value, 6)}
-      {copied ? <Check className="size-3 text-ok" aria-hidden /> : <Copy className="size-3" aria-hidden />}
+      {copied ? (
+        <Check className="size-3 text-ok" aria-hidden />
+      ) : (
+        <Copy className="size-3" aria-hidden />
+      )}
     </button>
   );
 }
