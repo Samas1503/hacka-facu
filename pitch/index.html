@@ -684,6 +684,61 @@
         left: 1440px;
         top: 690px;
       }
+
+      /* ── Movimiento: transición entre slides (velo con borde cian) ── */
+      .chrome {
+        z-index: 30;
+      }
+      .veil {
+        position: absolute;
+        top: -80px;
+        bottom: -80px;
+        left: -300px;
+        width: 2500px;
+        z-index: 20;
+        pointer-events: none;
+        background: var(--bg);
+      }
+      .veil i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 3px;
+        background: var(--accent);
+        box-shadow: 0 0 28px 8px rgba(94, 234, 212, 0.35);
+      }
+      .veil.back {
+        opacity: 0;
+      }
+      .veil.back i {
+        left: auto;
+        right: 0;
+      }
+      .num,
+      .split-lbl,
+      #sol-bar .lbl {
+        font-variant-numeric: tabular-nums;
+      }
+      /* Glitch del PDF: el texto tiembla y cambia de color unos milisegundos (ver timeline). */
+      .glitch {
+        position: relative;
+        display: inline-block;
+      }
+      #close-copy h1 .accent {
+        position: relative;
+        display: inline-block;
+      }
+      #close-uline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -10px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        transform-origin: left center;
+      }
     </style>
   </head>
   <body>
@@ -818,7 +873,67 @@
           }
           return '<svg viewBox="0 0 ' + n + " " + n + '" style="fill:#070b14">' + rects + "</svg>";
         }
-        return { seededRandom: seededRandom, cube: cube, qr: qr };
+        /* Transición de entrada de cada slide: un velo oscuro con borde cian barre de izquierda a derecha
+           (0–0,55 s). El velo `back` sólo lo usa el animador en vivo al retroceder de slide. */
+        function enter(tl, scene) {
+          var v = document.createElement("div");
+          v.className = "veil";
+          v.setAttribute("aria-hidden", "true");
+          v.setAttribute("data-layout-allow-overflow", "");
+          v.innerHTML = "<i></i>";
+          scene.appendChild(v);
+          var b = document.createElement("div");
+          b.className = "veil back";
+          b.setAttribute("aria-hidden", "true");
+          b.setAttribute("data-layout-allow-overflow", "");
+          b.innerHTML = "<i></i>";
+          scene.appendChild(b);
+          tl.fromTo(v, { x: 0, skewX: -12 }, { x: 2700, skewX: -12, duration: 0.55, ease: "power2.inOut" }, 0);
+        }
+        /* Encabezado: bajada (eyebrow) y título entran escalonados. */
+        function head(tl, el, at) {
+          var kids = el.children;
+          tl.fromTo(kids[0], { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, at);
+          tl.fromTo(kids[1], { opacity: 0, y: 34 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, at + 0.1);
+        }
+        /* Contador: anima cada número del texto desde 0; al terminar deja el texto original exacto. */
+        function count(tl, el, at, dur, ease) {
+          var orig = el.textContent;
+          var re = /\d[\d.]*/g;
+          var toks = orig.match(re) || [];
+          var vals = toks.map(function (t) {
+            return parseInt(t.replace(/\./g, ""), 10);
+          });
+          function fmt(n, tok) {
+            var str = String(n);
+            if (tok.indexOf(".") < 0) return str;
+            return str.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+          }
+          var o = { p: 0 };
+          tl.fromTo(
+            o,
+            { p: 0 },
+            {
+              p: 1,
+              duration: dur,
+              ease: ease || "power2.out",
+              onUpdate: function () {
+                if (o.p >= 1) {
+                  el.textContent = orig;
+                  return;
+                }
+                var i = 0;
+                el.textContent = orig.replace(re, function (tok) {
+                  var n = Math.round(vals[i] * o.p);
+                  i++;
+                  return fmt(n, tok);
+                });
+              },
+            },
+            at,
+          );
+        }
+        return { seededRandom: seededRandom, cube: cube, qr: qr, enter: enter, head: head, count: count };
       })();
     </script>
 
@@ -863,6 +978,7 @@
         var cloud = document.getElementById("hook-cloud");
         var rnd = P.seededRandom(2902024);
         var cubes = [];
+        var toVerify = [];
         var cols = 5,
           rows = 5;
         for (var r = 0; r < rows; r++) {
@@ -876,19 +992,44 @@
             if (x + w > 1860) continue;
             var cls = roll < 0.34 ? "unclaimed" : roll < 0.58 ? "pending" : "verified";
             if (local && cls !== "unclaimed") cls += " local";
-            cubes.push(P.cube(cloud, { x: x, y: y, w: w, cls: cls }));
+            // Uno de cada dos cubos pendientes se verifica en escena (aparece el borde cian y el check).
+            var pend = cls.indexOf("pending") === 0;
+            var flip = pend && cubes.filter(function (el) { return el.classList.contains("pending"); }).length % 2 === 0;
+            var el = P.cube(cloud, { x: x, y: y, w: w, cls: cls, on: flip });
+            if (flip) toVerify.push(el);
+            cubes.push(el);
           }
         }
         var tl = gsap.timeline({ paused: true });
-        tl.fromTo("#hook-eyebrow", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.1);
-        tl.fromTo("#hook-h1", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.2);
-        tl.fromTo("#hook-sub", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.55);
+        P.enter(tl, document.getElementById("hook"));
+        tl.fromTo("#hook-eyebrow", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+        tl.fromTo("#hook-h1", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.65, ease: "power3.out" }, 0.25);
+        tl.fromTo("#hook-sub", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, 0.5);
         tl.fromTo(
           cubes,
           { opacity: 0, y: 40 },
-          { opacity: 1, y: 0, duration: 0.6, ease: "power2.out", stagger: { each: 0.035, from: "random" } },
-          0.2,
+          {
+            opacity: function (i, el) {
+              return el.classList.contains("pending") ? 0.5 : 1;
+            },
+            y: 0,
+            duration: 0.6,
+            ease: "power2.out",
+            stagger: { each: 0.03, from: "random" },
+          },
+          0.3,
         );
+        // Verificación: el cubo pendiente se enciende y su capa verificada entra con un "pop".
+        toVerify.forEach(function (el, i) {
+          var at = 1.65 + i * 0.3;
+          tl.to(el, { opacity: 1, duration: 0.3, ease: "power1.out" }, at);
+          tl.fromTo(
+            el.querySelector(".on"),
+            { opacity: 0, scale: 1.25, transformOrigin: "50% 60%" },
+            { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" },
+            at + 0.05,
+          );
+        });
         cubes.forEach(function (el, i) {
           var amp = 8 + (i % 4) * 3;
           tl.to(el, { y: -amp, duration: 1.6 + (i % 3) * 0.3, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.4 + (i % 5) * 0.08);
@@ -944,18 +1085,46 @@
           <path d="M14 2.5V7h4.5" style="fill: none; stroke: #f87171; stroke-width: 1.6" />
           <path d="M9 13l6 4M15 13l-6 4" style="fill: none; stroke: #f87171; stroke-width: 1.8; stroke-linecap: round" />
         </svg>
-        <span>Un PDF se adultera en minutos.</span>
+        <span class="glitch" id="problem-glitch">Un PDF se adultera en minutos.</span>
         <span class="muted">Sumar papeles no frena a nadie.</span>
       </div>
     </div>
     <script>
       (function () {
+        var P = window.PITCH;
         var tl = gsap.timeline({ paused: true });
-        tl.fromTo("#problem-head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
-        tl.fromTo("#problem-c1", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 0.6);
-        tl.fromTo("#problem-c2", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 2.6);
-        tl.fromTo("#problem-c3", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 4.6);
-        tl.fromTo("#problem-pdf", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, 6.6);
+        P.enter(tl, document.getElementById("problem"));
+        P.head(tl, document.getElementById("problem-head"), 0.1);
+        // Cada fragmento: la tarjeta sube y su número cuenta hacia arriba (0,7 s).
+        [
+          ["#problem-c1", 0.55],
+          ["#problem-c2", 2.1],
+          ["#problem-c3", 4.1],
+        ].forEach(function (c) {
+          var card = document.querySelector(c[0]);
+          tl.fromTo(card, { opacity: 0, y: 40, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: "power3.out" }, c[1]);
+          P.count(tl, card.querySelector(".num"), c[1] + 0.1, 0.7, "power2.out");
+          tl.fromTo(card.querySelector(".lbl"), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, c[1] + 0.25);
+          tl.fromTo(card.querySelector(".src"), { opacity: 0 }, { opacity: 1, duration: 0.4 }, c[1] + 0.4);
+        });
+        // Fragmento 4: la franja del PDF entra y el texto hace un glitch sutil (≈ 0,4 s) y queda limpio.
+        var g = document.getElementById("problem-glitch");
+        var t5 = 6.1;
+        tl.fromTo("#problem-pdf", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, t5);
+        tl.fromTo("#problem-pdf svg", { scale: 0.6, rotation: -12 }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2.2)" }, t5 + 0.1);
+        var jit = [
+          [6, -5, 0.7],
+          [-8, 7, 0.9],
+          [4, -3, 0.5],
+          [-3, 4, 0.8],
+          [0, 0, 0],
+        ];
+        var cols = ["#f87171", "#5eead4", "#f87171", "#5eead4", "#eef3f8"];
+        jit.forEach(function (j, i) {
+          var at = t5 + 0.6 + i * 0.07;
+          var last = i === jit.length - 1;
+          tl.to(g, { x: last ? 0 : j[0], skewX: last ? 0 : j[1] * 1.2, color: cols[i], duration: 0.035, ease: "none" }, at);
+        });
         window.__timelines["problem"] = tl;
       })();
     </script>
@@ -998,11 +1167,11 @@
           />
         </svg>
         <div id="sol-cubes"></div>
-        <div class="chip" id="sol-docs" style="left: 120px; top: 40px">AFIP ✓ · ART ✓ · Reg. 290 ✓</div>
+        <div class="chip" id="sol-docs" style="left: 120px; top: 40px"><span><span class="doc">AFIP ✓</span> · <span class="doc">ART ✓</span> · <span class="doc">Reg. 290 ✓</span></span></div>
         <div class="chip" id="sol-hash" style="left: 230px; top: 560px">atestación 9c41f0…d25a3</div>
         <div class="chip" id="sol-ai" style="left: 40px; top: 60px">IA: pliego OK · contrato Art. 1464</div>
         <div id="sol-bar">
-          <div class="lbl"><span>Cupo local <span class="ochre-t">55 %</span></span><span class="muted">mínimo 30 %</span></div>
+          <div class="lbl"><span>Cupo local <span class="ochre-t" id="sol-pct">55 %</span></span><span class="muted">mínimo 30 %</span></div>
           <div class="track"><div class="fill" id="sol-fill"></div><div class="min"></div></div>
         </div>
         <div id="sol-qr"></div>
@@ -1012,9 +1181,9 @@
         </div>
         <div id="sol-pay">50.000 USDC</div>
         <div id="sol-fast">&lt; 1 s</div>
-        <div class="split-lbl" id="sol-s1" style="left: 110px; top: 600px"><b>45 %</b>22.500</div>
-        <div class="split-lbl" id="sol-s2" style="left: 360px; top: 600px"><b>35 %</b>17.500</div>
-        <div class="split-lbl" id="sol-s3" style="left: 610px; top: 600px"><b>20 %</b>10.000</div>
+        <div class="split-lbl" id="sol-s1" style="left: 110px; top: 600px"><b>45 %</b><span class="amt">22.500</span></div>
+        <div class="split-lbl" id="sol-s2" style="left: 360px; top: 600px"><b>35 %</b><span class="amt">17.500</span></div>
+        <div class="split-lbl" id="sol-s3" style="left: 610px; top: 600px"><b>20 %</b><span class="amt">10.000</span></div>
       </div>
 
       <div id="sol-steps">
@@ -1046,8 +1215,8 @@
         var host = document.getElementById("sol-cubes");
         document.getElementById("sol-qr").innerHTML = P.qr(21, 2902066);
         var W = 190;
-        // Paso 1: A al centro verificada; B y C sueltas, en verificación.
-        var A = P.cube(host, { id: "sol-a", x: 340, y: 230, w: W, cls: "verified" });
+        // Paso 1: A al centro (tu PyME), se verifica en escena; B y C sueltas, en verificación.
+        var A = P.cube(host, { id: "sol-a", x: 340, y: 230, w: W, cls: "", on: true });
         var B = P.cube(host, { id: "sol-b", x: 70, y: 300, w: W, cls: "pending local", on: true });
         var C = P.cube(host, { id: "sol-c", x: 640, y: 300, w: W, cls: "pending local", on: true });
         // Bloque UTE: fila isométrica (dx = W/2, dy = W·0,28).
@@ -1055,48 +1224,95 @@
           dy = 53;
         var bx = 285,
           by = 205;
+        // Perímetro del casco (calculado una vez, a partir de sus puntos) para dibujarlo como sello.
+        var hullPts = [380, 190, 680, 358, 680, 476, 578, 536, 272, 368, 272, 250];
+        var hullLen = 0;
+        for (var k = 0; k < hullPts.length; k += 2) {
+          var nx = hullPts[(k + 2) % hullPts.length],
+            ny = hullPts[(k + 3) % hullPts.length];
+          hullLen += Math.sqrt(Math.pow(nx - hullPts[k], 2) + Math.pow(ny - hullPts[k + 1], 2));
+        }
+        hullLen = Math.ceil(hullLen) + 2;
         var tl = gsap.timeline({ paused: true });
         var steps = ["#sol-st1", "#sol-st2", "#sol-st3", "#sol-st4"];
-        tl.fromTo("#sol-head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
-        tl.fromTo(steps, { opacity: 0, x: 30 }, { opacity: 0.32, x: 0, duration: 0.5, stagger: 0.08, ease: "power2.out" }, 0.3);
+        P.enter(tl, document.getElementById("solution"));
+        P.head(tl, document.getElementById("sol-head"), 0.1);
+        tl.fromTo(steps, { opacity: 0, x: 30 }, { opacity: 0.32, x: 0, duration: 0.45, stagger: 0.07, ease: "power2.out" }, 0.3);
 
-        // ── Paso 1 (f0 @ 2.0) ──
-        tl.fromTo([B, C], { opacity: 0, y: 30 }, { opacity: 0.5, y: 0, duration: 0.6, ease: "power2.out" }, 0.5);
-        tl.fromTo(A, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.7, ease: "back.out(1.6)" }, 0.6);
-        tl.fromTo("#sol-docs", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 1.0);
-        tl.fromTo("#sol-hash", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 1.2);
-        tl.to("#sol-st1", { opacity: 1, duration: 0.4 }, 0.9);
+        // ── Paso 1 (f0 @ 2.0): el pasaporte se llena y se verifica ──
+        tl.fromTo([B, C], { opacity: 0, y: 30 }, { opacity: 0.5, y: 0, duration: 0.55, ease: "power2.out" }, 0.45);
+        tl.fromTo(A, { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.6)" }, 0.5);
+        tl.to("#sol-st1", { opacity: 1, duration: 0.35 }, 0.75);
+        tl.fromTo("#sol-docs", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, 0.8);
+        tl.fromTo("#sol-docs .doc", { opacity: 0.2 }, { opacity: 1, duration: 0.2, stagger: 0.15, ease: "power1.out" }, 0.95);
+        tl.fromTo("#sol-a .on", { opacity: 0, scale: 1.2, transformOrigin: "50% 60%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 1.4);
+        tl.fromTo("#sol-hash", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, 1.55);
 
-        // ── Paso 2 (f1 @ 4.5): se verifican B y C y encajan ──
-        var t2 = 3.1;
-        tl.to(["#sol-docs", "#sol-hash"], { opacity: 0, duration: 0.3 }, t2);
+        // ── Paso 2 (f1 @ 4.5): B y C se verifican, vuelan y encajan; el cupo local cruza el 30 % ──
+        var t2 = 2.6;
+        tl.to(["#sol-docs", "#sol-hash"], { opacity: 0, duration: 0.25 }, t2);
         tl.to("#sol-st1", { opacity: 0.55, duration: 0.3 }, t2);
-        tl.to("#sol-st2", { opacity: 1, duration: 0.4 }, t2);
-        tl.to([B, C], { opacity: 1, duration: 0.3 }, t2);
-        tl.to(["#sol-b .on", "#sol-c .on"], { opacity: 1, duration: 0.4 }, t2 + 0.1);
-        tl.to(A, { x: bx - 340, y: by - 230, duration: 0.8, ease: "power3.inOut" }, t2 + 0.2);
-        tl.to(B, { x: bx + dx - 70, y: by + dy - 300, duration: 0.8, ease: "power3.inOut" }, t2 + 0.3);
-        tl.to(C, { x: bx + 2 * dx - 640, y: by + 2 * dy - 300, duration: 0.8, ease: "power3.inOut" }, t2 + 0.4);
-        tl.fromTo("#sol-ai", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4 }, t2 + 0.6);
-        tl.fromTo("#sol-bar", { opacity: 0 }, { opacity: 1, duration: 0.3 }, t2 + 0.7);
-        tl.fromTo("#sol-fill", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.out" }, t2 + 0.8);
+        tl.to("#sol-st2", { opacity: 1, duration: 0.35 }, t2);
+        tl.to([B, C], { opacity: 1, duration: 0.25 }, t2);
+        tl.fromTo(
+          ["#sol-b .on", "#sol-c .on"],
+          { opacity: 0, scale: 1.2, transformOrigin: "50% 60%" },
+          { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" },
+          t2 + 0.05,
+        );
+        [
+          [A, bx - 340, by - 230, 0.15],
+          [B, bx + dx - 70, by + dy - 300, 0.25],
+          [C, bx + 2 * dx - 640, by + 2 * dy - 300, 0.35],
+        ].forEach(function (f) {
+          tl.to(f[0], { x: f[1], duration: 0.7, ease: "power3.inOut" }, t2 + f[3]);
+          // Arco: sube un poco y baja a su lugar (y final exacto).
+          tl.to(f[0], { y: f[2] - 40, duration: 0.35, ease: "power2.out" }, t2 + f[3]);
+          tl.to(f[0], { y: f[2], duration: 0.35, ease: "power2.in" }, t2 + f[3] + 0.35);
+          // Encastre: pequeño golpe de escala al apoyar.
+          tl.fromTo(f[0], { scale: 1 }, { scale: 1.06, duration: 0.09, yoyo: true, repeat: 1, immediateRender: false, ease: "power1.out" }, t2 + f[3] + 0.7);
+        });
+        tl.fromTo("#sol-ai", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35 }, t2 + 0.3);
+        tl.fromTo("#sol-bar", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3 }, t2 + 0.6);
+        tl.fromTo("#sol-fill", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power2.out" }, t2 + 0.7);
+        P.count(tl, document.getElementById("sol-pct"), t2 + 0.7, 0.6, "power2.out");
+        // La barra cruza el mínimo (30 % de 55 % ≈ 32 % del recorrido con power2.out ≈ +0,2 s): la línea destella.
+        tl.fromTo(
+          "#sol-bar .min",
+          { scaleY: 1, backgroundColor: "#eef3f8" },
+          { scaleY: 1.4, backgroundColor: "#f2c46b", duration: 0.14, yoyo: true, repeat: 1, immediateRender: false, ease: "power1.out" },
+          t2 + 0.9,
+        );
 
-        // ── Paso 3 (f2 @ 7.0): firma y sello ──
-        var t3 = 5.6;
+        // ── Paso 3 (f2 @ 7.0): firma todo-o-nada, el casco se dibuja como sello y el candado estampa ──
+        var t3 = 5.2;
         tl.to("#sol-st2", { opacity: 0.55, duration: 0.3 }, t3);
-        tl.to("#sol-st3", { opacity: 1, duration: 0.4 }, t3);
-        tl.to("#sol-ai", { opacity: 0, duration: 0.3 }, t3);
-        tl.fromTo("#sol-hull", { opacity: 0, scale: 0.94, transformOrigin: "50% 50%" }, { opacity: 1, scale: 1, duration: 0.6, ease: "back.out(1.4)" }, t3 + 0.2);
-        tl.fromTo("#sol-signed", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4 }, t3 + 0.5);
-        tl.fromTo("#sol-qr", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, t3 + 0.7);
+        tl.to("#sol-st3", { opacity: 1, duration: 0.35 }, t3);
+        tl.to("#sol-ai", { opacity: 0, duration: 0.25 }, t3);
+        tl.fromTo("#sol-hull", { opacity: 0 }, { opacity: 1, duration: 0.2 }, t3 + 0.1);
+        tl.fromTo(
+          "#sol-hull",
+          { strokeDasharray: hullLen, strokeDashoffset: hullLen },
+          { strokeDashoffset: 0, duration: 0.55, ease: "power2.inOut" },
+          t3 + 0.1,
+        );
+        tl.fromTo("#sol-hull", { scale: 1, transformOrigin: "50% 50%" }, { scale: 1.03, duration: 0.12, yoyo: true, repeat: 1, immediateRender: false, ease: "power1.out" }, t3 + 0.65);
+        tl.fromTo("#sol-signed", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35 }, t3 + 0.25);
+        tl.fromTo(
+          "#sol-signed svg",
+          { scale: 1.8, rotation: -15, transformOrigin: "50% 50%" },
+          { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2.4)" },
+          t3 + 0.3,
+        );
+        tl.fromTo("#sol-qr", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, t3 + 0.75);
 
-        // ── Paso 4 (f3 @ 9.5): pago y división ──
-        var t4 = 8.1;
+        // ── Paso 4 (f3 @ 9.5): el pago baja como haz y se divide en 3 hilos ──
+        var t4 = 7.75;
         tl.to("#sol-st3", { opacity: 0.55, duration: 0.3 }, t4);
-        tl.to("#sol-st4", { opacity: 1, duration: 0.4 }, t4);
-        tl.to(["#sol-bar", "#sol-qr", "#sol-signed"], { opacity: 0, duration: 0.3 }, t4);
+        tl.to("#sol-st4", { opacity: 1, duration: 0.35 }, t4);
+        tl.to(["#sol-bar", "#sol-qr", "#sol-signed"], { opacity: 0, duration: 0.25 }, t4);
         tl.to("#sol-hull", { opacity: 0.45, duration: 0.3 }, t4);
-        tl.fromTo("#sol-pay", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, t4 + 0.1);
+        tl.fromTo("#sol-pay", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }, t4 + 0.1);
         tl.fromTo("#sol-beam", { opacity: 1, strokeDasharray: 160, strokeDashoffset: 160 }, { strokeDashoffset: 0, duration: 0.35, ease: "power1.in" }, t4 + 0.4);
         tl.fromTo(
           ["#sol-t1", "#sol-t2", "#sol-t3"],
@@ -1105,7 +1321,11 @@
           t4 + 0.75,
         );
         tl.fromTo(["#sol-s1", "#sol-s2", "#sol-s3"], { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.06 }, t4 + 1.0);
-        tl.fromTo("#sol-fast", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, t4 + 1.05);
+        ["#sol-s1", "#sol-s2", "#sol-s3"].forEach(function (sel, i) {
+          P.count(tl, document.querySelector(sel + " .amt"), t4 + 1.0 + i * 0.06, 0.45, "power2.out");
+        });
+        tl.fromTo("#sol-fast", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" }, t4 + 1.05);
+        tl.fromTo("#sol-fast", { scale: 1 }, { scale: 1.12, duration: 0.14, yoyo: true, repeat: 1, immediateRender: false, ease: "power2.out" }, t4 + 1.4);
         window.__timelines["solution"] = tl;
       })();
     </script>
@@ -1131,7 +1351,7 @@
         <div>Demo</div>
       </div>
       <div id="demo-title">
-        <div class="eyebrow">En vivo · Solana Devnet</div>
+        <div class="eyebrow" id="demo-live-label">En vivo · Solana Devnet</div>
         <h2>Veámoslo.</h2>
       </div>
       <div class="chip ochre" id="demo-tag">Respaldo · datos de la demo</div>
@@ -1187,15 +1407,20 @@
     <script>
       (function () {
         document.getElementById("demo-qr").innerHTML = window.PITCH.qr(21, 2902108);
+        var P = window.PITCH;
         var tl = gsap.timeline({ paused: true });
         var live = document.querySelectorAll("#demo-live .tile");
         var backup = document.querySelectorAll("#demo-backup .tile");
-        tl.fromTo("#demo-title", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
-        tl.fromTo(live, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.12, ease: "power3.out" }, 0.5);
-        // f1 @ 5.0 → respaldo por si la demo en vivo falla
-        tl.to(live, { opacity: 0, y: -20, duration: 0.35, stagger: 0.05 }, 3.6);
-        tl.fromTo("#demo-tag", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4 }, 3.9);
-        tl.fromTo(backup, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.45, stagger: 0.1, ease: "power3.out" }, 4.0);
+        P.enter(tl, document.getElementById("demo"));
+        P.head(tl, document.getElementById("demo-title"), 0.1);
+        tl.fromTo(live, { opacity: 0, y: 40, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, stagger: 0.1, ease: "power3.out" }, 0.45);
+        // f1 @ 5.0 → respaldo por si la demo en vivo falla: se va el rótulo "En vivo" y queda sólo "Respaldo".
+        var tb = 3.0;
+        tl.to(live, { opacity: 0, y: -20, duration: 0.3, stagger: 0.04 }, tb);
+        tl.to("#demo-live-label", { opacity: 0, y: -10, duration: 0.3 }, tb);
+        tl.fromTo("#demo-tag", { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, tb + 0.25);
+        tl.fromTo(backup, { opacity: 0, y: 40, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, stagger: 0.09, ease: "power3.out" }, tb + 0.3);
+        tl.fromTo("#demo-qr", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: "back.out(2)" }, tb + 0.7);
         window.__timelines["demo"] = tl;
       })();
     </script>
@@ -1241,12 +1466,23 @@
     </div>
     <script>
       (function () {
+        var P = window.PITCH;
         var tl = gsap.timeline({ paused: true });
-        tl.fromTo("#trust-head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
-        tl.fromTo("#trust-real", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.5);
-        tl.fromTo("#trust-real .row", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.12 }, 0.8);
-        tl.fromTo("#trust-honest", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 3.1);
-        tl.fromTo("#trust-honest .row", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.12 }, 3.4);
+        P.enter(tl, document.getElementById("trust"));
+        P.head(tl, document.getElementById("trust-head"), 0.1);
+        [
+          ["#trust-real", 0.45],
+          ["#trust-honest", 2.6],
+        ].forEach(function (c) {
+          tl.fromTo(c[0], { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" }, c[1]);
+          tl.fromTo(c[0] + " .row", { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.12, ease: "power2.out" }, c[1] + 0.25);
+          tl.fromTo(
+            c[0] + " .row svg",
+            { scale: 0.3, transformOrigin: "50% 50%" },
+            { scale: 1, duration: 0.4, stagger: 0.12, ease: "back.out(2.6)" },
+            c[1] + 0.3,
+          );
+        });
         window.__timelines["trust"] = tl;
       })();
     </script>
@@ -1298,9 +1534,15 @@
     </div>
     <script>
       (function () {
+        var P = window.PITCH;
         var tl = gsap.timeline({ paused: true });
-        tl.fromTo("#biz-head", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
-        tl.fromTo("#biz-cards .biz", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.15, ease: "power3.out" }, 0.45);
+        P.enter(tl, document.getElementById("business"));
+        P.head(tl, document.getElementById("biz-head"), 0.1);
+        var bizCards = document.querySelectorAll("#biz-cards .biz");
+        tl.fromTo(bizCards, { opacity: 0, y: 40, scale: 0.97 }, { opacity: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.12, ease: "power3.out" }, 0.4);
+        P.count(tl, bizCards[0].querySelector(".num"), 0.5, 0.65, "power2.out");
+        P.count(tl, bizCards[1].querySelector(".num"), 0.62, 0.65, "power2.out");
+        tl.fromTo(bizCards[2].querySelector(".num"), { scale: 0.75, transformOrigin: "0% 60%" }, { scale: 1, duration: 0.45, ease: "back.out(2.2)" }, 0.75);
         window.__timelines["business"] = tl;
       })();
     </script>
@@ -1332,7 +1574,7 @@
       </div>
       <div id="close-copy">
         <div class="eyebrow ochre">Tu próxima licitación</div>
-        <h1>Reclamá tu <span class="accent">Pasaporte PyME.</span></h1>
+        <h1>Reclamá tu <span class="accent">Pasaporte PyME.<span id="close-uline" aria-hidden="true"></span></span></h1>
         <p>Tu UTE puede estar sellada antes de que cierre la licitación.</p>
       </div>
       <div id="close-team">
@@ -1377,18 +1619,187 @@
           P.cube(host, { x: ox, y: oy + 2 * dy, w: W, cls: "verified local" }),
         ];
         var tl = gsap.timeline({ paused: true });
-        tl.fromTo("#close-copy", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.1);
-        tl.fromTo(cubes, { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.55, stagger: 0.1, ease: "power3.out" }, 0.3);
-        tl.fromTo("#close-lock", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)" }, 1.1);
-        tl.fromTo("#close-team .member", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.08 }, 0.8);
-        tl.fromTo("#close-foot", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.2);
-        tl.to("#close-block", { y: -12, duration: 2, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.6);
+        P.enter(tl, document.getElementById("close"));
+        // Los cubos llegan dispersos y se apilan: primero la losa (atrás → adelante), al final el de arriba.
+        var scatter = [
+          [-230, -170],
+          [60, -300],
+          [-300, 150],
+          [280, -120],
+          [190, 230],
+        ];
+        var order = [0, 2, 3, 4, 1];
+        order.forEach(function (ci, k) {
+          var at = 0.25 + k * 0.1;
+          tl.fromTo(
+            cubes[ci],
+            { opacity: 0, x: scatter[ci][0], y: scatter[ci][1] },
+            { opacity: 1, x: 0, y: 0, duration: 0.6, ease: "power3.inOut" },
+            at,
+          );
+          tl.fromTo(cubes[ci], { scale: 1 }, { scale: 1.05, duration: 0.08, yoyo: true, repeat: 1, immediateRender: false, ease: "power1.out" }, at + 0.6);
+        });
+        var cc = document.getElementById("close-copy").children;
+        tl.fromTo(cc[0], { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+        tl.fromTo(cc[1], { opacity: 0, y: 36 }, { opacity: 1, y: 0, duration: 0.6, ease: "power3.out" }, 0.25);
+        tl.fromTo(cc[2], { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.45);
+        tl.fromTo(
+          "#close-lock",
+          { opacity: 0, scale: 1.6, rotation: -10 },
+          { opacity: 1, scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2.4)" },
+          1.15,
+        );
+        // CTA: el subrayado cian se dibuja bajo "Pasaporte PyME." cuando la UTE queda sellada.
+        tl.fromTo("#close-uline", { scaleX: 0 }, { scaleX: 1, duration: 0.45, ease: "power3.inOut" }, 1.3);
+        tl.fromTo("#close-team .member", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.07, ease: "power2.out" }, 0.7);
+        tl.fromTo("#close-foot", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 1.1);
+        tl.to("#close-block", { y: -12, duration: 2, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.8);
         window.__timelines["close"] = tl;
       })();
     </script>
     </div>
     <script>
       window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+    <script>
+      /*
+       * Animador en vivo (sólo dentro de `hyperframes present`).
+       * El slideshow navega con seek: salta directo al estado final de cada fragmento. Acá interceptamos
+       * esos seeks y reproducimos en tiempo real el tramo del timeline que lleva del estado anterior al
+       * nuevo, así la audiencia ve las entradas y transiciones. Render, snapshot y check no lo activan
+       * (no hay <hyperframes-slideshow> alrededor), y con prefers-reduced-motion se queda en el salto.
+       */
+      (function () {
+        var inDeck = false;
+        try {
+          inDeck = window.parent !== window && !!window.parent.document.querySelector("hyperframes-slideshow");
+        } catch (e) {
+          inDeck = false;
+        }
+        var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!inDeck || reduce) return;
+        var T = window.__timelines;
+        var ids = ["hook", "problem", "solution", "demo", "trust", "business", "close"];
+        var dur = {};
+        ids.forEach(function (id) {
+          dur[id] = parseFloat(document.getElementById(id).getAttribute("data-duration"));
+        });
+        var busy = false,
+          scheduled = false,
+          pending = {},
+          cur = null,
+          anim = null,
+          proxy = { t: 0 };
+        function set(id, t) {
+          busy = true;
+          try {
+            T[id].totalTime(t, false);
+          } finally {
+            busy = false;
+          }
+        }
+        function kill() {
+          if (anim) anim.kill();
+          anim = null;
+        }
+        // Ventana con movimiento real dentro de [a, b]: del primer tween que arranca al último que termina.
+        function windowOf(id, a, b) {
+          var s = Infinity,
+            e = -Infinity;
+          T[id].getChildren(false, true, true).forEach(function (c) {
+            var cs = c.startTime(),
+              ce = c.endTime();
+            if (ce <= a + 1e-4 || cs >= b - 1e-4) return;
+            s = Math.min(s, Math.max(a, cs));
+            e = Math.max(e, Math.min(b, ce));
+          });
+          return s < e ? [s, e] : null;
+        }
+        function drive(id, from, to, speed, end) {
+          kill();
+          proxy.t = from;
+          set(id, from);
+          anim = gsap.to(proxy, {
+            t: to,
+            duration: Math.abs(to - from) / speed,
+            ease: "none",
+            onUpdate: function () {
+              set(id, proxy.t);
+            },
+            onComplete: function () {
+              set(id, end);
+              anim = null;
+            },
+          });
+        }
+        function play(id, a, b) {
+          var w = windowOf(id, a, b);
+          if (w) drive(id, w[0], w[1], 1, b);
+        }
+        function rewind(id, a, b) {
+          var w = windowOf(id, a, b);
+          if (w) drive(id, w[1], w[0], 2.5, a);
+        }
+        // Retroceso de slide: el velo barre de derecha a izquierda (0,5 s) sobre el estado final.
+        function backWipe(id) {
+          kill();
+          var v = document.querySelector("#" + id + " .veil.back");
+          if (!v) return;
+          anim = gsap.fromTo(
+            v,
+            { opacity: 1, x: 0, skewX: -12 },
+            {
+              x: -2700,
+              skewX: -12,
+              duration: 0.5,
+              ease: "power2.inOut",
+              onComplete: function () {
+                gsap.set(v, { opacity: 0 });
+                anim = null;
+              },
+            },
+          );
+        }
+        function process() {
+          scheduled = false;
+          var tgt = null;
+          ids.forEach(function (id) {
+            if (!(id in pending)) return;
+            var v = pending[id];
+            var shown = getComputedStyle(document.getElementById(id)).visibility !== "hidden";
+            if (shown && v >= 0 && v < dur[id] - 1e-3) tgt = { id: id, t: v };
+          });
+          pending = {};
+          if (!tgt) return;
+          kill();
+          var prev = cur;
+          cur = tgt;
+          if (prev && prev.id === tgt.id && Math.abs(prev.t - tgt.t) < 1e-3) return;
+          document.querySelectorAll(".veil.back").forEach(function (v) {
+            gsap.set(v, { opacity: 0 });
+          });
+          if (!prev) return play(tgt.id, 0, tgt.t);
+          if (prev.id === tgt.id) return tgt.t > prev.t ? play(tgt.id, prev.t, tgt.t) : rewind(tgt.id, tgt.t, prev.t);
+          if (ids.indexOf(tgt.id) > ids.indexOf(prev.id)) return play(tgt.id, 0, tgt.t);
+          backWipe(tgt.id);
+        }
+        ids.forEach(function (id) {
+          var tl = T[id];
+          var orig = tl.totalTime;
+          tl.totalTime = function (v) {
+            if (arguments.length && !busy) {
+              // Re-seek al mismo destino mientras se anima: se ignora para no cortar la animación.
+              if (anim && cur && cur.id === id && Math.abs(cur.t - v) < 1e-3) return this;
+              pending[id] = v;
+              if (!scheduled) {
+                scheduled = true;
+                gsap.delayedCall(0, process);
+              }
+            }
+            return orig.apply(this, arguments);
+          };
+        });
+      })();
     </script>
   </body>
 </html>
