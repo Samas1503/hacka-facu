@@ -21,4 +21,5 @@ Reemplazamos semanas de burocracia defensiva por **confianza programable**:
 
 ## 📄 Documentación
 
+- [**Plan de Ejecución — decisiones tomadas (leer primero)**](./docs/PLAN_EJECUCION.md)
 - [**Dossier Estratégico & Arquitectura (PDF)**](./docs/PROPUESTA_HACKATHON_CONSORCIOS_MINEROS_SOLANA.pdf)
