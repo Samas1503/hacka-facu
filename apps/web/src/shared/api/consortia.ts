@@ -122,31 +122,7 @@ export const CompatibilityResponse = z.object({
 });
 export type CompatibilityResponse = z.infer<typeof CompatibilityResponse>;
 
-// POST /api/consortia/:id/contract/generate
-export const GenerateContractResponse = z.object({
-  draftId: Uuid,
-  version: z.number().int().positive(),
-  sha256: Hash,
-  contentMdPreview: z.string(),
-  frozen: z.boolean(),
-});
-export type GenerateContractResponse = z.infer<typeof GenerateContractResponse>;
-
-// POST /api/consortia/:id/contract/approve
-export const ApproveContractRequest = z.object({
-  version: z.number().int().positive(),
-  companyId: Uuid,
-});
-export type ApproveContractRequest = z.infer<typeof ApproveContractRequest>;
-
-export const ApproveContractResponse = z.object({
-  draftId: Uuid,
-  version: z.number().int().positive(),
-  approvedBy: z.array(Uuid),
-  fullyApproved: z.boolean(),
-  frozen: z.boolean(),
-});
-export type ApproveContractResponse = z.infer<typeof ApproveContractResponse>;
+// Contrato Art. 1464: schemas en ./contracts.ts (generate/approve/get/voice).
 
 // POST /api/consortia/:id/tx/:action
 export const TxActionParams = z.object({

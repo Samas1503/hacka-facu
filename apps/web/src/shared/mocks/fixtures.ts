@@ -442,20 +442,43 @@ export const fixtureCompatibility: CompatibilityResponse = {
 };
 
 export const fixtureGenerateContract: GenerateContractResponse = {
-  draftId: IDS.draft,
+  id: IDS.draft,
   version: 1,
   sha256: HASH_CONTRACT,
-  contentMdPreview:
-    "# Contrato de UTE — Art. 1464\n\nObjeto: transporte y estructuras para Mina Aguilar…",
   frozen: false,
+  aiModel: "fallback",
+  promptVersion: "2026-11-28.v1",
+  createdAt: "2026-03-01T12:00:00.000Z",
+  approvals: [],
+  pendingCompanyIds: [
+    IDS.companyAndinos,
+    IDS.companyPuna,
+    IDS.companyServicios,
+  ],
 };
 
 export const fixtureApproveContract: ApproveContractResponse = {
-  draftId: IDS.draft,
   version: 1,
-  approvedBy: [IDS.companyAndinos, IDS.companyPuna, IDS.companyServicios],
-  fullyApproved: true,
   frozen: true,
+  contractHash: HASH_CONTRACT,
+  approvals: [
+    {
+      companyId: IDS.companyAndinos,
+      userId: IDS.user,
+      approvedAt: "2026-03-01T12:05:00.000Z",
+    },
+    {
+      companyId: IDS.companyPuna,
+      userId: IDS.user,
+      approvedAt: "2026-03-01T12:06:00.000Z",
+    },
+    {
+      companyId: IDS.companyServicios,
+      userId: IDS.user,
+      approvedAt: "2026-03-01T12:07:00.000Z",
+    },
+  ],
+  pendingCompanyIds: [],
 };
 
 export const fixturePrepareTx: PrepareTxResponse = {

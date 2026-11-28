@@ -8,12 +8,14 @@ import {
 import { FakeChain } from "@/server/chain/fake";
 import {
   getConsortiaStore,
+  getContractsStore,
   overrideContainer,
   resetContainer,
 } from "@/server/container";
 import { MemoryAuditLog } from "@/server/ports/memory/audit";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
 import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
+import { InMemoryContractsStore } from "@/server/ports/memory/contracts";
 import { InMemoryPaymentsStore } from "@/server/ports/memory/payments";
 import type { UserRecord, UsersStore } from "@/server/ports/users";
 import {
@@ -157,6 +159,7 @@ beforeEach(async () => {
     ]),
     companiesStore: companies,
     consortiaStore: consortia,
+    contractsStore: new InMemoryContractsStore(),
     paymentsStore: payments,
     attestationsReader: attestations,
     tendersReader: tenders,
@@ -191,7 +194,18 @@ describe("flujo pagos de punta a punta (FakeChain)", () => {
     );
     expect(res.status).toBe(200);
     const id = (await res.json()).data.id as string;
-    await getConsortiaStore().update(id, { contractHash: "c".repeat(64) });
+    const hash = "c".repeat(64);
+    const draft = await getContractsStore().createDraft({
+      consortiumId: id,
+      version: 1,
+      contentMd: "# demo",
+      sha256: hash,
+    });
+    await getContractsStore().freeze(draft.id);
+    await getConsortiaStore().update(id, {
+      contractHash: hash,
+      contractDraftId: draft.id,
+    });
 
     res = await txActionRoute.POST(
       post(`/api/consortia/${id}/tx/create`, {}),

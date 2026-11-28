@@ -8,11 +8,13 @@ import {
 import { FakeChain } from "@/server/chain/fake";
 import {
   getConsortiaStore,
+  getContractsStore,
   overrideContainer,
   resetContainer,
 } from "@/server/container";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
 import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
+import { InMemoryContractsStore } from "@/server/ports/memory/contracts";
 import {
   MemoryAttestationsReader,
   MemoryTendersReader,
@@ -62,6 +64,7 @@ const HASH_CONTRACT =
 
 let companies: InMemoryCompaniesStore;
 let consortia: InMemoryConsortiaStore;
+let contracts: InMemoryContractsStore;
 let attestations: MemoryAttestationsReader;
 let tenders: MemoryTendersReader;
 let chain: FakeChain;
@@ -174,12 +177,24 @@ async function createDraft(
 }
 
 async function setContractHash(id: string): Promise<void> {
-  await getConsortiaStore().update(id, { contractHash: HASH_CONTRACT });
+  const draft = await getContractsStore().createDraft({
+    consortiumId: id,
+    version: 1,
+    contentMd: "# demo",
+    sha256: HASH_CONTRACT,
+    frozen: false,
+  });
+  await getContractsStore().freeze(draft.id);
+  await getConsortiaStore().update(id, {
+    contractHash: HASH_CONTRACT,
+    contractDraftId: draft.id,
+  });
 }
 
 beforeEach(async () => {
   companies = new InMemoryCompaniesStore();
   consortia = new InMemoryConsortiaStore();
+  contracts = new InMemoryContractsStore();
   attestations = new MemoryAttestationsReader();
   tenders = new MemoryTendersReader();
   chain = new FakeChain();
@@ -203,6 +218,7 @@ beforeEach(async () => {
   overrideContainer({
     companiesStore: companies,
     consortiaStore: consortia,
+    contractsStore: contracts,
     attestationsReader: attestations,
     tendersReader: tenders,
     txBuilder: chain,
