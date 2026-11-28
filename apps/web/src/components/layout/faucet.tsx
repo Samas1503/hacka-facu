@@ -3,43 +3,75 @@
 import { Popover } from "@base-ui/react/popover";
 import { Droplets, LoaderCircle } from "lucide-react";
 import { useState } from "react";
+import { createSolanaRpc, devnet, address } from "@solana/kit";
+import { findAssociatedTokenPda, TOKEN_PROGRAM_ADDRESS } from "@solana-program/token";
 import { OnchainLink } from "@/components/brand/onchain-link";
+import { apiFetch, apiErrorMessage } from "@/lib/api-client";
+import { getDemoWallet } from "@/lib/demo-wallets";
 import { shortHash } from "@/lib/format";
+import { useApiQuery } from "@/lib/use-api-query";
+import { FaucetResponse } from "@/shared/api/devnet";
 import { useRole } from "./role-context";
 
-const WALLETS: Record<string, string> = {
-  pyme1: "Via1AndinaSRL1111111111111111111111111111",
-  pyme2: "LogPunaSA111111111111111111111111111111111",
-  pyme3: "SegurNOA1111111111111111111111111111111111",
-  minera: "MineraDemo1111111111111111111111111111111",
-  attester: "Attestro1111111111111111111111111111111111",
-};
+type Balances = { sol: number; usdc: number };
 
-const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+async function readBalances(wallet: string): Promise<Balances> {
+  const rpc = createSolanaRpc(devnet(process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com"));
+  const owner = address(wallet);
+  const sol = await rpc.getBalance(owner, { commitment: "confirmed" }).send();
+  let usdc = 0;
+  const mint = process.env.NEXT_PUBLIC_USDC_MINT;
+  if (mint) {
+    try {
+      const [ata] = await findAssociatedTokenPda({
+        owner,
+        mint: address(mint),
+        tokenProgram: TOKEN_PROGRAM_ADDRESS,
+      });
+      const token = await rpc.getTokenAccountBalance(ata, { commitment: "confirmed" }).send();
+      usdc = Number(token.value.uiAmountString ?? "0");
+    } catch {
+      usdc = 0;
+    }
+  }
+  return { sol: Number(sol.value) / 1_000_000_000, usdc };
+}
 
-/** Faucet de Devnet: carga SOL + USDC de prueba en la wallet del rol activo. */
+/** Faucet de Devnet: carga SOL + USDC de prueba en la burner de la sesión activa. */
 export function FaucetButton() {
-  const { role } = useRole();
-  const [sol, setSol] = useState(1.84);
-  const [usdc, setUsdc] = useState(38_500);
+  const { role, session } = useRole();
+  const wallet = session.wallet ?? getDemoWallet(role.id)?.publicKey ?? null;
+  const balances = useApiQuery(
+    `balances:${wallet ?? "none"}:${session.authVersion}`,
+    () => (wallet ? readBalances(wallet) : Promise.reject(new Error("Sin wallet"))),
+  );
   const [loading, setLoading] = useState(false);
-  const [sigs, setSigs] = useState<{ sol: string; usdc: string } | null>(null);
-  const wallet = WALLETS[role.id] ?? WALLETS.pyme1;
+  const [error, setError] = useState<string | null>(null);
+  const [sigs, setSigs] = useState<{ sol: string | null; usdc: string | null } | null>(null);
 
   const fund = async () => {
     setLoading(true);
+    setError(null);
     setSigs(null);
-    // TODO(api): POST /api/devnet/faucet { wallet } → { solSignature, usdcSignature }
-    // y leer los saldos reales del RPC en vez de sumarlos acá.
-    await delay(1400);
-    setSol((s) => s + 1);
-    setUsdc((u) => u + 1_000);
-    setSigs({
-      sol: "FaucetSo1Demo" + wallet.slice(0, 20),
-      usdc: "FaucetUsdcDemo" + wallet.slice(0, 20),
-    });
-    setLoading(false);
+    try {
+      const res = await apiFetch("/api/devnet/faucet", FaucetResponse, {
+        method: "POST",
+        body: {},
+      });
+      setSigs({ sol: res.sol.signature, usdc: res.usdc.signature });
+      if (res.sol.status === "error") setError(`SOL: ${res.sol.error ?? "falló el airdrop"}`);
+      if (res.usdc.status === "error") setError(`USDC: ${res.usdc.error ?? "falló el mint"}`);
+      if (res.usdc.status === "not_configured") setError("El faucet de USDC no está configurado");
+      balances.refetch();
+    } catch (err) {
+      setError(apiErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const fmt = (n: number, max = 2) =>
+    n.toLocaleString("es-AR", { maximumFractionDigits: max });
 
   return (
     <Popover.Root>
@@ -51,12 +83,7 @@ export function FaucetButton() {
         <span className="hidden sm:inline">Fondos de prueba</span>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner
-          side="bottom"
-          align="end"
-          sideOffset={8}
-          collisionPadding={8}
-        >
+        <Popover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={8}>
           <Popover.Popup className="glass w-72 rounded-xl p-4 outline-none">
             <div className="flex flex-col gap-3.5">
               <div className="flex items-center justify-between">
@@ -67,57 +94,46 @@ export function FaucetButton() {
               </div>
               <p className="flex items-baseline justify-between text-xs text-muted-foreground">
                 <span className="truncate">{role.label}</span>
-                <span className="font-mono">{shortHash(wallet)}</span>
+                <span className="font-mono">{wallet ? shortHash(wallet) : "—"}</span>
               </p>
               <dl className="grid grid-cols-2 gap-3 rounded-lg bg-background/60 p-3">
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-                    SOL
-                  </dt>
+                  <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">SOL</dt>
                   <dd className="tabular text-lg font-light">
-                    {sol.toLocaleString("es-AR", {
-                      maximumFractionDigits: 2,
-                    })}
+                    {balances.loading ? "…" : fmt(balances.data?.sol ?? 0)}
                   </dd>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
-                    USDC prueba
-                  </dt>
+                  <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">USDC prueba</dt>
                   <dd className="tabular text-lg font-light">
-                    {usdc.toLocaleString("es-AR")}
+                    {balances.loading ? "…" : fmt(balances.data?.usdc ?? 0, 0)}
                   </dd>
                 </div>
               </dl>
               <button
                 type="button"
                 onClick={fund}
-                disabled={loading}
+                disabled={loading || session.status !== "ready"}
                 className="inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-primary-foreground transition-[filter] hover:brightness-110 active:brightness-95 disabled:opacity-50"
               >
-                {loading ? (
-                  <LoaderCircle
-                    className="size-4 motion-safe:animate-spin"
-                    aria-hidden
-                  />
-                ) : (
-                  <Droplets className="size-4" aria-hidden />
-                )}
-                {loading ? "Cargando…" : "Cargar 1 SOL + 1.000 USDC"}
+                {loading ? <LoaderCircle className="size-4 motion-safe:animate-spin" aria-hidden /> : <Droplets className="size-4" aria-hidden />}
+                {loading ? "Cargando…" : "Cargar SOL + USDC"}
               </button>
+              {error && <p role="alert" className="text-xs text-bad">{error}</p>}
               {sigs && (
                 <p className="flex flex-col gap-1 text-xs text-ok motion-safe:animate-[fadein_250ms_ease-out]">
-                  <span>Fondos cargados:</span>
-                  <OnchainLink kind="tx" value={sigs.sol}>
-                    SOL en Solscan
-                  </OnchainLink>
-                  <OnchainLink kind="tx" value={sigs.usdc}>
-                    USDC en Solscan
-                  </OnchainLink>
+                  <span>Fondos enviados:</span>
+                  {sigs.sol && <OnchainLink kind="tx" value={sigs.sol}>SOL en Solscan</OnchainLink>}
+                  {sigs.usdc && <OnchainLink kind="tx" value={sigs.usdc}>USDC en Solscan</OnchainLink>}
+                </p>
+              )}
+              {session.status !== "ready" && (
+                <p className="text-[11px] text-muted-foreground">
+                  {session.status === "signing-in" ? "Iniciando sesión con la burner…" : "Iniciá sesión para usar el faucet."}
                 </p>
               )}
               <p className="text-[11px] text-muted-foreground">
-                Simulado — en la demo firma la burner del rol activo.
+                Devnet real — la request usa la wallet de la sesión (cookie SIWS).
               </p>
             </div>
           </Popover.Popup>

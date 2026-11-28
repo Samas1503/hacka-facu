@@ -13,6 +13,8 @@ import { OnchainLink } from "@/components/brand/onchain-link";
 import { formatUsdc } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+export type TxExecutor = (action: PendingAction) => Promise<string>;
+
 export type PendingAction = {
   /** Acción del programa on-chain (POST /api/consortia/:id/tx/:action). */
   kind: "sign-fund" | "withdraw" | "refund" | "outcome" | "release";
@@ -40,15 +42,17 @@ const STAGE_MS = 450;
 /**
  * Modal de confirmación de toda acción on-chain: muestra la red, el monto y
  * qué hace, y después el progreso preparando → firmando → confirmando → listo.
- * TODO(chain): preparar con POST /api/consortia/:id/tx/:action, firmar y enviar
- * con la wallet, y confirmar con POST /api/tx/confirm (arquitectura.md §3.4).
+ * Cuando recibe `execute`, corre el flujo real prepare → sign → submit → confirm.
  */
 export function TxDialog({
   pending,
+  execute,
   onDone,
   onClose,
 }: {
   pending: PendingAction | null;
+  /** Prepara/firma/envía/confirma la tx real y devuelve su signature. */
+  execute?: TxExecutor;
   /** Se llama una sola vez cuando la tx queda "confirmada". */
   onDone: (action: PendingAction) => void;
   /** Cerrar (solo habilitado en review o done, no mientras corre). */
@@ -72,7 +76,7 @@ export function TxDialog({
         >
           {pending && (
             // key por firma: cada acción nueva reinicia el flujo.
-            <Flow key={pending.sig} pending={pending} onDone={onDone} onClose={onClose} />
+            <Flow key={`${pending.kind}-${pending.sig}`} pending={pending} execute={execute} onDone={onDone} onClose={onClose} />
           )}
         </Dialog.Popup>
       </Dialog.Portal>
@@ -82,10 +86,12 @@ export function TxDialog({
 
 function Flow({
   pending,
+  execute,
   onDone,
   onClose,
 }: {
   pending: PendingAction;
+  execute?: TxExecutor;
   onDone: (action: PendingAction) => void;
   onClose: () => void;
 }) {
@@ -97,21 +103,41 @@ function Flow({
     [],
   );
 
+  const [error, setError] = useState<string | null>(null);
   const start = () => {
+    setError(null);
+    if (!execute) {
+      setStage(1);
+      timers.current.push(setTimeout(() => setStage(2), STAGE_MS));
+      timers.current.push(setTimeout(() => setStage(3), STAGE_MS * 2));
+      timers.current.push(
+        setTimeout(() => {
+          setStage(4);
+          onDone(pending);
+        }, STAGE_MS * 3),
+      );
+      return;
+    }
     setStage(1);
-    timers.current.push(setTimeout(() => setStage(2), STAGE_MS));
-    timers.current.push(setTimeout(() => setStage(3), STAGE_MS * 2));
-    timers.current.push(
-      setTimeout(() => {
+    void (async () => {
+      try {
+        setStage(2);
+        const signature = await execute(pending);
+        setStage(3);
+        // La espera on-chain ya ocurre dentro de execute; este paso deja el estado visible.
+        await new Promise((r) => setTimeout(r, 350));
         setStage(4);
-        onDone(pending);
-      }, STAGE_MS * 3),
-    );
+        onDone({ ...pending, sig: signature });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        setStage(0);
+      }
+    })();
   };
 
   return (
     <div className="glass w-full max-w-md rounded-2xl p-6 motion-safe:animate-[pop-svg_250ms_cubic-bezier(0.16,1,0.3,1)_both]">
-      {stage === 0 && <Review pending={pending} onConfirm={start} onClose={onClose} />}
+      {stage === 0 && <Review pending={pending} error={error} onConfirm={start} onClose={onClose} />}
       {stage > 0 && <Progress pending={pending} stage={stage} onClose={onClose} />}
     </div>
   );
@@ -119,10 +145,12 @@ function Flow({
 
 function Review({
   pending,
+  error,
   onConfirm,
   onClose,
 }: {
   pending: PendingAction;
+  error?: string | null;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -135,7 +163,7 @@ function Review({
           </Dialog.Title>
           <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
             <span className="size-1.5 rounded-full bg-gold" aria-hidden />
-            Solana Devnet · simulado
+            Solana Devnet
           </span>
         </div>
         <Dialog.Close
@@ -172,6 +200,8 @@ function Review({
           ))}
         </ul>
       )}
+
+      {error && <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-xs text-bad">{error}</p>}
 
       <footer className="flex gap-2">
         <button
