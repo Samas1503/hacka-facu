@@ -257,3 +257,54 @@ fn create_consortium_rejects_attestation_from_stale_issuer() {
         "InvalidAttester",
     );
 }
+
+
+#[test]
+fn create_consortium_rejects_attestation_with_wrong_discriminator() {
+    let mut ctx = test_ctx();
+    let env = setup_env(&mut ctx);
+    initialize_config(&mut ctx, &env);
+    let creator = ctx.svm.create_funded_account(5_000_000_000).unwrap();
+    let other = ctx.svm.create_funded_account(1_000_000_000).unwrap();
+    let attestations = vec![
+        attest_company(&mut ctx, &env, &creator, true, 20_000),
+        attest_company(&mut ctx, &env, &other, true, 20_000),
+    ];
+    let mut corrupted = ctx.svm.get_account(&attestations[0]).unwrap();
+    corrupted.data[0] ^= 1;
+    ctx.svm.set_account(attestations[0], corrupted).unwrap();
+    ctx.svm.expire_blockhash();
+    expect_create_error(
+        &mut ctx,
+        &env,
+        &creator,
+        args(105, vec![member(creator.pubkey(), 5_000, 1), member(other.pubkey(), 5_000, 1)]),
+        &attestations,
+        "AttestationMismatch",
+    );
+}
+
+#[test]
+fn create_consortium_rejects_attestation_with_wrong_owner() {
+    let mut ctx = test_ctx();
+    let env = setup_env(&mut ctx);
+    initialize_config(&mut ctx, &env);
+    let creator = ctx.svm.create_funded_account(5_000_000_000).unwrap();
+    let other = ctx.svm.create_funded_account(1_000_000_000).unwrap();
+    let attestations = vec![
+        attest_company(&mut ctx, &env, &creator, true, 20_000),
+        attest_company(&mut ctx, &env, &other, true, 20_000),
+    ];
+    let mut corrupted = ctx.svm.get_account(&attestations[0]).unwrap();
+    corrupted.owner = system_program::id();
+    ctx.svm.set_account(attestations[0], corrupted).unwrap();
+    ctx.svm.expire_blockhash();
+    expect_create_error(
+        &mut ctx,
+        &env,
+        &creator,
+        args(106, vec![member(creator.pubkey(), 5_000, 1), member(other.pubkey(), 5_000, 1)]),
+        &attestations,
+        "AttestationMismatch",
+    );
+}
