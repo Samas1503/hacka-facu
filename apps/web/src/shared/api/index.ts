@@ -5,6 +5,7 @@ export * from "./documents";
 export * from "./attester";
 export * from "./tenders";
 export * from "./consortia";
+export * from "./contracts";
 export * from "./payments";
 export * from "./tx";
 export * from "./verify";
