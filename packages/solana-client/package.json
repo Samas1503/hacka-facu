@@ -1,0 +1,18 @@
+{
+  "name": "@hacka/solana-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "generate": "echo \"TODO (Mayko, #12): Codama idl/ -> src/generated/\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@solana/kit": "^8.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}

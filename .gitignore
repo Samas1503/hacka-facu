@@ -1,0 +1,32 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# next / vercel
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# env (solo se commitea .env.example)
+.env
+.env*.local
+.env.development
+.env.production
+
+# anchor / rust
+target/
+.anchor/
+test-ledger/
+**/*.rs.bk
+
+# keypairs y wallets de demo (NUNCA commitear)
+*keypair*.json
+id.json
+scripts/devnet/demo-wallets.json
+
+# varios
+.DS_Store
+*.log
+coverage/
