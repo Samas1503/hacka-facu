@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo } from "react";
 import { ConsortiumDetail as ConsortiumDetailView } from "@/components/consortium/consortium-detail";
 import { useRole } from "@/components/layout/role-context";
 import { apiFetch } from "@/lib/api-client";
@@ -26,7 +27,7 @@ export function toConsortiumMock(d: ConsortiumDetail): ConsortiumMock {
     miningCompany: "Minera según pliego",
     status: d.status,
     pda,
-    vault: pda,
+    vault: d.fundVault ?? pda,
     contractHash: d.contractHash ?? "0".repeat(64),
     bidPolicy: d.bidGuaranteePolicy ?? "Sin garantía informada",
     deadline: d.deadlineAt,
@@ -42,14 +43,48 @@ export function toConsortiumMock(d: ConsortiumDetail): ConsortiumMock {
       fund: microToUsdc(m.fundAmount),
       state: m.signedAt ? "signed" : "pending",
     })),
-    events: d.members
-      .filter((m) => m.signedAt)
-      .map((m) => ({
-        label: `${m.legalName} firmó y depositó`,
-        detail: `${microToUsdc(m.deposited).toLocaleString("es-AR")} USDC al Fondo Común`,
-        at: m.signedAt!,
-        tx: pda,
-      })),
+    events: [
+      ...d.txs
+        .filter((t) => t.verifiedAt)
+        .map((t) => {
+          const signer =
+            t.kind === "SIGN_AND_FUND"
+              ? d.members.find((m) => m.signTx === t.signature)
+              : undefined;
+          const label =
+            t.kind === "CREATE_CONSORTIUM"
+              ? "Consorcio creado on-chain"
+              : t.kind === "SIGN_AND_FUND"
+                ? `${signer?.legalName ?? "Socio"} firmó y depositó`
+                : t.kind === "SET_OUTCOME"
+                  ? d.status === "AWARDED"
+                    ? "Adjudicado por la minera"
+                    : "No adjudicado"
+                  : t.kind === "REFUND_EXPIRED"
+                    ? "Reembolso ejecutado"
+                    : t.kind === "RELEASE_FUND"
+                      ? "Fondo liberado y consorcio cerrado"
+                      : t.kind === "WITHDRAW"
+                        ? "Un socio se retiró"
+                        : t.kind === "DISTRIBUTE_PAYMENT"
+                          ? "Reparto de cobro"
+                          : t.kind;
+          const detail =
+            t.kind === "SIGN_AND_FUND" && signer
+              ? `${microToUsdc(signer.deposited).toLocaleString("es-AR")} USDC al Fondo Común`
+              : t.kind;
+          return { label, detail, at: t.verifiedAt!, tx: t.signature };
+        }),
+      // Firmas registradas aún sin tx reconciliada (p.ej. recién confirmadas).
+      ...d.members
+        .filter((m) => m.signedAt && !d.txs.some((t) => t.signature === m.signTx))
+        .map((m) => ({
+          label: `${m.legalName} firmó y depositó`,
+          detail: `${microToUsdc(m.deposited).toLocaleString("es-AR")} USDC al Fondo Común`,
+          at: m.signedAt!,
+          tx: m.signTx ?? pda,
+        })),
+    ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
   };
 }
 
@@ -72,5 +107,16 @@ export function DetailLoader({ id }: { id: string }) {
       </div>
     );
   }
-  return <ConsortiumDetailView initial={toConsortiumMock(q.data)} />;
+  return <MemoDetail data={q.data} refetch={q.refetch} />;
+}
+
+function MemoDetail({
+  data,
+  refetch,
+}: {
+  data: ConsortiumDetail;
+  refetch: () => void;
+}) {
+  const initial = useMemo(() => toConsortiumMock(data), [data]);
+  return <ConsortiumDetailView initial={initial} onConfirmed={refetch} />;
 }

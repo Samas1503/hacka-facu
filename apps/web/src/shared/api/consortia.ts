@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONSORTIUM_STATUS } from "@/shared/domain";
+import { CONSORTIUM_STATUS, TX_KIND } from "@/shared/domain";
 import { Address, Hash, IsoDate, UsdcAmount, Uuid } from "./common";
 
 export const ConsortiumMemberInput = z.object({
@@ -36,7 +36,26 @@ export const ConsortiumMemberView = z.object({
   isLocalJujuy: z.boolean(),
   deposited: UsdcAmount,
   signedAt: IsoDate.nullable(),
+  /** Firma de la tx `sign_and_fund` del socio (null si todavía no firmó). */
+  signTx: z.string().nullable(),
+  /** Firma de la tx que le devolvió el aporte (refund/release/withdraw). */
+  refundTx: z.string().nullable(),
 });
+
+/** Entrada del tx_log confirmada contra la cadena (base-de-datos.md §4). */
+export const ConsortiumTxView = z.object({
+  signature: z.string().min(1),
+  kind: z.enum(TX_KIND),
+  status: z.enum(["CONFIRMED", "FAILED", "MISMATCH"]),
+  verifiedAt: IsoDate,
+});
+export type ConsortiumTxView = z.infer<typeof ConsortiumTxView>;
+
+export const ExpensePayeeView = z.object({
+  wallet: Address,
+  label: z.string(),
+});
+export type ExpensePayeeView = z.infer<typeof ExpensePayeeView>;
 
 export const ConsortiumSummary = z.object({
   id: Uuid,
@@ -58,6 +77,18 @@ export const ConsortiumDetail = ConsortiumSummary.extend({
   tenderRefHash: Hash.nullable(),
   bidGuaranteePolicy: z.string().nullable(),
   lastReconciledAt: IsoDate.nullable(),
+  /** Vault token account del Fondo Común (PDA), null hasta el create on-chain. */
+  fundVault: Address.nullable(),
+  /** Vault de la reserva para gastos comunes; null si reserveBps = 0 o no creado. */
+  reserveVault: Address.nullable(),
+  reserveBps: z.number().int().min(0).max(3000),
+  expensePayees: z.array(ExpensePayeeView),
+  /** Firma de la tx create_consortium (null en DRAFT). */
+  createTx: z.string().nullable(),
+  /** Firma de la tx set_outcome (null hasta que el representante la informa). */
+  outcomeTx: z.string().nullable(),
+  /** Txs confirmadas contra la cadena para este consorcio (tx_log). */
+  txs: z.array(ConsortiumTxView),
 });
 export type ConsortiumDetail = z.infer<typeof ConsortiumDetail>;
 

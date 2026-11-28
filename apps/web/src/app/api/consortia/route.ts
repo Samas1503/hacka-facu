@@ -14,5 +14,5 @@ export const POST = withApi(
 export const GET = withApi(
   { auth: "user", query: ListConsortiaQuery },
   async ({ session, query }) =>
-    getConsortiumService().listForUser(session!.userId, query),
+    getConsortiumService().listForActor(session!, query),
 );

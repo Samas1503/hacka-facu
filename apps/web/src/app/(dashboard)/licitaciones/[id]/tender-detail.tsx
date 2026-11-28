@@ -13,17 +13,34 @@ import {
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { Panel } from "@/components/brand/panel";
 import { useDaysLeft, useMounted } from "@/hooks/use-now";
 import { bpsToPct, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import {
-  findTender,
-  serverTenders,
-  storedTenders,
-  subscribeStoredTenders,
-} from "@/shared/mocks/sala";
+import { apiFetch } from "@/lib/api-client";
+import { useApiQuery } from "@/lib/use-api-query";
+import { GetTenderResponse, type TenderDetail as ApiTenderDetail } from "@/shared/api/tenders";
+import { useRole } from "@/components/layout/role-context";
+import type { DemoTender } from "@/shared/mocks/sala";
+
+/** La API anida los requisitos; el detalle visual los espera planos. */
+function apiToDemoTender(t: ApiTenderDetail): DemoTender {
+  return {
+    id: t.id,
+    title: t.title,
+    miningCompany: t.miningCompany,
+    deadline: t.deadline ?? t.requirements.deadline ?? t.createdAt,
+    requiredLocalBps: t.requiredLocalBps,
+    minFleet: t.requirements.minFleet,
+    requiredCertifications: t.requirements.requiredCertifications,
+    requiredExperienceYears: t.requirements.requiredExperienceYears,
+    requiredServices: t.requirements.requiredServices,
+    bidGuaranteePct: t.requirements.bidGuaranteePct ?? 0,
+    estimatedAmountUsd: t.estimatedAmountUsd ?? t.requirements.estimatedAmountUsd ?? 0,
+    sourceUrl: t.sourceUrl,
+    createdAt: t.createdAt,
+  };
+}
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("es-AR", {
@@ -50,17 +67,16 @@ function ReqRow({
 }
 
 export function TenderDetailClient({ id }: { id: string }) {
-  const mounted = useMounted();
-  // En el cliente también se buscan los pliegos cargados en la sesión.
-  const stored = useSyncExternalStore(
-    subscribeStoredTenders,
-    storedTenders,
-    serverTenders,
+  useMounted();
+  const { session } = useRole();
+  // Pliego real de la API (requisitos extraídos por IA o fallback determinístico).
+  const q = useApiQuery(`tender:${id}:${session.authVersion}`, () =>
+    apiFetch(`/api/tenders/${id}`, GetTenderResponse).then(apiToDemoTender),
   );
-  const tender = mounted ? findTender(id, stored) : undefined;
+  const tender = q.data;
   const days = useDaysLeft(tender?.deadline ?? "");
 
-  if (!mounted) {
+  if (q.loading) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
         <div className="glass h-36 animate-pulse rounded-2xl" />
