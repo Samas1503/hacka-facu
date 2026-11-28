@@ -345,6 +345,28 @@ export const fixtureConsortium: CreateConsortiumResponse = {
   tenderRefHash: HASH_TENDER,
   bidGuaranteePolicy: "POL-AGU-2026-0042",
   lastReconciledAt: "2026-03-20T08:00:00.000Z",
+  fundVault: "FvndVaut9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsG",
+  reserveVault: "RserveVaut5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTV",
+  reserveBps: 1000,
+  expensePayees: [
+    { wallet: WALLETS.cordoba, label: "Subcontratista · Logística Córdoba Sur" },
+  ],
+  createTx: "CreateTxSig1111111111111111111111111111111111111111111111111111",
+  outcomeTx: null,
+  txs: [
+    {
+      signature: "CreateTxSig1111111111111111111111111111111111111111111111111111",
+      kind: "CREATE_CONSORTIUM",
+      status: "CONFIRMED",
+      verifiedAt: "2026-03-05T16:00:10.000Z",
+    },
+    {
+      signature: "SignTxAndinos1111111111111111111111111111111111111111111111111",
+      kind: "SIGN_AND_FUND",
+      status: "CONFIRMED",
+      verifiedAt: "2026-03-12T11:00:05.000Z",
+    },
+  ],
   members: [
     {
       companyId: IDS.companyAndinos,
@@ -356,6 +378,8 @@ export const fixtureConsortium: CreateConsortiumResponse = {
       isLocalJujuy: true,
       deposited: "67500000000",
       signedAt: "2026-03-12T11:00:00.000Z",
+      signTx: "SignTxAndinos1111111111111111111111111111111111111111111111111",
+      refundTx: null,
     },
     {
       companyId: IDS.companyPuna,
@@ -367,6 +391,8 @@ export const fixtureConsortium: CreateConsortiumResponse = {
       isLocalJujuy: true,
       deposited: "52500000000",
       signedAt: "2026-03-12T14:30:00.000Z",
+      signTx: "SignTxPuna111111111111111111111111111111111111111111111111111",
+      refundTx: null,
     },
     {
       companyId: IDS.companyServicios,
@@ -378,6 +404,8 @@ export const fixtureConsortium: CreateConsortiumResponse = {
       isLocalJujuy: true,
       deposited: "30000000000",
       signedAt: "2026-03-13T09:15:00.000Z",
+      signTx: "SignTxServicios1111111111111111111111111111111111111111111111",
+      refundTx: null,
     },
   ],
 };
@@ -590,11 +618,23 @@ export const fixtureConfirmTx: ConfirmTxResponse = {
 
 export const fixtureVerify: VerifyResponse = {
   consortiumPda: WALLETS.consortium,
+  name: "UTE Aguilar Transporte y Estructuras",
+  tenderTitle: "Licitación 2026-042 · Servicio integral de transporte de mineral",
   status: "SEALED",
   fundTotal: "150000000000",
   localShareBps: 10000,
   contractHash: HASH_CONTRACT,
   deadlineAt: "2026-07-15T23:59:59.000Z",
+  fundVault: "FvndVaut9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsG",
+  bidGuaranteePolicy: "POL-AGU-2026-0042",
+  txs: [
+    {
+      signature: "CreateTxSig1111111111111111111111111111111111111111111111111111",
+      kind: "CREATE_CONSORTIUM",
+      status: "CONFIRMED",
+      verifiedAt: "2026-03-05T16:00:10.000Z",
+    },
+  ],
   members: [
     {
       wallet: WALLETS.andinos,

@@ -1,7 +1,7 @@
 import { OnchainLink } from "@/components/brand/onchain-link";
 import { bpsToPct, formatUsdc, memberColor } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { CobroPayment, cobrosConsortium } from "@/shared/mocks/cobros";
+import { shortName, type CobroRow } from "./cobros-data";
 
 const dateFmt = new Intl.DateTimeFormat("es-AR", {
   day: "2-digit",
@@ -11,14 +11,22 @@ const dateFmt = new Intl.DateTimeFormat("es-AR", {
 /** Detalle por certificado: monto, comisión, reserva y reparto por socio con link a la tx. */
 export function PaymentsTable({
   payments,
-  members,
-  meRoleId,
+  meWallet,
 }: {
-  payments: CobroPayment[];
-  members: typeof cobrosConsortium.members;
-  meRoleId?: string;
+  payments: CobroRow[];
+  /** Wallet de la sesión: resalta la columna del socio activo. */
+  meWallet?: string | null;
 }) {
   const rows = [...payments].reverse(); // más reciente primero
+  const members = rows[0]?.shares ?? [];
+  if (rows.length === 0) {
+    return (
+      <p className="py-2 text-sm text-muted-foreground">
+        Todavía no hay certificados cobrados. Cuando la minera liquide el
+        primero aparece acá con su reparto on-chain.
+      </p>
+    );
+  }
   return (
     <div className="-mx-1 overflow-x-auto px-1">
       <table className="w-full min-w-2xl text-sm">
@@ -32,10 +40,10 @@ export function PaymentsTable({
             </th>
             {members.map((m, i) => (
               <th
-                key={m.roleId}
+                key={m.companyId}
                 className={cn(
                   "pb-3 pr-4 text-right font-medium last:pr-0",
-                  meRoleId === m.roleId && "text-foreground",
+                  meWallet === m.wallet && "text-foreground",
                 )}
               >
                 <span className="inline-flex items-center gap-1.5">
@@ -44,7 +52,7 @@ export function PaymentsTable({
                     style={{ background: memberColor(i) }}
                     aria-hidden
                   />
-                  {m.short} {bpsToPct(m.bps)}
+                  {shortName(m.legalName)} {bpsToPct(m.shareBps)}
                 </span>
               </th>
             ))}
@@ -58,7 +66,9 @@ export function PaymentsTable({
                 <div className="flex flex-col">
                   <span className="font-medium">{p.label}</span>
                   <span className="text-xs whitespace-nowrap text-muted-foreground">
-                    {p.reference} · {dateFmt.format(new Date(p.confirmedAt))}
+                    {p.reference}
+                    {p.confirmedAt && ` · ${dateFmt.format(new Date(p.confirmedAt))}`}
+                    {p.status !== "CONFIRMED" && ` · ${p.status.toLowerCase()}`}
                   </span>
                 </div>
               </td>
@@ -71,24 +81,28 @@ export function PaymentsTable({
               <td className="hidden py-3 pr-4 text-right whitespace-nowrap text-muted-foreground sm:table-cell">
                 {formatUsdc(p.reserve, true)}
               </td>
-              {p.shares.map((s, i) => (
+              {p.shares.map((s) => (
                 <td
-                  key={members[i].roleId}
+                  key={s.companyId}
                   className={cn(
                     "py-3 pr-4 text-right whitespace-nowrap last:pr-0",
-                    meRoleId === members[i].roleId
+                    meWallet === s.wallet
                       ? "font-medium text-foreground"
                       : "text-muted-foreground",
                   )}
                 >
-                  {formatUsdc(s, true)}
-                  {meRoleId === members[i].roleId && (
+                  {formatUsdc(s.amount, true)}
+                  {meWallet === s.wallet && (
                     <span className="sr-only">(tu parte)</span>
                   )}
                 </td>
               ))}
               <td className="py-3 text-right">
-                <OnchainLink kind="tx" value={p.txSignature} />
+                {p.txSignature ? (
+                  <OnchainLink kind="tx" value={p.txSignature} />
+                ) : (
+                  <span className="text-xs text-muted-foreground">—</span>
+                )}
               </td>
             </tr>
           ))}

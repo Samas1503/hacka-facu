@@ -1,211 +1,275 @@
 "use client";
 
-import { ArrowDownToLine, Send } from "lucide-react";
+import { CircleCheck, HandCoins } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { OnchainLink } from "@/components/brand/onchain-link";
 import { Panel } from "@/components/brand/panel";
-import { StatusBadge } from "@/components/brand/status-badge";
-import { CascadeStems } from "@/components/charts/cascade-stems";
-import { bpsToPct, formatUsdc, memberColor } from "@/lib/format";
+import { useRole } from "@/components/layout/role-context";
+import { TxSteps } from "./tx-sim";
+import { apiErrorMessage } from "@/lib/api-client";
+import { useApiQuery } from "@/lib/use-api-query";
+import { signSendAndConfirm } from "@/lib/solana-tx";
+import { formatUsdc } from "@/lib/format";
+import { ListConsortiaResponse } from "@/shared/api/consortia";
+import { apiFetch } from "@/lib/api-client";
+import type { PrepareTxResponse } from "@/shared/api/consortia";
 import {
-  cascadeSplit,
-  cobrosConsortium as c,
-  demoCobros,
-  type CobroPayment,
-} from "@/shared/mocks/cobros";
+  ListPaymentsResponse,
+  PreparePaymentResponse,
+} from "@/shared/api/payments";
+import { CascadeStems } from "@/components/charts/cascade-stems";
+import { paymentToRow } from "./cobros-data";
+import { PaymentCapsules } from "@/components/charts/payment-capsules";
 import { PaymentsTable } from "./payments-table";
-import { TxSteps, useSimulatedTx } from "./tx-sim";
 
-const inputClass =
-  "w-full rounded-lg border border-input bg-background/60 px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-action/60";
+type TxState =
+  | { phase: "idle" }
+  | { phase: "preparing" | "signing" | "confirming" }
+  | { phase: "done"; signature: string }
+  | { phase: "error"; message: string };
 
-/** Rol minera (demo): paga un certificado y el cobro se reparte en cascada al instante. */
 export function MineraView() {
-  const [payments, setPayments] = useState<CobroPayment[]>(demoCobros);
-  const [certNo, setCertNo] = useState("10");
-  const [amountStr, setAmountStr] = useState("52000");
-  const [error, setError] = useState<string | null>(null);
-  const [last, setLast] = useState<CobroPayment | null>(null);
-  const tx = useSimulatedTx();
+  const { role, session } = useRole();
+  const [consortiumId, setConsortiumId] = useState<string | null>(null);
+  const [reference, setReference] = useState("");
+  const [amount, setAmount] = useState("");
+  const [tx, setTx] = useState<TxState>({ phase: "idle" });
+  const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  const pay = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const amount = Number(amountStr.replace(/\./g, "").replace(",", "."));
-    const ref = certNo.trim();
-    if (!ref) {
-      setError("Ingresá el número del certificado de obra.");
+  // La minera demo (isDemoMinera) ve todos los consorcios vía listForActor.
+  const list = useApiQuery(`cobros-consortia:${session.authVersion}`, () =>
+    apiFetch("/api/consortia?limit=100", ListConsortiaResponse),
+  );
+
+  const awarded = (list.data?.items ?? []).filter((c) => c.status === "AWARDED");
+  const selected =
+    awarded.find((c) => c.id === consortiumId) ?? awarded[0] ?? null;
+
+  const payments = useApiQuery(
+    `cobros-payments:${selected?.id ?? "none"}:${session.authVersion}`,
+    () =>
+      selected
+        ? apiFetch(`/api/consortia/${selected.id}/payments`, ListPaymentsResponse)
+        : Promise.resolve({ items: [], total: 0, limit: 50, offset: 0 }),
+  );
+
+  if (session.status === "signing-in" || list.loading) {
+    return <div className="glass h-72 animate-pulse rounded-2xl" />;
+  }
+
+  if (awarded.length === 0 || !selected) {
+    return (
+      <div className="glass reveal flex max-w-lg flex-col items-center gap-3 rounded-2xl p-8 text-center">
+        <p className="text-sm text-muted-foreground">
+          No hay consorcios adjudicados todavía. Cuando una UTE quede AWARDED,
+          acá liquidás los certificados y el reparto sale por contrato a cada
+          socio.
+        </p>
+        <Link
+          href="/consorcios"
+          className="rounded-lg bg-secondary px-4 py-2.5 text-sm font-medium transition-colors hover:bg-track"
+        >
+          Ver consorcios
+        </Link>
+      </div>
+    );
+  }
+
+  const rows = (payments.data?.items ?? []).map(paymentToRow);
+  const paid = rows.reduce((a, p) => a + p.amount, 0);
+  const fees = rows.reduce((a, p) => a + p.fee, 0);
+  const parsed = Number(amount.replace(/\./g, "").replace(",", ".")) || 0;
+
+  const cobrar = async () => {
+    if (!parsed || tx.phase === "preparing" || tx.phase === "signing" || tx.phase === "confirming") return;
+    setConfirmError(null);
+    setTx({ phase: "preparing" });
+    let prepared: PrepareTxResponse;
+    try {
+      prepared = await apiFetch(
+        `/api/consortia/${selected.id}/payments/prepare`,
+        PreparePaymentResponse,
+        {
+          method: "POST",
+          body: {
+            action: "payment",
+            reference:
+              reference.trim() || `CERT-${String(rows.length + 1).padStart(3, "0")}`,
+            amountUsdc: parsed.toFixed(2),
+          },
+        },
+      );
+    } catch (err) {
+      setTx({ phase: "error", message: apiErrorMessage(err) });
       return;
     }
-    if (!Number.isFinite(amount) || amount <= 0) {
-      setError("Ingresá un monto mayor a 0 USDC.");
-      return;
+    try {
+      setTx({ phase: "signing" });
+      const confirming = window.setTimeout(
+        () => setTx((t) => (t.phase === "signing" ? { phase: "confirming" } : t)),
+        1500,
+      );
+      const { signature } = await signSendAndConfirm(prepared, role.id);
+      window.clearTimeout(confirming);
+      setTx({ phase: "done", signature });
+      setAmount("");
+      setReference("");
+      payments.refetch();
+    } catch (err) {
+      setTx({ phase: "error", message: apiErrorMessage(err) });
     }
-    if (amount > 1_000_000) {
-      setError("El monto máximo de prueba es 1.000.000 USDC.");
-      return;
-    }
-    setError(null);
-
-    // TODO(api|chain): POST /api/consortia/:id/payments/prepare { reference: ref, amount }
-    // → la wallet firma distribute_payment → POST /api/tx/confirm.
-    const signature = await tx.run();
-    if (!signature) return;
-
-    const split = cascadeSplit(amount, c.feeBps, c.reserveBps);
-    const payment: CobroPayment = {
-      id: `cert-${Date.now()}`,
-      label: `C${payments.length + 1}`,
-      reference: `Certificado de obra N.º ${ref}`,
-      amount,
-      fee: split.fee,
-      reserve: split.reserve,
-      shares: split.shares,
-      txSignature: signature,
-      confirmedAt: new Date().toISOString(),
-    };
-    setPayments((p) => [...p, payment]);
-    setLast(payment);
   };
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-5">
-        <div className="reveal lg:col-span-2">
-          <Panel
-            title="Pagar certificado de obra"
-            aside={<StatusBadge status={c.status} />}
-            className="h-full"
-          >
-            <form onSubmit={pay} className="flex flex-col gap-4">
-              <label className="flex flex-col gap-1.5 text-sm">
-                <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-                  Consorcio adjudicado
-                </span>
-                <select className={inputClass} defaultValue={c.id}>
-                  <option value={c.id}>{c.name}</option>
-                </select>
-                <span className="text-xs text-muted-foreground">{c.tender}</span>
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1.5 text-sm">
-                  <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-                    N.º de certificado
-                  </span>
-                  <input
-                    className={inputClass}
-                    value={certNo}
-                    onChange={(e) => setCertNo(e.target.value)}
-                    placeholder="10"
-                    inputMode="numeric"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5 text-sm">
-                  <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
-                    Monto · USDC prueba
-                  </span>
-                  <input
-                    className={inputClass}
-                    value={amountStr}
-                    onChange={(e) => setAmountStr(e.target.value)}
-                    placeholder="50000"
-                    inputMode="decimal"
-                  />
-                </label>
-              </div>
-              {error && (
-                <p role="alert" className="text-xs text-bad">
-                  {error}
-                </p>
-              )}
-              <p className="rounded-lg bg-gold/10 px-3 py-2 text-xs text-gold">
-                Liquidación simulada — en producción: transferencia bancaria +
-                rampa regulada.
-              </p>
-              <button
-                type="submit"
-                disabled={tx.busy}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-primary-foreground transition-[filter] hover:brightness-110 active:brightness-95 disabled:opacity-50"
+    <div className="grid items-start gap-4 lg:grid-cols-5">
+      <div className="reveal lg:col-span-3" style={{ "--i": 1 } as React.CSSProperties}>
+        <Panel
+          title="Liquidar certificado"
+          aside={
+            awarded.length > 1 ? (
+              <select
+                value={selected.id}
+                onChange={(e) => setConsortiumId(e.target.value)}
+                aria-label="Consorcio adjudicado"
+                className="rounded-md border border-input bg-card px-2 py-1 text-xs"
               >
-                <Send className="size-4" aria-hidden />
-                {tx.busy ? "Liquidando…" : "Pagar certificado"}
-              </button>
-              <TxSteps phase={tx.phase} signature={tx.signature} />
-            </form>
-          </Panel>
-        </div>
-
-        <div
-          className="reveal lg:col-span-3"
-          style={{ "--i": 1 } as React.CSSProperties}
-        >
-          <Panel
-            title="Reparto en cascada"
-            aside={
-              last ? (
-                <OnchainLink kind="tx" value={last.txSignature} />
-              ) : (
-                <span className="text-xs">fee → reserva → socios</span>
-              )
-            }
-            className="h-full"
-          >
-            {last ? (
-              <div key={last.id}>
-                <CascadeStems
-                  amount={last.amount}
-                  fee={last.fee}
-                  reserve={last.reserve}
-                  shares={c.members.map((m, i) => ({
-                    name: m.name,
-                    amount: last.shares[i],
-                  }))}
-                />
-                <ul className="mt-2 grid gap-1.5 text-xs sm:grid-cols-3">
-                  {c.members.map((m, i) => (
-                    <li key={m.roleId} className="flex items-center gap-2">
-                      <span
-                        className="size-1.5 rounded-full"
-                        style={{ background: memberColor(i) }}
-                        aria-hidden
-                      />
-                      <span className="truncate text-muted-foreground">
-                        {m.name} · {bpsToPct(m.bps)}
-                      </span>
-                      <span className="ml-auto whitespace-nowrap">
-                        {formatUsdc(last.shares[i], true)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {last.reference}: comisión {formatUsdc(last.fee, true)} (0,5%),
-                  reserva {formatUsdc(last.reserve, true)} (10% del neto) y el
-                  resto a los socios — el último recibe el remanente exacto.
-                </p>
-              </div>
+                {awarded.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
             ) : (
-              <div className="flex h-full min-h-56 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border p-6 text-center">
-                <ArrowDownToLine
-                  className="size-6 text-muted-foreground"
-                  aria-hidden
+              selected.name
+            )
+          }
+        >
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void cobrar();
+            }}
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Referencia
+                </span>
+                <input
+                  value={reference}
+                  onChange={(e) => setReference(e.target.value)}
+                  placeholder={`CERT-${String(rows.length + 1).padStart(3, "0")}`}
+                  className="rounded-lg border border-input bg-background/60 px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground/60"
                 />
-                <p className="max-w-72 text-sm text-muted-foreground">
-                  Apenas se liquida el pago, el reparto se calcula y se dibuja
-                  acá: primero la comisión, después la reserva y al final cada
-                  socio.
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  Monto del certificado (USDC)
+                </span>
+                <input
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  inputMode="decimal"
+                  placeholder="10000"
+                  className="rounded-lg border border-input bg-background/60 px-3 py-2.5 text-sm outline-none tabular placeholder:text-muted-foreground/60"
+                />
+              </label>
+            </div>
+
+            {tx.phase !== "preparing" && tx.phase !== "signing" && tx.phase !== "confirming" && tx.phase !== "done" && (
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={!parsed}
+                  className="inline-flex items-center gap-2 rounded-lg bg-action px-4 py-2.5 text-sm font-medium text-primary-foreground transition-[filter] hover:brightness-110 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <HandCoins className="size-4" aria-hidden />
+                  Cobrar certificado
+                </button>
+                <p className="text-xs text-muted-foreground">
+                  Una sola transacción reparte a los socios según su %, retiene
+                  la comisión de plataforma y el fondo de reserva.
                 </p>
               </div>
             )}
-          </Panel>
-        </div>
+
+            {(tx.phase === "preparing" || tx.phase === "signing" || tx.phase === "confirming") && (
+              <TxSteps phase={tx.phase} signature={null} />
+            )}
+            {tx.phase === "done" && (
+              <div className="flex items-center gap-2 text-sm text-ok">
+                <CircleCheck className="size-4" aria-hidden />
+                Reparto confirmado
+                <OnchainLink kind="tx" value={tx.signature}>
+                  ver tx
+                </OnchainLink>
+              </div>
+            )}
+            {tx.phase === "error" && (
+              <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-xs text-bad">
+                {tx.message}
+              </p>
+            )}
+            {confirmError && (
+              <p role="alert" className="text-xs text-bad">{confirmError}</p>
+            )}
+          </form>
+
+          {rows.length > 0 && (
+            <div className="mt-5 border-t border-border pt-4">
+              <h3 className="mb-3 text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                Último reparto real
+              </h3>
+              <CascadeStems
+                amount={rows.at(-1)!.amount}
+                fee={rows.at(-1)!.fee}
+                reserve={rows.at(-1)!.reserve}
+                shares={rows.at(-1)!.shares.map((s) => ({
+                  name: s.legalName,
+                  amount: s.amount,
+                }))}
+              />
+            </div>
+          )}
+        </Panel>
       </div>
 
-      <div className="reveal" style={{ "--i": 2 } as React.CSSProperties}>
+      <div className="reveal lg:col-span-2" style={{ "--i": 2 } as React.CSSProperties}>
+        <Panel title="Lo pagado" aside="certificados confirmados">
+          <div className="flex flex-col gap-4">
+            <PaymentCapsules
+              payments={rows.map((p) => ({ label: p.label, amount: p.amount }))}
+            />
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-background/60 p-3.5">
+                <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                  Cobrado en total
+                </dt>
+                <dd className="mt-1 text-lg font-light tabular">
+                  <>{formatUsdc(paid)}</>
+                </dd>
+              </div>
+              <div className="rounded-xl bg-background/60 p-3.5">
+                <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                  Comisiones de plataforma
+                </dt>
+                <dd className="mt-1 text-lg font-light tabular">
+                  <>{formatUsdc(fees)}</>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </Panel>
+      </div>
+
+      <div className="reveal lg:col-span-5" style={{ "--i": 3 } as React.CSSProperties}>
         <Panel
-          title="Certificados pagados"
-          aside={`${payments.length} en total`}
+          title="Detalle por certificado"
+          aside="cada fila es una tx en Solana"
         >
-          <PaymentsTable payments={payments} members={c.members} />
+          <PaymentsTable payments={rows} meWallet={session.wallet} />
         </Panel>
       </div>
     </div>

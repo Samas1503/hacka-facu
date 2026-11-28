@@ -5,25 +5,31 @@ import {
   CircleAlert,
   CircleCheck,
   CircleDashed,
+  FileDown,
   FileText,
   LoaderCircle,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { HashChip } from "@/components/brand/hash-chip";
 import { Panel } from "@/components/brand/panel";
 import { StatusBadge } from "@/components/brand/status-badge";
+import { apiFetch, apiErrorMessage } from "@/lib/api-client";
+import { useApiQuery } from "@/lib/use-api-query";
 import { cn } from "@/lib/utils";
+import {
+  ApproveCompanyResponse,
+  RejectCompanyResponse,
+} from "@/shared/api/attester";
+import { GetCompanyResponse } from "@/shared/api/companies";
+import type { DocumentMeta } from "@/shared/api/documents";
 import { isValidCuit } from "@/shared/cuit";
 import {
-  daysUntil,
   DOC_TYPE_LABEL,
+  daysUntil,
   docVigency,
   fmtDate,
-  NEW_ATTESTATION,
-  type DocMock,
-  type PendingCompany,
-  type VerifiedCompany,
-} from "@/shared/mocks/attester";
+  type QueueEntry,
+} from "./attester-data";
 
 const VIGENCY = { ok: "var(--ok)", soon: "var(--gold)", expired: "var(--bad)" };
 
@@ -35,13 +41,51 @@ const TX_STEPS = [
 
 type TxPhase = "idle" | (typeof TX_STEPS)[number]["id"] | "done";
 
-/** Visor de PDF simulado: una "página" de papel con el sello de vigencia. */
-function PdfPreview({ doc }: { doc: DocMock }) {
+export type ApprovalResult = {
+  companyId: string;
+  legalName: string;
+  attestationPda: string;
+  rootHash: string;
+  expiresAt: string;
+  txSignature: string;
+};
+
+/**
+ * Visor del PDF real: lo baja descifrado de GET /api/documents/:id/download
+ * (sesión del attester) y lo muestra inline con un blob URL.
+ */
+function PdfPreview({ doc }: { doc: DocumentMeta }) {
+  const [objectUrl, setObjectUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const vigency = docVigency(doc);
+
+  useEffect(() => {
+    let cancelled = false;
+    let url: string | null = null;
+    fetch(`/api/documents/${doc.id}/download`, { credentials: "include" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`No se pudo descargar el PDF (${res.status})`);
+        return res.blob();
+      })
+      .then((blob) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(blob);
+        setObjectUrl(url);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+      });
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [doc.id]);
+
   const stamp =
     vigency === "expired"
       ? { text: "VENCIDO", className: "text-bad" }
       : { text: "VIGENTE", className: "text-ok" };
+
   return (
     <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-background/60">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
@@ -52,40 +96,34 @@ function PdfPreview({ doc }: { doc: DocMock }) {
           </span>
         </div>
         <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-          PDF · {doc.sizeKb} KB
+          PDF · {Math.round(doc.sizeBytes / 1024)} KB
         </span>
       </div>
-      <div className="relative overflow-hidden px-4 py-6">
-        {/* La hoja */}
-        <div className="mx-auto w-full max-w-[220px] rounded-[3px] bg-cream p-4 shadow-[0_18px_40px_-18px_rgb(0_0_0/80%)]">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="h-1.5 w-14 rounded-full bg-primary-foreground/30" />
-            <div className="size-5 rounded-full border-2 border-primary-foreground/25" />
+      <div className="relative min-h-64">
+        {objectUrl ? (
+          <iframe
+            src={objectUrl}
+            title={`PDF de ${DOC_TYPE_LABEL[doc.docType]}`}
+            className="h-72 w-full bg-cream"
+          />
+        ) : (
+          <div className="flex h-72 flex-col items-center justify-center gap-2 text-muted-foreground">
+            {error ? (
+              <>
+                <CircleAlert className="size-5 text-bad" aria-hidden />
+                <p className="max-w-56 text-center text-xs text-bad">{error}</p>
+              </>
+            ) : (
+              <>
+                <LoaderCircle className="size-5 motion-safe:animate-spin" aria-hidden />
+                <p className="text-xs">Descargando y descifrando el PDF…</p>
+              </>
+            )}
           </div>
-          <div className="mb-1.5 h-2 w-3/4 rounded-full bg-primary-foreground/45" />
-          <div className="mb-3 h-1.5 w-1/2 rounded-full bg-primary-foreground/25" />
-          <div className="flex flex-col gap-1.5">
-            {[94, 100, 88, 97, 91, 62].map((w, i) => (
-              <div
-                key={i}
-                className="h-1 rounded-full bg-primary-foreground/18"
-                style={{ width: `${w}%` }}
-              />
-            ))}
-          </div>
-          <div className="mt-4 flex items-end justify-between">
-            <div className="flex flex-col gap-1">
-              <div className="h-1 w-12 rounded-full bg-primary-foreground/25" />
-              <div className="h-1 w-16 rounded-full bg-primary-foreground/35" />
-            </div>
-            <div className="grid size-8 place-items-center rounded-full border-2 border-primary-foreground/30 text-[6px] font-medium text-primary-foreground/50">
-              DEMO
-            </div>
-          </div>
-        </div>
+        )}
         <span
           className={cn(
-            "absolute top-10 right-9 -rotate-12 rounded border-2 border-current px-2 py-0.5 text-[10px] font-bold tracking-[0.18em]",
+            "absolute top-4 right-4 -rotate-12 rounded border-2 border-current bg-background/80 px-2 py-0.5 text-[10px] font-bold tracking-[0.18em]",
             stamp.className,
           )}
         >
@@ -93,11 +131,17 @@ function PdfPreview({ doc }: { doc: DocMock }) {
         </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2.5">
-        <HashChip value={doc.sha256} label="SHA-256" />
-        {/* TODO(api): el visor real descarga el stream de GET /api/documents/:id/download */}
-        <span className="text-[11px] text-muted-foreground">
-          Vista previa simulada — el PDF baja vía API
-        </span>
+        <HashChip value={doc.fileSha256} label="SHA-256" />
+        {objectUrl && (
+          <a
+            href={objectUrl}
+            download={`${doc.docType.toLowerCase()}-${doc.id}.pdf`}
+            className="inline-flex items-center gap-1 text-[11px] text-action underline-offset-4 hover:underline"
+          >
+            <FileDown className="size-3" aria-hidden />
+            Descargar PDF
+          </a>
+        )}
       </div>
     </div>
   );
@@ -108,36 +152,56 @@ export function CompanyDetail({
   onApproved,
   onRejected,
 }: {
-  company: PendingCompany;
-  onApproved: (v: VerifiedCompany) => void;
-  onRejected: (company: PendingCompany, reason: string) => void;
+  company: QueueEntry;
+  onApproved: (r: ApprovalResult) => void;
+  onRejected: (company: QueueEntry, reason: string) => void;
 }) {
   const [docId, setDocId] = useState(company.documents[0]?.id);
   const [phase, setPhase] = useState<TxPhase>("idle");
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
-  const timers = useRef<number[]>([]);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(
-    () => () => timers.current.forEach((t) => window.clearTimeout(t)),
-    [],
+  // El CUIT completo solo lo ve el attester: habilita el chequeo de dígito verificador.
+  const detail = useApiQuery(`company-detail:${company.id}`, () =>
+    apiFetch(`/api/companies/${company.id}`, GetCompanyResponse),
   );
 
-  const afip = company.documents.find((d) => d.docType === "AFIP_LIBRE_DEUDA");
-  const art = company.documents.find((d) => d.docType === "ART");
-  const reg290 = company.documents.find((d) => d.docType === "REG_290");
+  // Mientras el POST está en vuelo el backend prepara, firma y confirma la tx;
+  // los pasos avanzan solos para reflejar ese pipeline (approve tarda varios segundos en Devnet).
+  useEffect(() => {
+    if (phase === "idle" || phase === "done") return;
+    const order: TxPhase[] = ["preparing", "signing", "confirming"];
+    const idx = order.indexOf(phase);
+    if (idx === -1 || idx === order.length - 1) return;
+    const t = window.setTimeout(() => setPhase(order[idx + 1]), 1400);
+    return () => window.clearTimeout(t);
+  }, [phase]);
 
-  const vigenteNote = (d?: DocMock) =>
+  const afip = company.documents.find(
+    (d) => d.docType === "AFIP_LIBRE_DEUDA" && d.review !== "REJECTED",
+  );
+  const art = company.documents.find(
+    (d) => d.docType === "ART" && d.review !== "REJECTED",
+  );
+  const reg290 = company.documents.find(
+    (d) => d.docType === "REG_290" && d.review !== "REJECTED",
+  );
+
+  const vigenteNote = (d?: DocumentMeta) =>
     d
       ? daysUntil(d.expiresAt) < 0
         ? `venció ${fmtDate(d.expiresAt)}`
         : `vence ${fmtDate(d.expiresAt)}`
       : "sin documento";
+
+  const cuit = detail.data?.cuit;
   const checks = [
     {
       label: "CUIT válido",
-      ok: isValidCuit(company.cuit),
-      note: company.cuitMasked,
+      ok: cuit ? isValidCuit(cuit) : false,
+      note: detail.loading ? "verificando…" : company.cuitMasked,
     },
     {
       label: "Libre deuda vigente",
@@ -159,29 +223,44 @@ export function CompanyDetail({
   const missing = checks.filter((c) => !c.ok);
   const docShown = company.documents.find((d) => d.id === docId);
 
-  const approve = () => {
-    // TODO(api|chain): POST /api/attester/companies/:id/approve — el backend
-    // calcula el root_hash, firma attest_company y confirma en Devnet.
+  const approve = async () => {
+    setActionError(null);
     setPhase("preparing");
-    timers.current.push(window.setTimeout(() => setPhase("signing"), 450));
-    timers.current.push(window.setTimeout(() => setPhase("confirming"), 1000));
-    timers.current.push(
-      window.setTimeout(() => {
-        setPhase("done");
-        onApproved({
-          id: company.id,
-          legalName: company.legalName,
-          cuitMasked: company.cuitMasked,
-          rubro: company.rubro,
-          isLocalJujuy: company.isLocalJujuy,
-          status: "VERIFIED",
-          attestationPda: NEW_ATTESTATION.pda,
-          rootHash: NEW_ATTESTATION.rootHash,
-          expiresAt: "2027-11-28",
-          verifiedDaysAgo: 0,
-        });
-      }, 1600),
-    );
+    try {
+      const res = await apiFetch(
+        `/api/attester/companies/${company.id}/approve`,
+        ApproveCompanyResponse,
+        { method: "POST", body: {} },
+      );
+      setPhase("done");
+      onApproved({
+        companyId: res.companyId,
+        legalName: company.legalName,
+        attestationPda: res.attestationPda,
+        rootHash: res.rootHash,
+        expiresAt: res.expiresAt,
+        txSignature: res.txSignature,
+      });
+    } catch (err) {
+      setPhase("idle");
+      setActionError(apiErrorMessage(err));
+    }
+  };
+
+  const reject = async (trimmed: string) => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await apiFetch(
+        `/api/attester/companies/${company.id}/reject`,
+        RejectCompanyResponse,
+        { method: "POST", body: { reason: trimmed } },
+      );
+      onRejected(company, trimmed);
+    } catch (err) {
+      setActionError(apiErrorMessage(err));
+      setBusy(false);
+    }
   };
 
   return (
@@ -235,6 +314,11 @@ export function CompanyDetail({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">
                         {DOC_TYPE_LABEL[d.docType]}
+                        {d.review === "REJECTED" && (
+                          <span className="ml-1.5 text-[10px] font-medium text-bad">
+                            rechazado
+                          </span>
+                        )}
                       </span>
                       <span className="block text-[11px] text-muted-foreground">
                         emitido {fmtDate(d.issuedAt)} ·{" "}
@@ -251,8 +335,13 @@ export function CompanyDetail({
                 </li>
               );
             })}
+            {company.documents.length === 0 && (
+              <li className="rounded-lg bg-background/60 p-3.5 text-sm text-muted-foreground">
+                La empresa todavía no subió documentos.
+              </li>
+            )}
           </ul>
-          {docShown && <PdfPreview doc={docShown} />}
+          {docShown && <PdfPreview key={docShown.id} doc={docShown} />}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -283,7 +372,19 @@ export function CompanyDetail({
               </li>
             ))}
           </ul>
+          {company.missingRequired.length > 0 && (
+            <p className="text-xs text-bad">
+              Según la API faltan obligatorios:{" "}
+              {company.missingRequired.map((t) => DOC_TYPE_LABEL[t]).join(", ")}.
+            </p>
+          )}
         </div>
+
+        {actionError && (
+          <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-xs text-bad">
+            {actionError}
+          </p>
+        )}
 
         {phase === "idle" && (
           <div className="flex flex-col gap-3 border-t border-border pt-4">
@@ -322,7 +423,7 @@ export function CompanyDetail({
                 className="flex flex-col gap-2 rounded-xl bg-background/60 p-3.5"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  if (reason.trim()) onRejected(company, reason.trim());
+                  if (reason.trim() && !busy) void reject(reason.trim());
                 }}
               >
                 <label
@@ -342,10 +443,10 @@ export function CompanyDetail({
                 <div className="flex gap-2">
                   <button
                     type="submit"
-                    disabled={!reason.trim()}
+                    disabled={!reason.trim() || busy}
                     className="rounded-lg bg-bad/15 px-4 py-2 text-sm font-medium text-bad transition-colors hover:bg-bad/25 disabled:opacity-40"
                   >
-                    Confirmar rechazo
+                    {busy ? "Rechazando…" : "Confirmar rechazo"}
                   </button>
                   <button
                     type="button"
