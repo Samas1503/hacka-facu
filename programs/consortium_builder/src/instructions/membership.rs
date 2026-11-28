@@ -3,7 +3,7 @@ use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 
 use crate::errors::ConsortiumError;
 use crate::events::{ConsortiumRefunded, ConsortiumSealed, MemberFunded, MemberWithdrew};
-use crate::instructions::common::{now, consortium_signer_seeds, transfer_checked_cpi, validate_attestation_info, validate_token_account};
+use crate::instructions::common::{now, consortium_signer_seeds, member_index, transfer_checked_cpi, validate_attestation_info, validate_token_account};
 use crate::state::{CompanyAttestation, Config, Consortium, ConsortiumStatus};
 
 pub fn sign_and_fund_handler<'info>(ctx: Context<'info, SignAndFund<'info>>) -> Result<()> {
@@ -17,7 +17,7 @@ pub fn sign_and_fund_handler<'info>(ctx: Context<'info, SignAndFund<'info>>) -> 
     )?;
 
     let member_key = ctx.accounts.member.key();
-    let index = ctx.accounts.consortium.members.iter().position(|m| m.authority == member_key).ok_or(error!(ConsortiumError::NotMember))?;
+    let index = member_index(&ctx.accounts.consortium, &member_key)?;
     require!(!ctx.accounts.consortium.members[index].signed, ConsortiumError::AlreadySigned);
     let amount = ctx.accounts.consortium.members[index].fund_amount;
 
@@ -50,7 +50,7 @@ pub fn sign_and_fund_handler<'info>(ctx: Context<'info, SignAndFund<'info>>) -> 
 pub fn withdraw_before_seal_handler<'info>(ctx: Context<'info, WithdrawBeforeSeal<'info>>) -> Result<()> {
     require!(ctx.accounts.consortium.status == ConsortiumStatus::Open, ConsortiumError::InvalidStatus);
     let member_key = ctx.accounts.member.key();
-    let index = ctx.accounts.consortium.members.iter().position(|m| m.authority == member_key).ok_or(error!(ConsortiumError::NotMember))?;
+    let index = member_index(&ctx.accounts.consortium, &member_key)?;
     require!(ctx.accounts.consortium.members[index].signed, ConsortiumError::NotSigned);
     let amount = ctx.accounts.consortium.members[index].deposited;
 

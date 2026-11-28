@@ -80,7 +80,7 @@ describe("event CPI and instruction helpers", () => {
       amount: 50_000n,
       fee: 250n,
       reserve: 4_975n,
-      shares: [17_910n, 13_432n, 13_433n],
+      shares: [20_148n, 15_671n, 8_956n],
       timestamp: 1_234n,
     });
     const innerInstructionData = new Uint8Array([...EVENT_IX_TAG_LE, ...encoded]);
@@ -91,7 +91,7 @@ describe("event CPI and instruction helpers", () => {
     expect(event.amount).toBe(50_000n);
     expect(event.fee).toBe(250n);
     expect(event.reserve).toBe(4_975n);
-    expect(event.shares).toEqual([17_910n, 13_432n, 13_433n]);
+    expect(event.shares).toEqual([20_148n, 15_671n, 8_956n]);
 
     const decoded = decodeConsortiumBuilderEventCpi(innerInstructionData);
     expect(decoded.kind).toBe(ConsortiumBuilderEvent.PaymentDistributed);
@@ -99,7 +99,7 @@ describe("event CPI and instruction helpers", () => {
       throw new Error("unexpected event kind");
     }
     expect(decoded.data.referenceHash).toEqual(referenceHash);
-    expect(decoded.data.shares).toEqual([17_910n, 13_432n, 13_433n]);
+    expect(decoded.data.shares).toEqual([20_148n, 15_671n, 8_956n]);
   });
 
   it("builds a generated instruction with signer, PDA and event CPI accounts", async () => {

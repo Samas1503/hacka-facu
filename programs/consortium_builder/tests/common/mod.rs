@@ -83,6 +83,12 @@ pub fn attest_company(ctx: &mut AnchorContext, env: &Env, authority: &anchor_lit
     attestation
 }
 
+pub struct MemberSpec {
+    pub share_bps: u16,
+    pub fund_amount: u64,
+    pub is_local: bool,
+}
+
 pub struct ConsortiumFixture {
     pub consortium: Pubkey,
     pub fund_vault: Pubkey,
@@ -104,18 +110,36 @@ pub fn consortium_pdas(creator: &Pubkey, id: u64) -> (Pubkey, Pubkey, Pubkey) {
 }
 
 pub fn create_standard_consortium(ctx: &mut AnchorContext, env: &Env, reserve_bps: u16, payees: Vec<Pubkey>) -> ConsortiumFixture {
-    let id = 42;
+    create_consortium_with_config(
+        ctx,
+        env,
+        42,
+        reserve_bps,
+        payees,
+        &[
+            MemberSpec { share_bps: 4_000, fund_amount: 100_000, is_local: true },
+            MemberSpec { share_bps: 3_000, fund_amount: 80_000, is_local: false },
+            MemberSpec { share_bps: 3_000, fund_amount: 70_000, is_local: true },
+        ],
+    )
+}
+
+pub fn create_consortium_with_config(
+    ctx: &mut AnchorContext,
+    env: &Env,
+    id: u64,
+    reserve_bps: u16,
+    payees: Vec<Pubkey>,
+    member_specs: &[MemberSpec],
+) -> ConsortiumFixture {
     let mut members = Vec::new();
     let mut member_atas = Vec::new();
     let mut attestations = Vec::new();
-    let shares = [4_000u16, 3_000, 3_000];
-    let amounts = [100_000u64, 80_000, 70_000];
-    let local = [true, false, true];
-    for i in 0..3 {
+    for i in 0..member_specs.len() {
         let member = ctx.svm.create_funded_account(3_000_000_000).unwrap();
         let ata = ctx.svm.create_associated_token_account(&env.usdc_mint.pubkey(), &member).unwrap();
-        ctx.svm.mint_to(&env.usdc_mint.pubkey(), &ata, &env.admin, amounts[i] * 2).unwrap();
-        attestations.push(attest_company(ctx, env, &member, local[i], 20_000));
+        ctx.svm.mint_to(&env.usdc_mint.pubkey(), &ata, &env.admin, member_specs[i].fund_amount * 2).unwrap();
+        attestations.push(attest_company(ctx, env, &member, member_specs[i].is_local, 20_000));
         members.push(member);
         member_atas.push(ata);
     }
@@ -125,8 +149,8 @@ pub fn create_standard_consortium(ctx: &mut AnchorContext, env: &Env, reserve_bp
         id,
         members: members.iter().enumerate().map(|(i, member)| MemberInput {
             authority: member.pubkey(),
-            share_bps: shares[i],
-            fund_amount: amounts[i],
+            share_bps: member_specs[i].share_bps,
+            fund_amount: member_specs[i].fund_amount,
         }).collect(),
         representative_index: 0,
         contract_hash: [1; 32],
@@ -238,10 +262,99 @@ pub fn distribute_payment_ix(
     ix
 }
 
+
+pub fn set_outcome_as(
+    ctx: &mut AnchorContext,
+    fixture: &ConsortiumFixture,
+    representative: &anchor_litesvm::Keypair,
+    awarded: bool,
+) -> anchor_litesvm::TransactionResult {
+    let ix = ctx.program()
+        .accounts(consortium_builder::accounts::SetOutcome {
+            representative: representative.pubkey(),
+            consortium: fixture.consortium,
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::SetOutcome { awarded })
+        .instruction().unwrap();
+    ctx.execute_instruction(ix, &[representative]).unwrap()
+}
+
+pub fn withdraw_ix(
+    ctx: &anchor_litesvm::AnchorContext,
+    env: &Env,
+    fixture: &ConsortiumFixture,
+    member: Pubkey,
+    member_ata: Pubkey,
+) -> anchor_litesvm::Instruction {
+    ctx.program()
+        .accounts(consortium_builder::accounts::WithdrawBeforeSeal {
+            member,
+            consortium: fixture.consortium,
+            usdc_mint: env.usdc_mint.pubkey(),
+            member_ata,
+            fund_vault: fixture.fund_vault,
+            token_program: TOKEN_PROGRAM,
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::WithdrawBeforeSeal {})
+        .instruction().unwrap()
+}
+
+pub fn refund_ix(
+    ctx: &anchor_litesvm::AnchorContext,
+    env: &Env,
+    fixture: &ConsortiumFixture,
+    executor: Pubkey,
+    member_atas: &[Pubkey],
+) -> anchor_litesvm::Instruction {
+    let mut ix = ctx.program()
+        .accounts(consortium_builder::accounts::RefundIfExpired {
+            executor,
+            consortium: fixture.consortium,
+            usdc_mint: env.usdc_mint.pubkey(),
+            fund_vault: fixture.fund_vault,
+            token_program: TOKEN_PROGRAM,
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::RefundIfExpired {})
+        .instruction().unwrap();
+    ix.accounts.extend(member_atas.iter().map(|ata| anchor_litesvm::AccountMeta::new(*ata, false)));
+    ix
+}
+
+pub fn release_ix(
+    ctx: &anchor_litesvm::AnchorContext,
+    env: &Env,
+    fixture: &ConsortiumFixture,
+    executor: Pubkey,
+    member_atas: &[Pubkey],
+) -> anchor_litesvm::Instruction {
+    let mut ix = ctx.program()
+        .accounts(consortium_builder::accounts::ReleaseFund {
+            executor,
+            consortium: fixture.consortium,
+            usdc_mint: env.usdc_mint.pubkey(),
+            fund_vault: fixture.fund_vault,
+            reserve_vault: fixture.reserve_vault,
+            token_program: TOKEN_PROGRAM,
+            event_authority: event_authority(),
+            program: consortium_builder::ID,
+        })
+        .args(consortium_builder::instruction::ReleaseFund {})
+        .instruction().unwrap();
+    ix.accounts.extend(member_atas.iter().map(|ata| anchor_litesvm::AccountMeta::new(*ata, false)));
+    ix
+}
+
 pub fn pay_expense_ix(
     ctx: &anchor_litesvm::AnchorContext,
     env: &Env,
     fixture: &ConsortiumFixture,
+    representative: Pubkey,
     payee: Pubkey,
     payee_ata: Pubkey,
     amount: u64,
@@ -249,7 +362,7 @@ pub fn pay_expense_ix(
 ) -> anchor_litesvm::Instruction {
     ctx.program()
         .accounts(consortium_builder::accounts::PayExpense {
-            representative: fixture.members[0].pubkey(),
+            representative,
             consortium: fixture.consortium,
             payee,
             usdc_mint: env.usdc_mint.pubkey(),

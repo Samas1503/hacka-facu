@@ -23,6 +23,14 @@ pub fn consortium_signer_seeds<'a>(creator: &'a Pubkey, id_bytes: &'a [u8; 8], b
     [b"consortium", creator.as_ref(), id_bytes, bump]
 }
 
+pub fn member_index(consortium: &crate::state::Consortium, authority: &Pubkey) -> Result<usize> {
+    consortium
+        .members
+        .iter()
+        .position(|member| member.authority == *authority)
+        .ok_or(error!(ConsortiumError::NotMember))
+}
+
 pub fn split_by_bps(total: u64, shares_bps: &[u16]) -> Result<Vec<u64>> {
     let mut shares = Vec::with_capacity(shares_bps.len());
     let mut distributed = 0u64;

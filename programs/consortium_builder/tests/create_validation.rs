@@ -70,32 +70,32 @@ fn create_consortium_rejects_invalid_shape_and_cascade_configuration() {
     initialize_config(&mut ctx, &env);
     let creator = ctx.svm.create_funded_account(5_000_000_000).unwrap();
     let other = ctx.svm.create_funded_account(1_000_000_000).unwrap();
-    let c = creator.pubkey();
-    let o = other.pubkey();
+    let creator_pubkey = creator.pubkey();
+    let other_pubkey = other.pubkey();
 
-    expect_create_error(&mut ctx, &env, &creator, args(1, vec![member(c, 10_000, 1)]), &[], "TooFewMembers");
-    expect_create_error(&mut ctx, &env, &creator, args(2, vec![member(c, 5_000, 1), member(c, 5_000, 1)]), &[], "DuplicateMember");
-    expect_create_error(&mut ctx, &env, &creator, args(3, vec![member(c, 5_000, 1), member(o, 4_999, 1)]), &[], "InvalidShares");
-    expect_create_error(&mut ctx, &env, &creator, args(4, vec![member(c, 0, 1), member(o, 10_000, 1)]), &[], "InvalidShares");
-    expect_create_error(&mut ctx, &env, &creator, args(5, vec![member(c, 5_000, 0), member(o, 5_000, 1)]), &[], "InvalidShares");
-    expect_create_error(&mut ctx, &env, &creator, args(6, vec![member(o, 5_000, 1), member(Pubkey::new_unique(), 5_000, 1)]), &[], "CreatorNotMember");
+    expect_create_error(&mut ctx, &env, &creator, args(1, vec![member(creator_pubkey, 10_000, 1)]), &[], "TooFewMembers");
+    expect_create_error(&mut ctx, &env, &creator, args(2, vec![member(creator_pubkey, 5_000, 1), member(creator_pubkey, 5_000, 1)]), &[], "DuplicateMember");
+    expect_create_error(&mut ctx, &env, &creator, args(3, vec![member(creator_pubkey, 5_000, 1), member(other_pubkey, 4_999, 1)]), &[], "InvalidShares");
+    expect_create_error(&mut ctx, &env, &creator, args(4, vec![member(creator_pubkey, 0, 1), member(other_pubkey, 10_000, 1)]), &[], "InvalidShares");
+    expect_create_error(&mut ctx, &env, &creator, args(5, vec![member(creator_pubkey, 5_000, 0), member(other_pubkey, 5_000, 1)]), &[], "InvalidShares");
+    expect_create_error(&mut ctx, &env, &creator, args(6, vec![member(other_pubkey, 5_000, 1), member(Pubkey::new_unique(), 5_000, 1)]), &[], "CreatorNotMember");
 
-    let mut bad_representative = args(7, vec![member(c, 5_000, 1), member(o, 5_000, 1)]);
+    let mut bad_representative = args(7, vec![member(creator_pubkey, 5_000, 1), member(other_pubkey, 5_000, 1)]);
     bad_representative.representative_index = 2;
     expect_create_error(&mut ctx, &env, &creator, bad_representative, &[], "InvalidShares");
 
-    let mut bad_deadline = args(8, vec![member(c, 5_000, 1), member(o, 5_000, 1)]);
+    let mut bad_deadline = args(8, vec![member(creator_pubkey, 5_000, 1), member(other_pubkey, 5_000, 1)]);
     bad_deadline.deadline_ts = 0;
     expect_create_error(&mut ctx, &env, &creator, bad_deadline, &[], "InvalidDeadline");
-    let mut far_deadline = args(9, vec![member(c, 5_000, 1), member(o, 5_000, 1)]);
+    let mut far_deadline = args(9, vec![member(creator_pubkey, 5_000, 1), member(other_pubkey, 5_000, 1)]);
     far_deadline.deadline_ts = 31 * 24 * 60 * 60;
     expect_create_error(&mut ctx, &env, &creator, far_deadline, &[], "InvalidDeadline");
 
-    let mut zero_hash = args(10, vec![member(c, 5_000, 1), member(o, 5_000, 1)]);
+    let mut zero_hash = args(10, vec![member(creator_pubkey, 5_000, 1), member(other_pubkey, 5_000, 1)]);
     zero_hash.contract_hash = [0; 32];
     expect_create_error(&mut ctx, &env, &creator, zero_hash, &[], "InvalidHash");
 
-    let valid_members = || vec![member(c, 5_000, 1), member(o, 5_000, 1)];
+    let valid_members = || vec![member(creator_pubkey, 5_000, 1), member(other_pubkey, 5_000, 1)];
     let mut high_reserve = args(11, valid_members());
     high_reserve.reserve_bps = 3_001;
     expect_create_error(&mut ctx, &env, &creator, high_reserve, &[], "ReserveTooHigh");
@@ -112,7 +112,7 @@ fn create_consortium_rejects_invalid_shape_and_cascade_configuration() {
     expect_create_error(&mut ctx, &env, &creator, args(15, valid_members()), &[], "AttestationMismatch");
 
     let nine_members = (0..9).map(|i| {
-        let authority = if i == 0 { c } else { Pubkey::new_unique() };
+        let authority = if i == 0 { creator_pubkey } else { Pubkey::new_unique() };
         member(authority, if i == 0 { 2_000 } else { 1_000 }, 1)
     }).collect();
     expect_create_error(&mut ctx, &env, &creator, args(16, nine_members), &[], "TooManyMembers");

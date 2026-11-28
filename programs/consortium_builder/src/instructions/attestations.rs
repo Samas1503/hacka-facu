@@ -48,6 +48,7 @@ pub fn refresh_attestation_handler(
     require!(expires_at > now()?, ConsortiumError::AttestationExpired);
 
     let attestation = &mut ctx.accounts.attestation;
+    attestation.issuer = ctx.accounts.attester.key();
     attestation.root_hash = root_hash;
     attestation.is_local = is_local;
     attestation.issued_at = now()?;

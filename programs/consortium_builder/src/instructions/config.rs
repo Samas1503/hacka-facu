@@ -4,6 +4,21 @@ use anchor_spl::token_interface::{Mint, TokenAccount, TokenInterface};
 use crate::errors::ConsortiumError;
 use crate::state::{Config, MAX_FEE_BPS};
 
+fn validate_and_apply_config(
+    config: &mut Config,
+    attester: Pubkey,
+    usdc_mint: Pubkey,
+    treasury: Pubkey,
+    fee_bps: u16,
+) -> Result<()> {
+    require!(fee_bps <= MAX_FEE_BPS, ConsortiumError::FeeTooHigh);
+    config.attester = attester;
+    config.usdc_mint = usdc_mint;
+    config.treasury = treasury;
+    config.fee_bps = fee_bps;
+    Ok(())
+}
+
 pub fn initialize_config_handler(
     ctx: Context<InitializeConfig>,
     attester: Pubkey,
@@ -11,14 +26,9 @@ pub fn initialize_config_handler(
     treasury: Pubkey,
     fee_bps: u16,
 ) -> Result<()> {
-    require!(fee_bps <= MAX_FEE_BPS, ConsortiumError::FeeTooHigh);
-
     let config = &mut ctx.accounts.config;
+    validate_and_apply_config(config, attester, usdc_mint, treasury, fee_bps)?;
     config.admin = ctx.accounts.admin.key();
-    config.attester = attester;
-    config.usdc_mint = usdc_mint;
-    config.treasury = treasury;
-    config.fee_bps = fee_bps;
     config.bump = ctx.bumps.config;
     Ok(())
 }
@@ -30,15 +40,8 @@ pub fn update_config_handler(
     treasury: Pubkey,
     fee_bps: u16,
 ) -> Result<()> {
-    require!(fee_bps <= MAX_FEE_BPS, ConsortiumError::FeeTooHigh);
     require_keys_eq!(ctx.accounts.config.admin, ctx.accounts.admin.key(), ConsortiumError::Unauthorized);
-
-    let config = &mut ctx.accounts.config;
-    config.attester = attester;
-    config.usdc_mint = usdc_mint;
-    config.treasury = treasury;
-    config.fee_bps = fee_bps;
-    Ok(())
+    validate_and_apply_config(&mut ctx.accounts.config, attester, usdc_mint, treasury, fee_bps)
 }
 
 #[derive(Accounts)]
