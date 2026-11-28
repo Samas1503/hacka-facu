@@ -8,7 +8,7 @@ pub mod state;
 
 pub use instructions::*;
 
-declare_id!("E3eDnAHVa67Wr3YKR5tz875VGrt1ZdHmnrr1pEXjfFwj");
+declare_id!("4sVjyH5prxD77mueyixQ2kq2puHZ5MW7edBR4n19E4dZ");
 
 #[program]
 pub mod consortium_builder {
