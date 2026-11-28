@@ -69,6 +69,22 @@ export interface PrepareTxOptions {
   awarded?: boolean;
 }
 
+
+export type ConsortiumReconciliationSnapshot = {
+  mismatches: number;
+  finishedAt: Date | null;
+};
+
+/** Lectura/ejecución de reconciliación para el verify público (checkeo-datos §6-§7). */
+export interface ConsortiumReconciliationPort {
+  latestConsortiumSnapshot(
+    consortiumId: string,
+  ): Promise<ConsortiumReconciliationSnapshot | null>;
+  reconcileConsortium(
+    consortiumId: string,
+  ): Promise<ConsortiumReconciliationSnapshot>;
+}
+
 /** Consorcios: borrador, compatibilidad y prepare tx (clases.md §2). */
 export class ConsortiumService {
   constructor(
@@ -79,6 +95,7 @@ export class ConsortiumService {
     private readonly txBuilder: TxBuilder,
     private readonly audit: AuditLog,
     private readonly contracts?: ContractsStore,
+    private readonly reconciliation?: ConsortiumReconciliationPort,
   ) {}
 
   async createDraft(
@@ -387,19 +404,53 @@ export class ConsortiumService {
       });
     }
 
-    const txs = await this.store.listTxByEntity(consortium.id);
-    const mismatches = txs.filter((t) => t.status === "MISMATCH").length;
+    // `chainVerified` describe reconciliación BD ↔ cadena, no el historial de
+    // intentos de tx/confirm. En modo Solana usamos el último run persistido y,
+    // si está viejo (>5min) o no hay snapshot recuperable, reconciliamos este
+    // consorcio antes de responder (checkeo-datos.md §6).
+    let effectiveConsortium = consortium;
+    let snapshot = this.reconciliation
+      ? await this.reconciliation.latestConsortiumSnapshot(consortium.id)
+      : null;
+    const reconciledAt = consortium.lastReconciledAt;
+    const reconciliationAgeMs = reconciledAt
+      ? Date.now() - reconciledAt.getTime()
+      : Number.POSITIVE_INFINITY;
+    if (
+      this.reconciliation &&
+      (!snapshot || !reconciledAt || reconciliationAgeMs > 5 * 60 * 1000)
+    ) {
+      snapshot = await this.reconciliation.reconcileConsortium(consortium.id);
+      effectiveConsortium =
+        (await this.store.findById(consortium.id)) ?? effectiveConsortium;
+    }
+
+    let mismatches: number;
+    let chainVerified: boolean;
+    if (snapshot) {
+      mismatches = snapshot.mismatches;
+      chainVerified = mismatches === 0 && effectiveConsortium.status !== "DRAFT";
+    } else {
+      // Fallback de desarrollo con FakeChain (sin reconciliation_runs reales).
+      // En modo solana el puerto anterior siempre está cableado por container.
+      const txs = await this.store.listTxByEntity(consortium.id);
+      mismatches = txs.filter((t) => t.status === "MISMATCH").length;
+      chainVerified = mismatches === 0 && effectiveConsortium.status !== "DRAFT";
+    }
+
+    const lastReconciledAt =
+      effectiveConsortium.lastReconciledAt ?? snapshot?.finishedAt ?? null;
 
     return {
-      consortiumPda: consortium.consortiumPda!,
-      status: consortium.status,
-      fundTotal: consortium.fundTotal.toString(),
-      localShareBps: consortium.localShareBps,
-      contractHash: consortium.contractHash,
-      deadlineAt: consortium.deadlineAt?.toISOString() ?? null,
+      consortiumPda: effectiveConsortium.consortiumPda!,
+      status: effectiveConsortium.status,
+      fundTotal: effectiveConsortium.fundTotal.toString(),
+      localShareBps: effectiveConsortium.localShareBps,
+      contractHash: effectiveConsortium.contractHash,
+      deadlineAt: effectiveConsortium.deadlineAt?.toISOString() ?? null,
       members: memberViews,
-      chainVerified: mismatches === 0 && consortium.status !== "DRAFT",
-      lastReconciledAt: consortium.lastReconciledAt?.toISOString() ?? null,
+      chainVerified,
+      lastReconciledAt: lastReconciledAt?.toISOString() ?? null,
       mismatches,
     };
   }

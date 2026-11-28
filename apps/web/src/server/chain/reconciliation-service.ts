@@ -166,6 +166,14 @@ export class SolanaReconciliationService {
   }
 
   private async checkConsortium(id: string): Promise<{ checked: number; mismatches: Mismatch[] }> {
+    const result = await this.checkConsortiumState(id);
+    // La columna alimenta el umbral de 5 minutos de /verify/:pda (checkeo-datos §6).
+    // Se actualiza tanto en corridas targeted como cuando reconcileAll pasa por este consorcio.
+    await this.stores.consortia.update(id, { lastReconciledAt: new Date() });
+    return result;
+  }
+
+  private async checkConsortiumState(id: string): Promise<{ checked: number; mismatches: Mismatch[] }> {
     const db = await this.stores.consortia.findById(id);
     if (!db) throw new AppError("NOT_FOUND", "Consorcio no encontrado");
     if (!db.consortiumPda) {

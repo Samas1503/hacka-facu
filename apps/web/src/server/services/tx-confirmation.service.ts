@@ -77,7 +77,7 @@ export class TxConfirmationService {
     actor: ConfirmActor,
   ): Promise<ConfirmTxResponse> {
     const existing = await this.store.findTxBySignature(input.signature);
-    if (existing) {
+    if (existing?.status === "CONFIRMED") {
       return {
         signature: existing.signature,
         kind: existing.kind,
@@ -110,7 +110,7 @@ export class TxConfirmationService {
       });
     } catch (err) {
       if (err instanceof AppError && err.code === "CHAIN_MISMATCH") {
-        await this.store.insertTx({
+        await this.store.upsertTx({
           signature: input.signature,
           kind: input.kind,
           entityType,
@@ -140,7 +140,7 @@ export class TxConfirmationService {
       store: this.store,
     });
 
-    await this.store.insertTx({
+    await this.store.upsertTx({
       signature: input.signature,
       kind: input.kind,
       entityType,
