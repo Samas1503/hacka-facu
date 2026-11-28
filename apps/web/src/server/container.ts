@@ -61,7 +61,6 @@ import { InMemoryTendersStore } from "@/server/ports/memory/tenders";
 import type { TendersStore } from "@/server/ports/tenders";
 import {
   TenderService,
-  type TenderAi,
   type TenderScraper,
 } from "@/server/services/tender.service";
 // --- #23 pagos + faucet ---
@@ -76,6 +75,16 @@ import {
   handleDistributePaymentConfirmed,
   PaymentService,
 } from "@/server/services/payment.service";
+// --- #29 matcheo / #28 yield ---
+import { DrizzleConsortiumYieldReader } from "@/server/ports/drizzle/matching-readers";
+import {
+  InMemoryConsortiumYieldReader,
+  TenderStoreReader,
+  type ConsortiumYieldReader,
+  type TenderReader,
+} from "@/server/services/matching.deps";
+import { MatchingService } from "@/server/services/matching.service";
+import { YieldService } from "@/server/services/yield.service";
 
 /**
  * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
@@ -99,7 +108,7 @@ export type ContainerPorts = {
   attesterSigner: AttesterSigner;
   tendersStore: TendersStore;
   scraperService: TenderScraper;
-  aiService: TenderAi;
+  aiService: AiService;
   // --- #20 consortia ---
   consortiaStore: ConsortiaStore;
   attestationsReader: AttestationsReader;
@@ -108,6 +117,10 @@ export type ContainerPorts = {
   paymentsStore: PaymentsStore;
   tokenFaucet: TokenFaucet;
   solanaCluster: SolanaCluster;
+  // --- #29/#28 ---
+  tenderReader: TenderReader;
+  consortiumYieldReader: ConsortiumYieldReader;
+  simulatedApyBps: number;
 };
 
 let overrides: Partial<ContainerPorts> = {};
@@ -362,7 +375,8 @@ export function getScraperService(): TenderScraper {
   return overrides.scraperService ?? new ScraperService();
 }
 
-export function getAiService(): TenderAi {
+/** AiService completo: satisface TenderAi (#19) y el Pick<...,"proposeConsortia"> de #29. */
+export function getAiService(): AiService {
   return overrides.aiService ?? new AiService();
 }
 
@@ -511,11 +525,73 @@ function registerPaymentTxHandlers(svc: TxConfirmationService): void {
   );
 }
 
+// --- #29 matcheo de socios / #28 yield simulado ---
+let matchingMemory:
+  | {
+      consortia: InMemoryConsortiumYieldReader;
+    }
+  | undefined;
+let drizzleConsortiumReader: DrizzleConsortiumYieldReader | undefined;
+let matchingService: MatchingService | undefined;
+let yieldService: YieldService | undefined;
+
+function getMatchingMemory() {
+  if (!matchingMemory) {
+    matchingMemory = {
+      consortia: new InMemoryConsortiumYieldReader(),
+    };
+  }
+  return matchingMemory;
+}
+
+export function getTenderReader(): TenderReader {
+  return overrides.tenderReader ?? new TenderStoreReader(getTendersStore());
+}
+
+export function getConsortiumYieldReader(): ConsortiumYieldReader {
+  if (overrides.consortiumYieldReader) return overrides.consortiumYieldReader;
+  if (dbBacked()) {
+    drizzleConsortiumReader ??= new DrizzleConsortiumYieldReader();
+    return drizzleConsortiumReader;
+  }
+  return getMatchingMemory().consortia;
+}
+
+export function getSimulatedApyBps(): number {
+  if (overrides.simulatedApyBps !== undefined) return overrides.simulatedApyBps;
+  try {
+    return getServerEnv().SIMULATED_APY_BPS;
+  } catch {
+    return 500; // default de seguridad.md §7 si la env está incompleta
+  }
+}
+
+export function getMatchingService(): MatchingService {
+  matchingService ??= new MatchingService({
+    companies: getCompaniesStore(),
+    attestations: getAttestationsReader(),
+    tenders: getTenderReader(),
+    ai: getAiService(),
+  });
+  return matchingService;
+}
+
+export function getYieldService(): YieldService {
+  yieldService ??= new YieldService({
+    consortia: getConsortiumYieldReader(),
+    companies: getCompaniesStore(),
+    apyBps: getSimulatedApyBps,
+  });
+  return yieldService;
+}
+
 /** Inyecta dependencias en tests (o FakeChain custom). */
 export function overrideContainer(partial: Partial<ContainerPorts>): void {
   overrides = { ...overrides, ...partial };
   resetAttestations(false);
   tenderService = undefined;
+  matchingService = undefined;
+  yieldService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
@@ -532,6 +608,10 @@ export function resetContainer(): void {
   drizzleStores = undefined;
   tenderService = undefined;
   memoryPayments = undefined;
+  matchingMemory = undefined;
+  drizzleConsortiumReader = undefined;
+  matchingService = undefined;
+  yieldService = undefined;
   authService = undefined;
   companyService = undefined;
   documentService = undefined;
