@@ -8,6 +8,11 @@ export const ConsortiumMemberInput = z.object({
   fundAmount: UsdcAmount,
 });
 
+const ExpensePayeeInput = z.object({
+  wallet: Address,
+  label: z.string().min(1).max(100),
+});
+
 // POST /api/consortia
 export const CreateConsortiumRequest = z.object({
   name: z.string().min(1).max(200),
@@ -16,6 +21,8 @@ export const CreateConsortiumRequest = z.object({
   representativeCompanyId: Uuid,
   deadlineAt: IsoDate,
   bidGuaranteePolicy: z.string().optional(),
+  reserveBps: z.number().int().min(0).max(3000).optional(),
+  expensePayees: z.array(ExpensePayeeInput).max(4).optional(),
 });
 export type CreateConsortiumRequest = z.infer<typeof CreateConsortiumRequest>;
 
@@ -86,6 +93,8 @@ export const UpdateConsortiumRequest = z.object({
   representativeCompanyId: Uuid.optional(),
   deadlineAt: IsoDate.optional(),
   bidGuaranteePolicy: z.string().nullable().optional(),
+  reserveBps: z.number().int().min(0).max(3000).optional(),
+  expensePayees: z.array(ExpensePayeeInput).max(4).optional(),
 });
 export type UpdateConsortiumRequest = z.infer<typeof UpdateConsortiumRequest>;
 
@@ -149,6 +158,7 @@ export const TxActionParams = z.object({
     "refund",
     "outcome",
     "release",
+    "expense",
   ]),
 });
 export type TxActionParams = z.infer<typeof TxActionParams>;
