@@ -1,0 +1,257 @@
+import "server-only";
+import { connection } from "next/server";
+import type { z } from "zod";
+import { getSession, type Session } from "@/server/auth/session";
+import { AppError } from "@/server/errors";
+import { getServerEnv } from "@/server/env";
+
+export type AuthMode = "public" | "user" | "attester" | "cron";
+
+export type WithApiOptions<
+  TBody extends z.ZodType | undefined = undefined,
+  TQuery extends z.ZodType | undefined = undefined,
+  TParams extends z.ZodType | undefined = undefined,
+> = {
+  auth: AuthMode;
+  body?: TBody;
+  query?: TQuery;
+  params?: TParams;
+};
+
+type InferOrUndefined<T> = T extends z.ZodType ? z.infer<T> : undefined;
+
+export type ApiContext<
+  TBody extends z.ZodType | undefined = undefined,
+  TQuery extends z.ZodType | undefined = undefined,
+  TParams extends z.ZodType | undefined = undefined,
+> = {
+  req: Request;
+  requestId: string;
+  session: Session | null;
+  body: InferOrUndefined<TBody>;
+  query: InferOrUndefined<TQuery>;
+  params: InferOrUndefined<TParams>;
+};
+
+type RouteContext = {
+  params?: Promise<Record<string, string | string[]>>;
+};
+
+function newRequestId(): string {
+  return crypto.randomUUID();
+}
+
+function errorBody(
+  code: string,
+  message: string,
+  details?: unknown,
+): { error: { code: string; message: string; details?: unknown } } {
+  const error: { code: string; message: string; details?: unknown } = {
+    code,
+    message,
+  };
+  if (details !== undefined) {
+    error.details = details;
+  }
+  return { error };
+}
+
+function jsonResponse(
+  body: unknown,
+  status: number,
+  requestId: string,
+): Response {
+  return Response.json(body, {
+    status,
+    headers: { "x-request-id": requestId },
+  });
+}
+
+function checkOrigin(req: Request): void {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") {
+    return;
+  }
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!appUrl) {
+    // Sin env: permitir en desarrollo.
+    if (process.env.NODE_ENV !== "production") {
+      return;
+    }
+    throw new AppError(
+      "FORBIDDEN",
+      "Origin check failed: NEXT_PUBLIC_APP_URL no configurada",
+    );
+  }
+
+  const origin = req.headers.get("origin");
+  if (!origin) {
+    // Requests same-origin desde navegadores modernos envían Origin en
+    // mutaciones; sin Origin (curl/scripts) se permite.
+    return;
+  }
+
+  let expected: string;
+  try {
+    expected = new URL(appUrl).origin;
+  } catch {
+    throw new AppError("FORBIDDEN", "NEXT_PUBLIC_APP_URL inválida");
+  }
+
+  if (origin !== expected) {
+    throw new AppError("FORBIDDEN", "Origin no permitido", 403, { origin });
+  }
+}
+
+function checkCronAuth(req: Request): void {
+  const env = getServerEnv();
+  const secret = env.CRON_SECRET;
+  const header = req.headers.get("authorization");
+  if (!secret || header !== `Bearer ${secret}`) {
+    throw new AppError("UNAUTHORIZED", "Cron no autorizado");
+  }
+}
+
+async function parseBody<T extends z.ZodType>(
+  req: Request,
+  schema: T,
+): Promise<z.infer<T>> {
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    throw new AppError("VALIDATION", "JSON inválido", 400, {
+      issues: [{ message: "Body must be valid JSON" }],
+    });
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", "Validación fallida", 400, {
+      issues: parsed.error.issues,
+    });
+  }
+  return parsed.data;
+}
+
+function parseQuery<T extends z.ZodType>(
+  req: Request,
+  schema: T,
+): z.infer<T> {
+  const url = new URL(req.url);
+  const obj: Record<string, string> = {};
+  url.searchParams.forEach((value, key) => {
+    obj[key] = value;
+  });
+  const parsed = schema.safeParse(obj);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", "Validación fallida", 400, {
+      issues: parsed.error.issues,
+    });
+  }
+  return parsed.data;
+}
+
+function parseParams<T extends z.ZodType>(
+  raw: Record<string, string | string[]>,
+  schema: T,
+): z.infer<T> {
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", "Validación fallida", 400, {
+      issues: parsed.error.issues,
+    });
+  }
+  return parsed.data;
+}
+
+/**
+ * Wrapper de route handlers: auth, RBAC, zod, errores estándar, requestId.
+ * docs/specs/backend/arquitectura.md §1 · seguridad.md §3, §6.
+ */
+export function withApi<
+  TBody extends z.ZodType | undefined = undefined,
+  TQuery extends z.ZodType | undefined = undefined,
+  TParams extends z.ZodType | undefined = undefined,
+  TData = unknown,
+>(
+  options: WithApiOptions<TBody, TQuery, TParams>,
+  handler: (
+    ctx: ApiContext<TBody, TQuery, TParams>,
+  ) => Promise<TData | Response>,
+): (req: Request, routeCtx?: RouteContext) => Promise<Response> {
+  return async (req: Request, routeCtx?: RouteContext): Promise<Response> => {
+    await connection();
+
+    const requestId = req.headers.get("x-request-id")?.trim() || newRequestId();
+
+    try {
+      checkOrigin(req);
+
+      let session: Session | null = null;
+
+      if (options.auth === "cron") {
+        checkCronAuth(req);
+      } else if (options.auth === "user" || options.auth === "attester") {
+        session = await getSession(req);
+        if (!session) {
+          throw new AppError("UNAUTHORIZED", "No autenticado");
+        }
+        if (options.auth === "attester" && session.role !== "attester") {
+          throw new AppError("FORBIDDEN", "Se requiere rol attester");
+        }
+      } else {
+        // public: sesión opcional
+        session = await getSession(req);
+      }
+
+      const body = options.body
+        ? await parseBody(req, options.body)
+        : undefined;
+      const query = options.query ? parseQuery(req, options.query) : undefined;
+      const rawParams = routeCtx?.params ? await routeCtx.params : {};
+      const params = options.params
+        ? parseParams(rawParams, options.params)
+        : undefined;
+
+      const ctx = {
+        req,
+        requestId,
+        session,
+        body,
+        query,
+        params,
+      } as ApiContext<TBody, TQuery, TParams>;
+
+      const result = await handler(ctx);
+
+      if (result instanceof Response) {
+        const headers = new Headers(result.headers);
+        if (!headers.has("x-request-id")) {
+          headers.set("x-request-id", requestId);
+        }
+        return new Response(result.body, {
+          status: result.status,
+          statusText: result.statusText,
+          headers,
+        });
+      }
+
+      return jsonResponse({ data: result }, 200, requestId);
+    } catch (err) {
+      if (err instanceof AppError) {
+        return jsonResponse(
+          errorBody(err.code, err.message, err.details),
+          err.httpStatus,
+          requestId,
+        );
+      }
+
+      console.error(`[${requestId}] Unhandled error`, err);
+      return jsonResponse(
+        errorBody("INTERNAL", "Error interno"),
+        500,
+        requestId,
+      );
+    }
+  };
+}

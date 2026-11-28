@@ -1,7 +1,7 @@
-import { connection } from "next/server";
 import { list } from "@vercel/blob";
 import { getDb } from "@hacka/db";
 import { getServerEnv } from "@/server/env";
+import { withApi } from "@/server/http/withApi";
 
 // runtime nodejs por defecto; `cacheComponents` no admite `export const runtime`.
 type Check = "ok" | "not_configured" | "error";
@@ -47,8 +47,7 @@ async function checkRpc(env: ReturnType<typeof getServerEnv>): Promise<Check> {
   }
 }
 
-export async function GET() {
-  await connection(); // siempre dinámico, nunca prerenderizado
+export const GET = withApi({ auth: "public" }, async () => {
   const env = getServerEnv();
 
   const [db, blob, rpc] = await Promise.all([
@@ -57,8 +56,9 @@ export async function GET() {
     checkRpc(env),
   ]);
 
-  return Response.json(
-    { data: { db, blob, rpc } },
-    { status: db === "ok" ? 200 : 503 },
-  );
-}
+  const data = { db, blob, rpc };
+  if (db !== "ok") {
+    return Response.json({ data }, { status: 503 });
+  }
+  return data;
+});
