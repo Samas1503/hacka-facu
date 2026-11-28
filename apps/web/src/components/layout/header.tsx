@@ -1,10 +1,11 @@
 "use client";
 
-import { ChevronDown, Droplets } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
+import { FaucetButton } from "./faucet";
 import { DEMO_ROLES, useRole } from "./role-context";
 import { useNavItems } from "./sidebar";
 
@@ -20,14 +21,7 @@ export function Header() {
           <Logo />
         </Link>
         <div className="ml-auto flex items-center gap-2">
-          {/* TODO (#4): faucet real vía POST /api/devnet/faucet */}
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-foreground"
-          >
-            <Droplets className="size-4" aria-hidden />
-            <span className="hidden sm:inline">Fondos de prueba</span>
-          </button>
+          <FaucetButton />
           <label className="relative inline-flex items-center rounded-lg bg-card text-sm transition-colors hover:bg-secondary">
             <span className="sr-only">Ver la demo como</span>
             <span className="pointer-events-none hidden pl-3 text-muted-foreground sm:inline">Ver como</span>

@@ -7,7 +7,8 @@ export const demoConsortium = {
   miningCompany: "Minera demo (Devnet)",
   status: "OPEN" as const,
   pda: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
-  contractHash: "a3f9c21e8b7d4f6a0e1c2b3d4e5f60718293a4b5c6d7e8f9012345678abcc21e",
+  // SHA-256 real de public/demo/contrato-demo-v1.pdf
+  contractHash: "6d9b647dc6bb683f68fbc81b68762ddfc808b1a108c91103d7ce7bc8f80c40f9",
   deadline: "2026-11-29T18:00:00-03:00",
   requiredLocalBps: 3000,
   members: [
