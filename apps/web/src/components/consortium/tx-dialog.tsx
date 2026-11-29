@@ -136,7 +136,7 @@ function Flow({
   };
 
   return (
-    <div className="glass w-full max-w-md rounded-2xl p-6 motion-safe:animate-[pop-svg_250ms_cubic-bezier(0.16,1,0.3,1)_both]">
+    <div className="glass w-full max-w-md rounded-xs p-6 motion-safe:animate-[pop-svg_250ms_cubic-bezier(0.16,1,0.3,1)_both]">
       {stage === 0 && <Review pending={pending} error={error} onConfirm={start} onClose={onClose} />}
       {stage > 0 && <Progress pending={pending} stage={stage} onClose={onClose} />}
     </div>
@@ -180,7 +180,7 @@ function Review({
       </Dialog.Description>
 
       {pending.amount !== undefined && pending.amount > 0 && (
-        <dl className="flex items-baseline justify-between rounded-xl bg-background/60 px-4 py-3">
+        <dl className="flex items-baseline justify-between rounded-xs bg-background/60 px-4 py-3">
           <dt className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
             Monto
           </dt>
@@ -191,7 +191,7 @@ function Review({
       )}
 
       {pending.lines && pending.lines.length > 0 && (
-        <ul className="flex flex-col gap-1.5 rounded-xl bg-background/60 px-4 py-3 text-sm text-muted-foreground">
+        <ul className="flex flex-col gap-1.5 rounded-xs bg-background/60 px-4 py-3 text-sm text-muted-foreground">
           {pending.lines.map((l) => (
             <li key={l} className="flex items-center gap-2">
               <span className="size-1 shrink-0 rounded-full bg-muted-foreground/60" aria-hidden />
@@ -266,7 +266,7 @@ function Progress({
           <p className="text-sm text-muted-foreground">
             La transacción quedó confirmada en Devnet.
           </p>
-          <div className="flex items-center justify-between rounded-xl bg-background/60 px-4 py-3 text-sm">
+          <div className="flex items-center justify-between rounded-xs bg-background/60 px-4 py-3 text-sm">
             <span className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
               Firma
             </span>

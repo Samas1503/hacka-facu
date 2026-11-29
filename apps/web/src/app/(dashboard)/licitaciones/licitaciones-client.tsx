@@ -71,7 +71,7 @@ function TenderCard({ tender, index }: { tender: DemoTender; index: number }) {
   return (
     <Link
       href={`/licitaciones/${tender.id}`}
-      className="glass reveal group relative flex flex-col gap-4 rounded-2xl p-5 transition-colors hover:border-input"
+      className="glass reveal group relative flex flex-col gap-4 rounded-xs p-5 transition-colors hover:border-input"
       style={{ "--i": index } as React.CSSProperties}
     >
       <div className="flex items-start justify-between gap-3">
@@ -265,7 +265,7 @@ function UploadCard() {
     setDraft((d) => (d ? { ...d, [k]: v } : d));
 
   return (
-    <section className="glass reveal flex flex-col gap-5 rounded-2xl p-5 md:p-6" style={{ "--i": 0 } as React.CSSProperties}>
+    <section className="glass reveal flex flex-col gap-5 rounded-xs p-5 md:p-6" style={{ "--i": 0 } as React.CSSProperties}>
       <div className="flex flex-col gap-1">
         <h2 className="text-[15px] font-medium">Cargar pliego</h2>
         <p className="text-sm text-muted-foreground">
@@ -327,7 +327,7 @@ function UploadCard() {
 
       {phase === "reading" && (
         <div
-          className="flex items-center gap-3 rounded-xl bg-background/60 px-4 py-3"
+          className="flex items-center gap-3 rounded-xs bg-background/60 px-4 py-3"
           role="status"
         >
           <div className="flex items-end gap-1" aria-hidden>
@@ -477,7 +477,7 @@ export function LicitacionesClient() {
   );
 
   if (session.status === "signing-in") {
-    return <div className="mx-auto max-w-6xl"><div className="glass h-64 animate-pulse rounded-2xl" /></div>;
+    return <div className="mx-auto max-w-6xl"><div className="glass h-64 animate-pulse rounded-xs" /></div>;
   }
 
   if (query.error) {
@@ -494,7 +494,7 @@ export function LicitacionesClient() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <header className="reveal flex flex-col gap-1" style={{ "--i": 0 } as React.CSSProperties}>
-        <h1 className="text-2xl font-medium tracking-tight">Licitaciones</h1>
+        <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em]">Licitaciones</h1>
         <p className="text-sm text-muted-foreground">
           Pliegos reales de la API. Cargá uno nuevo o entrá a armar tu consorcio.
         </p>
@@ -504,10 +504,10 @@ export function LicitacionesClient() {
 
       {query.loading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => <div key={i} className="glass h-52 animate-pulse rounded-2xl" />)}
+          {[0, 1, 2].map((i) => <div key={i} className="glass h-52 animate-pulse rounded-xs" />)}
         </div>
       ) : tenders.length === 0 ? (
-        <p className="glass rounded-2xl p-6 text-sm text-muted-foreground">Todavía no hay pliegos cargados.</p>
+        <p className="glass rounded-xs p-6 text-sm text-muted-foreground">Todavía no hay pliegos cargados.</p>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {tenders.map((t, i) => (

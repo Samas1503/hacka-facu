@@ -8,7 +8,7 @@ export const instant = false;
 
 export default function ConsorciosPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl"><div className="glass h-64 animate-pulse rounded-2xl" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-6xl"><div className="glass h-64 animate-pulse rounded-xs" /></div>}>
       <ConsorciosClient />
     </Suspense>
   );

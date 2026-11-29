@@ -55,12 +55,12 @@ export function MineraView() {
   );
 
   if (session.status === "signing-in" || list.loading) {
-    return <div className="glass h-72 animate-pulse rounded-2xl" />;
+    return <div className="glass h-72 animate-pulse rounded-xs" />;
   }
 
   if (awarded.length === 0 || !selected) {
     return (
-      <div className="glass reveal flex max-w-lg flex-col items-center gap-3 rounded-2xl p-8 text-center">
+      <div className="glass reveal flex max-w-lg flex-col items-center gap-3 rounded-xs p-8 text-center">
         <p className="text-sm text-muted-foreground">
           No hay consorcios adjudicados todavía. Cuando una UTE quede AWARDED,
           acá liquidás los certificados y el reparto sale por contrato a cada
@@ -243,7 +243,7 @@ export function MineraView() {
               payments={rows.map((p) => ({ label: p.label, amount: p.amount }))}
             />
             <dl className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl bg-background/60 p-3.5">
+              <div className="rounded-xs bg-background/60 p-3.5">
                 <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
                   Cobrado en total
                 </dt>
@@ -251,7 +251,7 @@ export function MineraView() {
                   <>{formatUsdc(paid)}</>
                 </dd>
               </div>
-              <div className="rounded-xl bg-background/60 p-3.5">
+              <div className="rounded-xs bg-background/60 p-3.5">
                 <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
                   Comisiones de plataforma
                 </dt>

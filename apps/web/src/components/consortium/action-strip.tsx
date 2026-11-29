@@ -74,7 +74,7 @@ export function ActionStrip({
     message = `Esperando la firma de ${pending.map((m) => m.name).join(" y ")}.`;
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl bg-background/60 p-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 rounded-xs bg-background/60 p-4 sm:flex-row sm:items-center">
       <div className="flex items-center gap-3">
         <Clock className="size-5 shrink-0 text-muted-foreground" aria-hidden />
         <div className="flex flex-col">

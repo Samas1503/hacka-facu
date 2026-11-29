@@ -34,7 +34,7 @@ export function CompatibilityPanel({
 
   return (
     <section
-      className="glass reveal flex flex-col gap-4 rounded-2xl p-5"
+      className="glass reveal flex flex-col gap-4 rounded-xs p-5"
       style={{ "--i": 1 } as React.CSSProperties}
     >
       <header className="flex items-baseline justify-between gap-3">
@@ -42,7 +42,7 @@ export function CompatibilityPanel({
         <span className="text-[11px] text-muted-foreground">en vivo</span>
       </header>
 
-      <div className="rounded-xl bg-background/60 px-4 pt-4 pb-3">
+      <div className="rounded-xs bg-background/60 px-4 pt-4 pb-3">
         <RadialTicks
           valueBps={localBps}
           thresholdBps={required}

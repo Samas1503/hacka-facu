@@ -49,12 +49,12 @@ export function SocioView() {
   );
 
   if (session.status === "signing-in" || list.loading) {
-    return <div className="glass h-72 animate-pulse rounded-2xl" />;
+    return <div className="glass h-72 animate-pulse rounded-xs" />;
   }
 
   if (!selected) {
     return (
-      <div className="glass reveal flex max-w-lg flex-col items-center gap-3 rounded-2xl p-8 text-center">
+      <div className="glass reveal flex max-w-lg flex-col items-center gap-3 rounded-xs p-8 text-center">
         <p className="text-sm text-muted-foreground">
           Tu empresa todavía no participa de una UTE adjudicada. Cuando el
           consorcio quede adjudicado, acá ves cada cobro con tu parte exacta.
@@ -84,7 +84,7 @@ export function SocioView() {
   return (
     <div className="flex flex-col gap-4">
       {consortia.length > 1 && (
-        <div className="glass reveal flex flex-wrap items-center gap-2 rounded-2xl p-3">
+        <div className="glass reveal flex flex-wrap items-center gap-2 rounded-xs p-3">
           {consortia.map((c) => (
             <button
               key={c.id}
@@ -229,7 +229,7 @@ export function SocioView() {
         <div className="reveal lg:col-span-2" style={{ "--i": 2 } as React.CSSProperties}>
           <Panel title="Tus números" aside="solo lo tuyo">
             <dl className="flex flex-col gap-3">
-              <div className="rounded-xl bg-background/60 p-3.5">
+              <div className="rounded-xs bg-background/60 p-3.5">
                 <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
                   Cobrado hasta hoy
                 </dt>
@@ -237,7 +237,7 @@ export function SocioView() {
                   <>{formatUsdc(myTotal)}</>
                 </dd>
               </div>
-              <div className="rounded-xl bg-background/60 p-3.5">
+              <div className="rounded-xs bg-background/60 p-3.5">
                 <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
                   Certificados cobrados
                 </dt>
@@ -246,7 +246,7 @@ export function SocioView() {
                 </dd>
               </div>
               {myShare && (
-                <div className="rounded-xl bg-background/60 p-3.5">
+                <div className="rounded-xs bg-background/60 p-3.5">
                   <dt className="text-[10px] font-medium tracking-[0.08em] text-muted-foreground uppercase">
                     Tu participación
                   </dt>

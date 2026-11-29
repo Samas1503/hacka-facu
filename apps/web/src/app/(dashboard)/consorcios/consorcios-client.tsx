@@ -71,10 +71,10 @@ export function ConsorciosClient() {
   if (session.status === "signing-in" || q.loading) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <div className="glass h-24 animate-pulse rounded-2xl" />
+        <div className="glass h-24 animate-pulse rounded-xs" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {[0, 1].map((i) => (
-            <div key={i} className="glass h-48 animate-pulse rounded-2xl" />
+            <div key={i} className="glass h-48 animate-pulse rounded-xs" />
           ))}
         </div>
       </div>
@@ -96,9 +96,9 @@ export function ConsorciosClient() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <header className="glass reveal flex flex-wrap items-end justify-between gap-4 rounded-2xl p-5 md:p-6">
+      <header className="glass reveal flex flex-wrap items-end justify-between gap-4 rounded-xs p-5 md:p-6">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-medium tracking-tight">Consorcios</h1>
+          <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em]">Consorcios</h1>
           <p className="text-sm text-muted-foreground">
             Tus UTEs y su estado on-chain, en Devnet.
           </p>
@@ -113,7 +113,7 @@ export function ConsorciosClient() {
       </header>
 
       {cards.length === 0 ? (
-        <div className="glass reveal flex flex-col items-center gap-3 rounded-2xl p-8 text-center">
+        <div className="glass reveal flex flex-col items-center gap-3 rounded-xs p-8 text-center">
           <p className="text-sm text-muted-foreground">
             Todavía no participás de ningún consorcio. Entrá a una licitación y
             armá tu UTE desde la sala.
@@ -137,7 +137,7 @@ export function ConsorciosClient() {
               <Link
                 key={c.id}
                 href={`/consorcios/${c.id}`}
-                className="glass reveal group flex flex-col gap-4 rounded-2xl p-5 transition-transform duration-300 ease-out hover:-translate-y-0.5"
+                className="glass reveal group flex flex-col gap-4 rounded-xs p-5 transition-transform duration-300 ease-out hover:-translate-y-0.5"
                 style={{ "--i": i + 1 } as React.CSSProperties}
               >
                 <div className="flex items-start justify-between gap-3">

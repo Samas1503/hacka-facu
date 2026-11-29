@@ -73,7 +73,7 @@ export function HashVerifier({
         onDragLeave={() => setDrag(false)}
         onDrop={onDrop}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-7 text-center transition-colors print:hidden",
+          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xs border border-dashed px-4 py-7 text-center transition-colors print:hidden",
           drag
             ? "border-action bg-action/10"
             : "border-border bg-background/40 hover:border-muted-foreground/50 hover:bg-background/70",

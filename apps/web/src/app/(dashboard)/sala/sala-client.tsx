@@ -335,7 +335,7 @@ export function SalaClient() {
   }
 
   if (session.status === "signing-in" || tendersQuery.loading || companiesQuery.loading || !tender) {
-    return <div className="mx-auto max-w-[1500px]"><div className="glass h-96 animate-pulse rounded-2xl" /></div>;
+    return <div className="mx-auto max-w-[1500px]"><div className="glass h-96 animate-pulse rounded-xs" /></div>;
   }
   const firstError = tendersQuery.error ?? tenderQuery.error ?? companiesQuery.error;
   if (firstError) {
@@ -371,7 +371,7 @@ export function SalaClient() {
   return (
     <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
       <section
-        className="glass reveal flex flex-col gap-3 rounded-2xl p-5 md:p-6"
+        className="glass reveal flex flex-col gap-3 rounded-xs p-5 md:p-6"
         style={{ "--i": 0 } as React.CSSProperties}
       >
         <Link
@@ -383,7 +383,7 @@ export function SalaClient() {
         </Link>
         <div className="flex flex-col gap-2 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-medium tracking-tight">Sala de Armado</h1>
+            <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em]">Sala de Armado</h1>
             <p className="text-sm text-muted-foreground">
               {consortiumNameFromTender(tender)}
             </p>
@@ -450,10 +450,10 @@ export function SalaClient() {
       </div>
 
       <section
-        className="glass reveal flex flex-col gap-4 rounded-2xl p-5 md:p-6"
+        className="glass reveal flex flex-col gap-4 rounded-xs p-5 md:p-6"
         style={{ "--i": 3 } as React.CSSProperties}
       >
-        {error && <p role="alert" className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{error}</p>}
+        {error && <p role="alert" className="rounded-xs bg-bad/10 px-4 py-3 text-sm text-bad">{error}</p>}
         {tx === "idle" && (
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <ul className="flex flex-col gap-1.5 sm:grid sm:grid-cols-2 sm:gap-x-6">
@@ -497,7 +497,7 @@ export function SalaClient() {
         )}
 
         {tx === "confirm" && (
-          <div className="flex flex-col gap-4 rounded-xl bg-background/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 rounded-xs bg-background/60 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-1">
               <p className="flex items-center gap-2 text-sm font-medium">
                 <ShieldCheck className="size-4 text-gold" aria-hidden />
@@ -534,7 +534,7 @@ export function SalaClient() {
 
         {(tx === "preparing" || tx === "signing" || tx === "confirming") && (
           <div
-            className="flex items-center gap-3 rounded-xl bg-background/60 px-4 py-3"
+            className="flex items-center gap-3 rounded-xs bg-background/60 px-4 py-3"
             role="status"
           >
             <span
@@ -548,7 +548,7 @@ export function SalaClient() {
         )}
 
         {tx === "done" && (
-          <p className="flex items-center gap-2 rounded-xl bg-ok/10 px-4 py-3 text-sm text-ok">
+          <p className="flex items-center gap-2 rounded-xs bg-ok/10 px-4 py-3 text-sm text-ok">
             <Check className="size-4" aria-hidden />
             Consorcio creado en Devnet. Llevándote al detalle…
           </p>

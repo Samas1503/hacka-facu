@@ -90,7 +90,7 @@ export function TxSteps({
   const idx = STEPS.findIndex((s) => s.phase === phase);
   const done = phase === "done";
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-background/60 p-3.5">
+    <div className="flex flex-col gap-2 rounded-xs bg-background/60 p-3.5">
       <ul className="flex flex-col gap-1.5" aria-live="polite">
         {STEPS.map((s, i) => {
           const state = done || i < idx ? "done" : i === idx ? "now" : "next";

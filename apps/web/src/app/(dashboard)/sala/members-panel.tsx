@@ -204,7 +204,7 @@ export function MembersPanel({
 
   return (
     <section
-      className="glass reveal flex flex-col gap-4 rounded-2xl p-5"
+      className="glass reveal flex flex-col gap-4 rounded-xs p-5"
       style={{ "--i": 0 } as React.CSSProperties}
     >
       <header className="flex items-baseline justify-between gap-3">
@@ -246,7 +246,7 @@ export function MembersPanel({
           return (
             <li
               key={m.company.id}
-              className="flex flex-col gap-2.5 rounded-xl bg-background/60 p-3"
+              className="flex flex-col gap-2.5 rounded-xs bg-background/60 p-3"
             >
               <div className="flex items-center gap-2">
                 <span
@@ -354,7 +354,7 @@ export function MembersPanel({
           Agregar empresa verificada
         </button>
         {pickerOpen && (
-          <ul className="absolute right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-xl border border-border bg-popover p-1 shadow-xl">
+          <ul className="absolute right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-xs border border-border bg-popover p-1 shadow-xl">
             {available.map((c) => (
               <li key={c.id}>
                 <button
@@ -422,7 +422,7 @@ export function MembersPanel({
         </label>
       </div>
 
-      <div className="flex flex-col gap-2 rounded-xl bg-background/60 p-3">
+      <div className="flex flex-col gap-2 rounded-xs bg-background/60 p-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-medium">
             Reserva para gastos comunes

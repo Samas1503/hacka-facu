@@ -17,8 +17,8 @@ export default function LicitacionDetailPage({
     <Suspense
       fallback={
         <div className="mx-auto flex max-w-6xl flex-col gap-4">
-          <div className="glass h-36 animate-pulse rounded-2xl" />
-          <div className="glass h-72 animate-pulse rounded-2xl" />
+          <div className="glass h-36 animate-pulse rounded-xs" />
+          <div className="glass h-72 animate-pulse rounded-xs" />
         </div>
       }
     >
