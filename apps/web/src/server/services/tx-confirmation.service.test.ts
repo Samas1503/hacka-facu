@@ -115,4 +115,42 @@ describe("TxConfirmationService idempotencia y retries", () => {
     expect(calls).toEqual([SIGNATURE]);
     expect((await store.findTxBySignature(SIGNATURE))?.status).toBe("MISMATCH");
   });
+
+  it("persiste el evento decodificado con bigint convertidos a string (tx_log es JSONB)", async () => {
+    const store = new InMemoryConsortiaStore();
+    const event: VerifiedEvent = {
+      ...verifiedEvent(),
+      data: {
+        amount: BigInt(10_000_000),
+        deadlineTs: BigInt(1_800_000_000),
+        shares: [{ wallet: "w1", amount: BigInt(5_000) }],
+        label: "CERT-001",
+      },
+    };
+    const service = new TxConfirmationService(
+      store,
+      verifierReturning(event, []),
+      new MemoryAuditLog(),
+    );
+
+    const response = await service.confirm(
+      { signature: SIGNATURE, kind: "CREATE_CONSORTIUM", entityId: "consortium-id" },
+      ACTOR,
+    );
+    expect(response.status).toBe("CONFIRMED");
+
+    const stored = await store.findTxBySignature(SIGNATURE);
+    // JSONB serializa con JSON.stringify: un bigint suelto rompía con
+    // "Do not know how to serialize a BigInt" (500 en /api/tx/confirm).
+    expect(() => JSON.stringify(stored?.event)).not.toThrow();
+    const roundTripped = JSON.parse(JSON.stringify(stored?.event)) as {
+      data: Record<string, unknown>;
+    };
+    expect(roundTripped.data).toEqual({
+      amount: "10000000",
+      deadlineTs: "1800000000",
+      shares: [{ wallet: "w1", amount: "5000" }],
+      label: "CERT-001",
+    });
+  });
 });

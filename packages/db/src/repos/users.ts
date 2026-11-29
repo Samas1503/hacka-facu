@@ -36,9 +36,16 @@ export function usersRepo(db: DbOrTx) {
         .onConflictDoUpdate({
           target: users.wallet,
           set: {
-            role: input.role ?? "user",
-            displayName: input.displayName ?? null,
-            isDemoMinera: input.isDemoMinera ?? false,
+            // No resetear flags/roles operativos en un login común: solo se
+            // actualizan los campos que el caller especifica explícitamente;
+            // el resto conserva lo que ya estaba en la fila.
+            ...(input.role !== undefined ? { role: input.role } : {}),
+            ...(input.displayName !== undefined
+              ? { displayName: input.displayName }
+              : {}),
+            ...(input.isDemoMinera !== undefined
+              ? { isDemoMinera: input.isDemoMinera }
+              : {}),
             updatedAt: new Date(),
           },
         })

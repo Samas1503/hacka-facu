@@ -177,8 +177,8 @@ export function toPublicProfile(
     status: c.status,
     authorityWallet: c.authorityWallet,
     capabilities: c.capabilities,
-    // El detalle (GET /api/companies/:id) la completa con AttestationService.summary.
-    // TODO(#16): incluirla también en el directorio (list).
+    // Las rutas la completan con AttestationService.summary: el detalle
+    // (GET /api/companies/:id) y el directorio (GET /api/companies, #16).
     attestation: null,
   };
   if (revealCuit) profile.cuit = c.cuit;

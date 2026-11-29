@@ -6,6 +6,7 @@ import {
   overrideContainer,
   resetContainer,
 } from "@/server/container";
+import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
 import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
 import { CryptoService } from "@/server/services/crypto.service";
@@ -14,6 +15,7 @@ import { rootHash } from "@/shared/hashing";
 import {
   FakeStorage,
   VALID_CUIT,
+  VALID_CUIT_2,
   WALLET,
   containsBytes,
   fakePdf,
@@ -47,13 +49,16 @@ const attester: Session = {
 
 let storage: FakeStorage;
 let docsStore: InMemoryDocumentsStore;
+let attestationsStore: InMemoryAttestationsStore;
 
 beforeEach(() => {
   storage = new FakeStorage();
   docsStore = new InMemoryDocumentsStore();
+  attestationsStore = new InMemoryAttestationsStore();
   overrideContainer({
     companiesStore: new InMemoryCompaniesStore(),
     documentsStore: docsStore,
+    attestationsStore,
     cryptoService: new CryptoService(randomBytes(32).toString("base64")),
     storageService: storage,
     cuitPepper: "pepper-de-test",
@@ -163,6 +168,48 @@ describe("/api/companies", () => {
 
     const none = await companiesRoute.GET(new Request(`${BASE}/api/companies?verified=true`));
     expect((await none.json()).data.items).toHaveLength(0);
+  });
+
+  it("GET lista expone el estado de la attestation (null si no tiene)", async () => {
+    const id = await createCompany();
+    const expiresAt = new Date("2027-06-01T12:00:00.000Z");
+    await attestationsStore.create({
+      companyId: id,
+      attestationPda: "AttPda111111111111111111111111111111111111",
+      rootHash: "ab".repeat(32),
+      isLocal: true,
+      issuedAt: new Date("2026-06-01T12:00:00.000Z"),
+      expiresAt,
+      issuerWallet: WALLET,
+      txSignature: null,
+    });
+
+    const res = await companiesRoute.GET(new Request(`${BASE}/api/companies`));
+    expect(res.status).toBe(200);
+    const { data } = await res.json();
+    expect(data.items).toHaveLength(1);
+    expect(data.items[0].attestation).toMatchObject({
+      status: "ACTIVE",
+      isLocal: true,
+      expiresAt: expiresAt.toISOString(),
+    });
+
+    // Sin attestation persistida, el campo queda en null (no undefined).
+    const other = await companiesRoute.POST(
+      postJson("/api/companies", {
+        ...createBody,
+        cuit: VALID_CUIT_2,
+        legalName: "Sin Attestation SA",
+      }),
+    );
+    expect(other.status).toBe(200);
+    const again = await companiesRoute.GET(new Request(`${BASE}/api/companies`));
+    const items = (await again.json()).data.items as Array<{
+      legalName: string;
+      attestation: unknown;
+    }>;
+    const sinAttestation = items.find((c) => c.legalName === "Sin Attestation SA");
+    expect(sinAttestation?.attestation).toBeNull();
   });
 
   it("GET /:id: CUIT completo para el miembro, enmascarado para no miembros", async () => {
