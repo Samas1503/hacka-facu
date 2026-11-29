@@ -156,9 +156,26 @@ export class AttestationService {
         : await this.deps.txBuilder.attest(params);
 
     const issuer = this.deps.signer.publicKey();
-    const signature = await this.deps.signer.signAndSend(instructions);
+    // La PDA puede existir on-chain aunque no haya una attestation ACTIVE en BD
+    // (caso típico: una tx previa confirmó pero el request falló antes de
+    // persistir). En ese escenario `attest` usa `init` y falla con
+    // "already in use"; la recuperación correcta es reintentar una sola vez con
+    // `refresh_attestation`. El RPC no normaliza ese error de preflight y un
+    // timeout post-send puede representar la misma situación, por lo que el
+    // fallback aplica a cualquier fallo del ATTEST inicial: si la causa era
+    // otra, el refresh fallará con el error real.
+    let signature: string;
+    let effectiveKind: TxKind = kind;
+    try {
+      signature = await this.deps.signer.signAndSend(instructions);
+    } catch (error) {
+      if (kind !== "ATTEST") throw error;
+      const refreshInstructions = await this.deps.txBuilder.refreshAttestation(params);
+      signature = await this.deps.signer.signAndSend(refreshInstructions);
+      effectiveKind = "REFRESH_ATTEST";
+    }
     await this.deps.verifier.verify(signature, {
-      kind,
+      kind: effectiveKind,
       entity: { attestationPda: pda, signer: issuer },
     });
 
@@ -193,7 +210,8 @@ export class AttestationService {
     });
     await this.deps.companies.setStatus(companyId, "VERIFIED");
     await this.deps.audit.log({
-      action: kind === "REFRESH_ATTEST" ? "ATTESTATION_REFRESH" : "ATTESTATION_APPROVE",
+      action:
+        effectiveKind === "REFRESH_ATTEST" ? "ATTESTATION_REFRESH" : "ATTESTATION_APPROVE",
       actorId: attester.userId,
       actorWallet: attester.wallet,
       entityType: "company",

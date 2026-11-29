@@ -14,11 +14,22 @@ import {
   signTransactionMessageWithSigners,
   type Instruction,
   type KeyPairSigner,
+  type Signature,
 } from "@solana/kit";
 
 import { AppError } from "@/server/errors";
 import type { AttesterSigner } from "@/server/ports/attester-signer";
 import type { SolanaRpcClient } from "./rpc";
+
+const CONFIRMATION_TIMEOUT_MS = 60_000;
+const CONFIRMATION_POLL_INTERVAL_MS = 1_200;
+
+type SignatureConfirmationOptions = {
+  timeoutMs?: number;
+  pollIntervalMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+};
 
 /**
  * Decodifica `ATTESTER_SECRET_KEY` sin incluir jamás su contenido en errores/logs.
@@ -67,6 +78,7 @@ export class SolanaAttesterSigner implements AttesterSigner {
   constructor(
     private readonly rpc: SolanaRpcClient,
     private readonly secretKey: () => string | undefined,
+    private readonly confirmation: SignatureConfirmationOptions = {},
   ) {}
 
   publicKey(): string {
@@ -126,7 +138,51 @@ export class SolanaAttesterSigner implements AttesterSigner {
     );
     // `sendTransaction` devuelve la misma firma de la transacción; la derivada
     // local queda como defensa si un RPC devolviera una forma inesperada.
-    return signature || getSignatureFromTransaction(signed);
+    const sig = signature || getSignatureFromTransaction(signed);
+    await this.waitForConfirmation(sig);
+    return sig;
+  }
+
+  /**
+   * Espera a que la tx sea visible al menos como `confirmed`. `sendTransaction`
+   * solo acepta la tx para propagación: si devolvemos ahí, el verifier corre
+   * inmediatamente después y puede obtener 404 aunque la tx confirme unos
+   * segundos más tarde (race condition vista en approve/revoke en Devnet).
+   */
+  private async waitForConfirmation(sig: Signature): Promise<void> {
+    const timeoutMs = this.confirmation.timeoutMs ?? CONFIRMATION_TIMEOUT_MS;
+    const pollIntervalMs =
+      this.confirmation.pollIntervalMs ?? CONFIRMATION_POLL_INTERVAL_MS;
+    const sleep =
+      this.confirmation.sleep ??
+      ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const now = this.confirmation.now ?? (() => Date.now());
+    const started = now();
+
+    for (;;) {
+      const res = await this.rpc.read((rpc) =>
+        rpc.getSignatureStatuses([sig], { searchTransactionHistory: true }).send(),
+      );
+      const status = res.value[0];
+      if (status?.err) {
+        throw new AppError("CHAIN_MISMATCH", "La transacción falló on-chain", 422, {
+          err: String(status.err),
+        });
+      }
+      if (
+        status?.confirmationStatus === "confirmed" ||
+        status?.confirmationStatus === "finalized"
+      ) {
+        return;
+      }
+      if (now() - started > timeoutMs) {
+        throw new AppError("INTERNAL", "La transacción no confirmó a tiempo", 500, {
+          signature: sig,
+          timeoutMs,
+        });
+      }
+      await sleep(pollIntervalMs);
+    }
   }
 
   private signer(): Promise<KeyPairSigner> {
