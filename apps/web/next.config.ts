@@ -61,6 +61,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   transpilePackages: ["@hacka/db", "@hacka/solana-client"],
   partialPrefetching: true,
+  async redirects() {
+    return [{ source: "/dashboard", destination: "/inicio", permanent: false }];
+  },
   async headers() {
     return [
       {

@@ -544,7 +544,7 @@ export const HERO = {
   titleLines: ["Armá tu UTE minera", "en días, no en meses."],
   subtitle:
     "Verificá a tus socios, firmá en conjunto y cobrá tu parte sola. Sin papeles que se adulteran ni socios que retienen pagos.",
-  primaryCta: { label: "Reclamá tu Pasaporte PyME", href: "/dashboard" } as Cta,
+  primaryCta: { label: "Reclamá tu Pasaporte PyME", href: "/inicio" } as Cta,
   secondaryCta: { label: "Soy operadora: verificar un certificado", href: "/verify/demo" } as Cta,
   caption: `${COMPANY_COUNT} PyMEs · ${VERIFIED_COUNT} verificadas · Jujuy, Salta, Catamarca`,
 } as const;
