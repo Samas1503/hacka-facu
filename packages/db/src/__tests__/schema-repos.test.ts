@@ -429,6 +429,54 @@ describe("schema + repos (PGlite)", () => {
     });
   });
 
+  it("users.upsertByWallet no resetea flags/rol/displayName ausentes en el payload", async () => {
+    const users = usersRepo(db);
+    const wallet = "UpsertFlags11111111111111111111111111111111";
+
+    // Alta completa (como el seed de la minera demo).
+    const created = await users.upsertByWallet({
+      wallet,
+      role: "attester",
+      displayName: "Minera Demo",
+      isDemoMinera: true,
+    });
+    expect(created.isDemoMinera).toBe(true);
+    expect(created.role).toBe("attester");
+
+    // Re-login: el auth upsertea solo { wallet, role } — o incluso solo la
+    // wallet — y los flags operativos tienen que conservarse (bug: la minera
+    // perdía is_demo_minera en cada re-login y /cobros devolvía 403).
+    const relogin = await users.upsertByWallet({ wallet, role: "attester" });
+    expect(relogin.id).toBe(created.id);
+    expect(relogin.isDemoMinera).toBe(true);
+    expect(relogin.displayName).toBe("Minera Demo");
+    expect(relogin.role).toBe("attester");
+
+    const soloWallet = await users.upsertByWallet({ wallet });
+    expect(soloWallet.isDemoMinera).toBe(true);
+    expect(soloWallet.displayName).toBe("Minera Demo");
+    expect(soloWallet.role).toBe("attester");
+
+    // Los campos explícitos sí se actualizan (incluido displayName: null).
+    const explicit = await users.upsertByWallet({
+      wallet,
+      role: "user",
+      displayName: null,
+      isDemoMinera: false,
+    });
+    expect(explicit.role).toBe("user");
+    expect(explicit.displayName).toBeNull();
+    expect(explicit.isDemoMinera).toBe(false);
+
+    // Alta nueva sin campos opcionales: defaults del insert.
+    const fresh = await users.upsertByWallet({
+      wallet: "UpsertFresh111111111111111111111111111111111",
+    });
+    expect(fresh.role).toBe("user");
+    expect(fresh.displayName).toBeNull();
+    expect(fresh.isDemoMinera).toBe(false);
+  });
+
   it("seed es idempotente (sin attestations, PENDING_VERIFICATION)", async () => {
     process.env.CUIT_PEPPER ??= "test-pepper-for-pglite-seed-only";
 

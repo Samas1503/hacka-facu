@@ -10,6 +10,7 @@ import type { AuditLog } from "@/server/ports/audit";
 import type { ConsortiaStore } from "@/server/ports/consortia";
 import type { ConfirmTxResponse } from "@/shared/api/tx";
 import type { TxKind } from "@/shared/domain";
+import { jsonSafe } from "@/shared/json-safe";
 
 export type ConfirmActor = {
   userId: string;
@@ -151,7 +152,9 @@ export class TxConfirmationService {
       event: {
         kind: event.kind,
         accounts: event.accounts,
-        data: event.data,
+        // El evento decodificado trae bigint (montos u64/u128, timestamps);
+        // tx_log es JSONB y fallaría con "Do not know how to serialize a BigInt".
+        data: jsonSafe(event.data),
         blockTime: event.blockTime,
       },
     });

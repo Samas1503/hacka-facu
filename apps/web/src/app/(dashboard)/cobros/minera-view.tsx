@@ -93,10 +93,10 @@ export function MineraView() {
         {
           method: "POST",
           body: {
-            action: "payment",
             reference:
               reference.trim() || `CERT-${String(rows.length + 1).padStart(3, "0")}`,
-            amountUsdc: parsed.toFixed(2),
+            // La API espera unidades mínimas de USDC (6 decimales) en string.
+            amount: BigInt(Math.round(parsed * 1_000_000)).toString(),
           },
         },
       );
