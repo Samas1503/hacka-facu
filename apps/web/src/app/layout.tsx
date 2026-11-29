@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -21,6 +21,11 @@ export const metadata: Metadata = {
   },
   description:
     "Armá tu UTE minera en horas: pasaporte KYB verificable, contrato asistido por IA, Fondo Común en escrow y cobros divididos al instante.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0C0C0D",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
