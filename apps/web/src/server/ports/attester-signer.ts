@@ -4,6 +4,9 @@
 export interface AttesterSigner {
   /** Pubkey del attester (base58) == `config.attester` on-chain. */
   publicKey(): string;
-  /** Firma con la keypair del attester, envía y devuelve la signature. */
+  /**
+   * Firma con la keypair del attester, envía y devuelve la signature solo
+   * cuando la tx ya alcanzó al menos `confirmed` (el verifier corre enseguida).
+   */
   signAndSend(instructions: unknown[]): Promise<string>;
 }
