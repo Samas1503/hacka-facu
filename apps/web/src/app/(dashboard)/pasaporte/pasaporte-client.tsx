@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { OnchainLink } from "@/components/brand/onchain-link";
 import { StatusBadge } from "@/components/brand/status-badge";
+import { Select } from "@/components/ui/select";
 import { useRole } from "@/components/layout/role-context";
 import { apiErrorMessage, apiFetch } from "@/lib/api-client";
 import { useApiQuery } from "@/lib/use-api-query";
@@ -134,11 +135,14 @@ export function PasaporteClient() {
         <form onSubmit={upload} className="mt-6 grid gap-3 sm:grid-cols-2">
           <label className="text-sm">
             Tipo
-            <select name="docType" required className={inputCls} defaultValue={required.find((t) => !items.some((d) => d.docType === t)) ?? "AFIP_LIBRE_DEUDA"}>
-              {Object.entries(DOC_LABEL).map(([v, l]) => (
-                <option key={v} value={v}>{l}</option>
-              ))}
-            </select>
+            <Select
+              name="docType"
+              required
+              aria-label="Tipo de documento"
+              defaultValue={required.find((t) => !items.some((d) => d.docType === t)) ?? "AFIP_LIBRE_DEUDA"}
+              options={Object.entries(DOC_LABEL).map(([value, label]) => ({ value, label }))}
+              className="mt-1 flex w-full"
+            />
           </label>
           <label className="text-sm">
             PDF (máx. 4 MB)

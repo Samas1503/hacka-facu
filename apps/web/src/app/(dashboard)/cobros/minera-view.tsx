@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { OnchainLink } from "@/components/brand/onchain-link";
 import { Panel } from "@/components/brand/panel";
+import { Select } from "@/components/ui/select";
 import { useRole } from "@/components/layout/role-context";
 import { TxSteps } from "./tx-sim";
 import { apiErrorMessage } from "@/lib/api-client";
@@ -128,18 +129,13 @@ export function MineraView() {
           title="Liquidar certificado"
           aside={
             awarded.length > 1 ? (
-              <select
-                value={selected.id}
-                onChange={(e) => setConsortiumId(e.target.value)}
+              <Select
                 aria-label="Consorcio adjudicado"
-                className="rounded-md border border-input bg-card px-2 py-1 text-xs"
-              >
-                {awarded.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                value={selected.id}
+                onValueChange={setConsortiumId}
+                options={awarded.map((c) => ({ value: c.id, label: c.name }))}
+                className="px-2 py-1 text-xs"
+              />
             ) : (
               selected.name
             )
