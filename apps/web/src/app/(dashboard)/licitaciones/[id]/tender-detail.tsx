@@ -22,6 +22,7 @@ import { useApiQuery } from "@/lib/use-api-query";
 import { GetTenderResponse, type TenderDetail as ApiTenderDetail } from "@/shared/api/tenders";
 import { useRole } from "@/components/layout/role-context";
 import type { DemoTender } from "@/shared/mocks/sala";
+import { PartnerMatches } from "./partner-matches";
 
 /** La API anida los requisitos; el detalle visual los espera planos. */
 function apiToDemoTender(t: ApiTenderDetail): DemoTender {
@@ -162,6 +163,8 @@ export function TenderDetailClient({ id }: { id: string }) {
           </Link>
         </div>
       </section>
+
+      <PartnerMatches tender={tender} />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <Panel

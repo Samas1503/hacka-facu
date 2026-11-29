@@ -81,6 +81,9 @@ export function SalaClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const licitacion = searchParams.get("licitacion");
+  // Viene del matcheo de socios: /sala?licitacion=…&socios=id1,id2&bps=4500,3500
+  const presetIds = searchParams.get("socios")?.split(",").filter(Boolean) ?? [];
+  const presetBps = searchParams.get("bps")?.split(",").map(Number) ?? [];
   const { role, session } = useRole();
 
   const tendersQuery = useApiQuery(`tenders:${session.authVersion}`, () =>
@@ -154,11 +157,19 @@ export function SalaClient() {
 
   useEffect(() => {
     if (members.length > 0 || directory.length === 0) return;
-    const seeded = seedMembers(directory);
+    const preset = presetIds
+      .map((id, i) => {
+        const company = directory.find((c) => c.id === id);
+        return company ? { company, bps: presetBps[i] ?? 0 } : null;
+      })
+      .filter((m): m is SalaMember => m !== null);
+    const presetOk = preset.length >= 2 && preset.reduce((a, m) => a + m.bps, 0) === 10000;
+    const seeded = presetOk ? preset : seedMembers(directory);
     if (seeded.length > 0) {
       setMembers(seeded);
       setRepresentativeId(seeded[0].company.id);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el preset se lee una sola vez al montar
   }, [directory, members.length]);
 
   const localBps = members
