@@ -47,6 +47,19 @@ function attesterPublicKeyBytes(secretKey: Uint8Array): Uint8Array {
   return secretKey.slice(32, 64);
 }
 
+function withTransactionSigner(ix: Instruction, signer: KeyPairSigner): Instruction {
+  if (!ix.accounts) return ix;
+  let changed = false;
+  const accounts = ix.accounts.map((account) => {
+    if (account.address === signer.address && "signer" in account) {
+      changed = true;
+      return Object.freeze({ ...account, signer });
+    }
+    return account;
+  });
+  return changed ? Object.freeze({ ...ix, accounts }) : ix;
+}
+
 /** Firmante real del attester. Es el único módulo que materializa la secret key. */
 export class SolanaAttesterSigner implements AttesterSigner {
   private signerPromise?: Promise<KeyPairSigner>;
@@ -72,8 +85,8 @@ export class SolanaAttesterSigner implements AttesterSigner {
       throw new AppError("VALIDATION", "No hay instrucciones para firmar");
     }
     const signer = await this.signer();
-    const typedInstructions = instructions as Instruction[];
-    for (const ix of typedInstructions) {
+    const builtInstructions = instructions as Instruction[];
+    for (const ix of builtInstructions) {
       const first = ix.accounts?.[0];
       if (first && "address" in first && first.address !== signer.address) {
         throw new AppError("CHAIN_MISMATCH", "La instrucción no es del attester configurado", 422, {
@@ -82,6 +95,14 @@ export class SolanaAttesterSigner implements AttesterSigner {
         });
       }
     }
+    // SolanaTxBuilder no puede materializar la secret key (ese es el límite de
+    // responsabilidad de este módulo) y por eso construye la cuenta attester con
+    // un noop signer. Antes de componer la transacción reemplazamos ese noop por
+    // la misma instancia de KeyPairSigner usada como fee payer: Kit exige una
+    // única instancia signer por address dentro de una transacción.
+    const typedInstructions = builtInstructions.map((ix) =>
+      withTransactionSigner(ix, signer),
+    );
 
     const { value: latestBlockhash } = await this.rpc.read((rpc) =>
       rpc.getLatestBlockhash({ commitment: "confirmed" }).send(),

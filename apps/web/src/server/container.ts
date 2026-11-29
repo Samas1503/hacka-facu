@@ -45,7 +45,11 @@ import { DrizzleRateLimiter } from "@/server/ports/drizzle/rate-limit";
 import { DrizzleUsersStore } from "@/server/ports/drizzle/users";
 import { AuthService } from "@/server/services/auth.service";
 import { CompanyService } from "@/server/services/company.service";
-import { ConsortiumService } from "@/server/services/consortium.service";
+import {
+  ConsortiumService,
+  type ConsortiumReconciliationPort,
+  type ConsortiumReconciliationSnapshot,
+} from "@/server/services/consortium.service";
 import {
   EmptyAttestationsReader,
   EmptyTendersReader,
@@ -525,6 +529,7 @@ export function getConsortiumService(): ConsortiumService {
       getAuditLog(),
       getContractsStore(),
       getUsersStore(),
+      getConsortiumReconciliationPort(),
     );
   }
   return consortiumService;
@@ -659,6 +664,51 @@ function registerPaymentTxHandlers(svc: TxConfirmationService): void {
   );
 }
 
+
+let consortiumReconciliationPort: ConsortiumReconciliationPort | undefined;
+
+/**
+ * Port acotado para verify público. Lee el último run targeted persistido y
+ * cachea runs disparados por esta instancia (útil en dev/in-memory y en warm
+ * serverless). `reconciliationRepo` aún no expone latestByEntity; acotamos el
+ * scan a runs recientes, suficiente para el volumen de demo y sin tocar packages/db.
+ */
+function getConsortiumReconciliationPort(): ConsortiumReconciliationPort | undefined {
+  if (chainAdapter() !== "solana") return undefined;
+  if (!consortiumReconciliationPort) {
+    const memorySnapshots = new Map<string, ConsortiumReconciliationSnapshot>();
+    consortiumReconciliationPort = {
+      async latestConsortiumSnapshot(consortiumId) {
+        if (dbBacked()) {
+          const rows = await reconciliationRepo(getAppDb()).listRecent(1_000);
+          const row = rows.find(
+            (candidate) =>
+              candidate.scope === "consortium" &&
+              candidate.entityId === consortiumId &&
+              candidate.finishedAt != null,
+          );
+          if (row) {
+            const snapshot = {
+              mismatches: row.mismatches,
+              finishedAt: row.finishedAt,
+            };
+            memorySnapshots.set(consortiumId, snapshot);
+            return snapshot;
+          }
+        }
+        return memorySnapshots.get(consortiumId) ?? null;
+      },
+      async reconcileConsortium(consortiumId) {
+        const result = await getReconciliationService().reconcileConsortium(consortiumId);
+        const snapshot = { mismatches: result.mismatches, finishedAt: new Date() };
+        memorySnapshots.set(consortiumId, snapshot);
+        return snapshot;
+      },
+    };
+  }
+  return consortiumReconciliationPort;
+}
+
 /** Servicio de reconciliación real. Solo existe en modo solana; en fake devuelve error ruidoso al usarlo. */
 export function getReconciliationService(): SolanaReconciliationService {
   if (chainAdapter() !== "solana") {
@@ -768,6 +818,7 @@ export function resetContainer(): void {
   fakeSingleton = undefined;
   solanaChain = undefined;
   reconciliationService = undefined;
+  consortiumReconciliationPort = undefined;
   memoryStores = undefined;
   memoryTendersStore = undefined;
   memoryContractsStore = undefined;

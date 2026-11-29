@@ -70,6 +70,22 @@ export interface PrepareTxOptions {
   awarded?: boolean;
 }
 
+
+export type ConsortiumReconciliationSnapshot = {
+  mismatches: number;
+  finishedAt: Date | null;
+};
+
+/** Lectura/ejecución de reconciliación para el verify público (checkeo-datos §6-§7). */
+export interface ConsortiumReconciliationPort {
+  latestConsortiumSnapshot(
+    consortiumId: string,
+  ): Promise<ConsortiumReconciliationSnapshot | null>;
+  reconcileConsortium(
+    consortiumId: string,
+  ): Promise<ConsortiumReconciliationSnapshot>;
+}
+
 /** Consorcios: borrador, compatibilidad y prepare tx (clases.md §2). */
 export class ConsortiumService {
   constructor(
@@ -84,6 +100,7 @@ export class ConsortiumService {
     private readonly users?: {
       findById(id: string): Promise<{ isDemoMinera: boolean } | null>;
     },
+    private readonly reconciliation?: ConsortiumReconciliationPort,
   ) {}
 
   async createDraft(
@@ -414,22 +431,57 @@ export class ConsortiumService {
     }
 
     const txs = await this.store.listTxByEntity(consortium.id);
-    const mismatches = txs.filter((t) => t.status === "MISMATCH").length;
     const tender = consortium.tenderId
       ? await this.tenders.findById(consortium.tenderId)
       : null;
 
+    // `chainVerified` describe reconciliación BD ↔ cadena, no el historial de
+    // intentos de tx/confirm. En modo Solana usamos el último run persistido y,
+    // si está viejo (>5min) o no hay snapshot recuperable, reconciliamos este
+    // consorcio antes de responder (checkeo-datos.md §6).
+    let effectiveConsortium = consortium;
+    let snapshot = this.reconciliation
+      ? await this.reconciliation.latestConsortiumSnapshot(consortium.id)
+      : null;
+    const reconciledAt = consortium.lastReconciledAt;
+    const reconciliationAgeMs = reconciledAt
+      ? Date.now() - reconciledAt.getTime()
+      : Number.POSITIVE_INFINITY;
+    if (
+      this.reconciliation &&
+      (!snapshot || !reconciledAt || reconciliationAgeMs > 5 * 60 * 1000)
+    ) {
+      snapshot = await this.reconciliation.reconcileConsortium(consortium.id);
+      effectiveConsortium =
+        (await this.store.findById(consortium.id)) ?? effectiveConsortium;
+    }
+
+    let mismatches: number;
+    let chainVerified: boolean;
+    if (snapshot) {
+      mismatches = snapshot.mismatches;
+      chainVerified = mismatches === 0 && effectiveConsortium.status !== "DRAFT";
+    } else {
+      // Fallback de desarrollo con FakeChain (sin reconciliation_runs reales).
+      // En modo solana el puerto anterior siempre está cableado por container.
+      mismatches = txs.filter((t) => t.status === "MISMATCH").length;
+      chainVerified = mismatches === 0 && effectiveConsortium.status !== "DRAFT";
+    }
+
+    const lastReconciledAt =
+      effectiveConsortium.lastReconciledAt ?? snapshot?.finishedAt ?? null;
+
     return {
-      consortiumPda: consortium.consortiumPda!,
-      name: consortium.name,
+      consortiumPda: effectiveConsortium.consortiumPda!,
+      name: effectiveConsortium.name,
       tenderTitle: tender?.title ?? null,
-      status: consortium.status,
-      fundTotal: consortium.fundTotal.toString(),
-      localShareBps: consortium.localShareBps,
-      contractHash: consortium.contractHash,
-      deadlineAt: consortium.deadlineAt?.toISOString() ?? null,
-      fundVault: consortium.fundVault ?? null,
-      bidGuaranteePolicy: consortium.bidGuaranteePolicy ?? null,
+      status: effectiveConsortium.status,
+      fundTotal: effectiveConsortium.fundTotal.toString(),
+      localShareBps: effectiveConsortium.localShareBps,
+      contractHash: effectiveConsortium.contractHash,
+      deadlineAt: effectiveConsortium.deadlineAt?.toISOString() ?? null,
+      fundVault: effectiveConsortium.fundVault ?? null,
+      bidGuaranteePolicy: effectiveConsortium.bidGuaranteePolicy ?? null,
       members: memberViews,
       txs: txs.map((t) => ({
         signature: t.signature,
@@ -437,8 +489,8 @@ export class ConsortiumService {
         status: t.status,
         verifiedAt: t.verifiedAt.toISOString(),
       })),
-      chainVerified: mismatches === 0 && consortium.status !== "DRAFT",
-      lastReconciledAt: consortium.lastReconciledAt?.toISOString() ?? null,
+      chainVerified,
+      lastReconciledAt: lastReconciledAt?.toISOString() ?? null,
       mismatches,
     };
   }

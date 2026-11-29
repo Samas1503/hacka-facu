@@ -307,7 +307,7 @@ export class SolanaChainVerifier implements ChainVerifier {
     }
     if (accounts.consortium) {
       const consortiumAddress = address(String(accounts.consortium));
-      const [expectedFundVault, expectedReserveVault, eventAuthority] = await Promise.all([
+      const [[expectedFundVault], [expectedReserveVault], [eventAuthority]] = await Promise.all([
         findFundVaultPda(consortiumAddress, { programAddress: this.programId }),
         findReserveVaultPda(consortiumAddress, { programAddress: this.programId }),
         findEventAuthorityPda({ programAddress: this.programId }),
