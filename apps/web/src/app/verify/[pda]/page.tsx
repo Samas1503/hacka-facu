@@ -53,12 +53,12 @@ function VerifySkeleton() {
       aria-busy="true"
       aria-label="Verificando contra Solana"
     >
-      <div className="glass h-40 rounded-2xl" />
+      <div className="glass h-40 rounded-xs" />
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="glass h-64 rounded-2xl md:col-span-2" />
-        <div className="glass h-64 rounded-2xl" />
+        <div className="glass h-64 rounded-xs md:col-span-2" />
+        <div className="glass h-64 rounded-xs" />
       </div>
-      <div className="glass h-52 rounded-2xl" />
+      <div className="glass h-52 rounded-xs" />
     </div>
   );
 }

@@ -91,7 +91,7 @@ export function AttesterPanel() {
   if (role.kind !== "attester") {
     return (
       <div className="mx-auto grid max-w-6xl place-items-center py-16">
-        <section className="glass reveal flex max-w-md flex-col items-center gap-4 rounded-2xl p-8 text-center">
+        <section className="glass reveal flex max-w-md flex-col items-center gap-4 rounded-xs p-8 text-center">
           <span className="grid size-12 place-items-center rounded-full bg-gold/12 text-gold">
             <ShieldCheck className="size-6" aria-hidden />
           </span>
@@ -118,13 +118,13 @@ export function AttesterPanel() {
   if (session.status === "signing-in" || q.loading) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <div className="glass h-28 animate-pulse rounded-2xl" />
+        <div className="glass h-28 animate-pulse rounded-xs" />
         <div className="grid gap-4 md:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="glass h-52 animate-pulse rounded-2xl" />
+            <div key={i} className="glass h-52 animate-pulse rounded-xs" />
           ))}
         </div>
-        <div className="glass h-72 animate-pulse rounded-2xl" />
+        <div className="glass h-72 animate-pulse rounded-xs" />
       </div>
     );
   }
@@ -189,9 +189,9 @@ export function AttesterPanel() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <section className="glass reveal flex flex-col gap-1.5 rounded-2xl p-5 md:p-6">
+      <section className="glass reveal flex flex-col gap-1.5 rounded-xs p-5 md:p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-medium tracking-tight text-balance">
+          <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em] text-balance">
             Verificación de empresas
           </h1>
           <StatusBadge status="PENDING" />
@@ -323,7 +323,7 @@ export function AttesterPanel() {
       {notice && (
         <p
           role="status"
-          className="glass reveal flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm text-muted-foreground"
+          className="glass reveal flex items-center gap-2.5 rounded-xs px-4 py-3 text-sm text-muted-foreground"
         >
           <CircleCheck className="size-4 shrink-0 text-ok" aria-hidden />
           {notice}
@@ -350,7 +350,7 @@ export function AttesterPanel() {
                     }}
                     aria-current={active ? "true" : undefined}
                     className={cn(
-                      "flex w-full flex-col gap-1.5 rounded-xl border p-3.5 text-left transition-colors",
+                      "flex w-full flex-col gap-1.5 rounded-xs border p-3.5 text-left transition-colors",
                       active
                         ? "border-gold/40 bg-secondary/60"
                         : "border-transparent bg-background/60 hover:bg-secondary/40",
@@ -405,7 +405,7 @@ export function AttesterPanel() {
               );
             })}
             {pending.length === 0 && (
-              <li className="rounded-xl bg-background/60 p-4 text-sm text-muted-foreground">
+              <li className="rounded-xs bg-background/60 p-4 text-sm text-muted-foreground">
                 Cola vacía. Cuando una PyME termine su onboarding va a aparecer
                 acá, de la más antigua a la más nueva.
               </li>
@@ -424,7 +424,7 @@ export function AttesterPanel() {
                   </h3>
                   <StatusBadge status="VERIFIED" />
                 </div>
-                <div className="flex flex-col gap-3 rounded-xl border border-ok/25 bg-ok/8 p-4">
+                <div className="flex flex-col gap-3 rounded-xs border border-ok/25 bg-ok/8 p-4">
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
                     <HashChip value={approved.rootHash} label="root_hash" />
                     <OnchainLink value={approved.attestationPda}>
@@ -524,7 +524,7 @@ export function AttesterPanel() {
                   </div>
                   {revoking && (
                     <form
-                      className="flex flex-col gap-2 rounded-xl bg-background/60 p-3 sm:flex-row sm:items-center"
+                      className="flex flex-col gap-2 rounded-xs bg-background/60 p-3 sm:flex-row sm:items-center"
                       onSubmit={(e) => {
                         e.preventDefault();
                         void handleRevoke(v);
@@ -584,7 +584,7 @@ export function AttesterPanel() {
             {reconRuns.map((run) => (
               <li
                 key={run.id}
-                className="flex flex-col gap-2.5 rounded-xl bg-background/60 p-3.5"
+                className="flex flex-col gap-2.5 rounded-xs bg-background/60 p-3.5"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <span className="text-xs text-muted-foreground">

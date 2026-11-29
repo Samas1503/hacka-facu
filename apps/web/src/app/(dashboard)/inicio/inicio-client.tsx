@@ -125,10 +125,10 @@ export function InicioClient() {
   if (session.status === "signing-in" || q.loading) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <div className="glass h-40 animate-pulse rounded-2xl" />
+        <div className="glass h-40 animate-pulse rounded-xs" />
         <div className="grid gap-4 md:grid-cols-3">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="glass h-64 animate-pulse rounded-2xl" />
+            <div key={i} className="glass h-64 animate-pulse rounded-xs" />
           ))}
         </div>
       </div>
@@ -149,8 +149,8 @@ export function InicioClient() {
   if (!q.data.consortium) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <section className="glass reveal flex flex-col items-start gap-3 rounded-2xl p-6">
-          <h1 className="text-2xl font-medium tracking-tight text-balance">
+        <section className="glass reveal flex flex-col items-start gap-3 rounded-xs p-6">
+          <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em] text-balance">
             Todavía no participás de ningún consorcio
           </h1>
           <p className="max-w-xl text-sm text-muted-foreground">
@@ -182,11 +182,11 @@ export function InicioClient() {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <section className="glass reveal flex flex-col gap-6 rounded-2xl p-5 md:p-6">
+      <section className="glass reveal flex flex-col gap-6 rounded-xs p-5 md:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-medium tracking-tight text-balance">
+              <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em] text-balance">
                 {c.name}
               </h1>
               <StatusBadge status={c.status} />

@@ -94,12 +94,12 @@ export function DetailLoader({ id }: { id: string }) {
     apiFetch(`/api/consortia/${id}`, GetConsortiumResponse),
   );
   if (session.status === "signing-in" || q.loading) {
-    return <div className="mx-auto max-w-6xl"><div className="glass h-64 animate-pulse rounded-2xl" /></div>;
+    return <div className="mx-auto max-w-6xl"><div className="glass h-64 animate-pulse rounded-xs" /></div>;
   }
   if (q.error || !q.data) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <section className="glass flex flex-col items-start gap-3 rounded-2xl p-5 md:p-6">
+        <section className="glass flex flex-col items-start gap-3 rounded-xs p-5 md:p-6">
           <h1 className="text-xl font-medium tracking-tight">No pudimos cargar el consorcio</h1>
           <p className="text-sm text-bad">{q.error?.message ?? "No existe o no tenés acceso"}</p>
           <Link href="/consorcios" className="rounded-lg bg-secondary px-4 py-2.5 text-sm font-medium hover:bg-track">Ver mis consorcios</Link>

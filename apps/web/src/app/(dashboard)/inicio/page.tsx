@@ -8,7 +8,7 @@ export const instant = false;
 
 export default function InicioPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl"><div className="glass h-72 animate-pulse rounded-2xl" /></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-6xl"><div className="glass h-72 animate-pulse rounded-xs" /></div>}>
       <InicioClient />
     </Suspense>
   );

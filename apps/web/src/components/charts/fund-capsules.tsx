@@ -28,7 +28,7 @@ export function FundCapsules({ members }: { members: FundMember[] }) {
                 className={cn(
                   "relative w-9 rounded-full",
                   m.signed
-                    ? "origin-bottom bg-gradient-to-b from-cream to-[#9d9180] transition-[filter] group-hover:brightness-110 motion-safe:animate-[grow_700ms_cubic-bezier(0.16,1,0.3,1)_both]"
+                    ? "origin-bottom bg-gradient-to-b from-cream to-[#a5a199] transition-[filter] group-hover:brightness-110 motion-safe:animate-[grow_700ms_cubic-bezier(0.16,1,0.3,1)_both]"
                     : "border border-dashed border-muted-foreground/40 bg-track/60",
                 )}
                 style={{

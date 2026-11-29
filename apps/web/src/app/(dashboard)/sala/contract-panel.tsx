@@ -53,7 +53,7 @@ function AudioPlaceholder() {
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-background/60 p-3">
+    <div className="flex items-center gap-3 rounded-xs bg-background/60 p-3">
       <button
         type="button"
         onClick={toggle}
@@ -122,7 +122,7 @@ export function ContractPanel({
 
   return (
     <section
-      className="glass reveal flex flex-col gap-4 rounded-2xl p-5"
+      className="glass reveal flex flex-col gap-4 rounded-xs p-5"
       style={{ "--i": 2 } as React.CSSProperties}
     >
       <header className="flex items-baseline justify-between gap-3">
@@ -154,7 +154,7 @@ export function ContractPanel({
 
       {phase === "generating" && (
         <div
-          className="flex items-center gap-3 rounded-xl bg-background/60 px-4 py-3"
+          className="flex items-center gap-3 rounded-xs bg-background/60 px-4 py-3"
           role="status"
         >
           <div className="flex items-end gap-1" aria-hidden>
@@ -191,7 +191,7 @@ export function ContractPanel({
             </div>
           )}
 
-          <div className="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-xl bg-background/60 p-3">
+          <div className="flex max-h-96 flex-col gap-2 overflow-y-auto rounded-xs bg-background/60 p-3">
             {sections.map((s) => (
               <article
                 key={s.id}
@@ -296,7 +296,7 @@ export function ContractPanel({
 
           <AudioPlaceholder />
 
-          <p className="flex items-start gap-2 rounded-xl bg-gold/10 p-3 text-xs text-gold">
+          <p className="flex items-start gap-2 rounded-xs bg-gold/10 p-3 text-xs text-gold">
             <Scale className="mt-0.5 size-4 shrink-0" aria-hidden />
             Requiere revisión legal por un profesional matriculado. La
             aprobación con wallet no es firma digital (Ley 25.506).

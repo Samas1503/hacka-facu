@@ -83,14 +83,14 @@ export function VerifyClient({ pda }: { pda: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="glass reveal rounded-2xl p-5 md:p-6">
+      <section className="glass reveal rounded-xs p-5 md:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex flex-col gap-1.5">
             <p className="text-xs font-medium tracking-[0.12em] text-muted-foreground uppercase">
               Certificado de consorcio verificable
             </p>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-medium tracking-tight text-balance">
+              <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em] text-balance">
                 {d.name}
               </h1>
               <StatusBadge status={d.status} />
@@ -134,7 +134,7 @@ export function VerifyClient({ pda }: { pda: string }) {
 
       <div className="grid gap-4 md:grid-cols-3">
         <section
-          className="glass reveal rounded-2xl p-5 md:col-span-2 md:p-6 print:break-inside-avoid"
+          className="glass reveal rounded-xs p-5 md:col-span-2 md:p-6 print:break-inside-avoid"
           style={{ "--i": 1 } as React.CSSProperties}
         >
           <h2 className="mb-4 text-[15px] font-medium">
@@ -183,7 +183,7 @@ export function VerifyClient({ pda }: { pda: string }) {
         </section>
 
         <section
-          className="glass reveal flex flex-col rounded-2xl p-5 md:p-6 print:break-inside-avoid"
+          className="glass reveal flex flex-col rounded-xs p-5 md:p-6 print:break-inside-avoid"
           style={{ "--i": 2 } as React.CSSProperties}
         >
           <h2 className="mb-4 text-[15px] font-medium">
@@ -212,7 +212,7 @@ export function VerifyClient({ pda }: { pda: string }) {
 
       <div className="grid gap-4 md:grid-cols-3">
         <section
-          className="glass reveal flex flex-col rounded-2xl p-5 md:p-6 print:break-inside-avoid"
+          className="glass reveal flex flex-col rounded-xs p-5 md:p-6 print:break-inside-avoid"
           style={{ "--i": 3 } as React.CSSProperties}
         >
           <h2 className="mb-4 text-[15px] font-medium">
@@ -254,7 +254,7 @@ export function VerifyClient({ pda }: { pda: string }) {
         </section>
 
         <section
-          className="glass reveal rounded-2xl p-5 md:col-span-2 md:p-6 print:break-inside-avoid"
+          className="glass reveal rounded-xs p-5 md:col-span-2 md:p-6 print:break-inside-avoid"
           style={{ "--i": 4 } as React.CSSProperties}
         >
           <div className="grid gap-5 lg:grid-cols-2">
@@ -324,7 +324,7 @@ export function VerifyClient({ pda }: { pda: string }) {
 
 function NotFound({ pda }: { pda: string }) {
   return (
-    <div className="glass reveal mx-auto flex max-w-lg flex-col items-center gap-4 rounded-2xl p-8 text-center">
+    <div className="glass reveal mx-auto flex max-w-lg flex-col items-center gap-4 rounded-xs p-8 text-center">
       <FileWarning className="size-7 text-gold" aria-hidden />
       <div className="flex flex-col gap-1.5">
         <h1 className="text-lg font-medium">Consorcio no encontrado</h1>
@@ -352,12 +352,12 @@ function VerifySkeleton() {
       aria-busy="true"
       aria-label="Verificando contra Solana"
     >
-      <div className="glass h-40 rounded-2xl" />
+      <div className="glass h-40 rounded-xs" />
       <div className="grid gap-4 md:grid-cols-3">
-        <div className="glass h-64 rounded-2xl md:col-span-2" />
-        <div className="glass h-64 rounded-2xl" />
+        <div className="glass h-64 rounded-xs md:col-span-2" />
+        <div className="glass h-64 rounded-xs" />
       </div>
-      <div className="glass h-52 rounded-2xl" />
+      <div className="glass h-52 rounded-xs" />
     </div>
   );
 }

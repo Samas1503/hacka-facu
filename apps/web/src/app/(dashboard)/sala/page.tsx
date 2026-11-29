@@ -9,11 +9,11 @@ export default function SalaPage() {
     <Suspense
       fallback={
         <div className="mx-auto flex max-w-[1500px] flex-col gap-4">
-          <div className="glass h-28 animate-pulse rounded-2xl" />
+          <div className="glass h-28 animate-pulse rounded-xs" />
           <div className="grid gap-4 xl:grid-cols-3">
-            <div className="glass h-130 animate-pulse rounded-2xl" />
-            <div className="glass h-130 animate-pulse rounded-2xl" />
-            <div className="glass h-130 animate-pulse rounded-2xl" />
+            <div className="glass h-130 animate-pulse rounded-xs" />
+            <div className="glass h-130 animate-pulse rounded-xs" />
+            <div className="glass h-130 animate-pulse rounded-xs" />
           </div>
         </div>
       }

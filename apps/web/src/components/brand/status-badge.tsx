@@ -38,10 +38,10 @@ const STATUS: Record<string, { label: string; tone: Tone; icon: LucideIcon }> =
   };
 
 const TONE: Record<Tone, string> = {
-  ok: "bg-ok/15 text-ok",
-  bad: "bg-bad/15 text-bad",
-  action: "bg-action/15 text-action",
-  muted: "bg-muted text-muted-foreground",
+  ok: "border-ok/30 text-ok",
+  bad: "border-bad/30 text-bad",
+  action: "border-action/25 text-action",
+  muted: "border-border text-muted-foreground",
 };
 
 /** Estado siempre con ícono + texto: el color nunca carga el significado solo. */
@@ -61,7 +61,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium",
+        "inline-flex items-center gap-1.5 rounded-xs border px-2 py-0.5 font-mono text-[11.5px]",
         TONE[s.tone],
         className,
       )}

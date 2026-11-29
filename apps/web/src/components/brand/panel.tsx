@@ -13,10 +13,10 @@ export function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("glass rounded-2xl p-5 md:p-6", className)}>
-      <header className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-[15px] font-medium text-foreground">{title}</h2>
-        {aside && <div className="text-sm text-muted-foreground">{aside}</div>}
+    <section className={cn("glass rounded-xs p-5 md:p-6", className)}>
+      <header className="-mx-5 mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-5 pb-4 md:-mx-6 md:px-6">
+        <h2 className="text-[15px] font-medium tracking-[-0.01em] text-foreground">{title}</h2>
+        {aside && <div className="font-mono text-[12px] text-muted-foreground">{aside}</div>}
       </header>
       {children}
     </section>

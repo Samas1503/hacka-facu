@@ -58,7 +58,7 @@ export function SealedCertificate({
 
   return (
     <section
-      className="glass reveal flex flex-col gap-6 rounded-2xl p-5 md:p-6"
+      className="glass reveal flex flex-col gap-6 rounded-xs p-5 md:p-6"
       style={{ "--i": 3 } as React.CSSProperties}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -90,7 +90,7 @@ export function SealedCertificate({
       <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
         <div
           ref={svgRef}
-          className="shrink-0 rounded-2xl bg-cream p-3 motion-safe:animate-[pop-svg_500ms_cubic-bezier(0.16,1,0.3,1)_both]"
+          className="shrink-0 rounded-xs bg-cream p-3 motion-safe:animate-[pop-svg_500ms_cubic-bezier(0.16,1,0.3,1)_both]"
         >
           {url ? (
             <QRCodeSVG
@@ -99,7 +99,7 @@ export function SealedCertificate({
               level="M"
               marginSize={0}
               bgColor="transparent"
-              fgColor="#15120e"
+              fgColor="#0c0c0d"
               title={`Certificado del consorcio ${name}`}
             />
           ) : (
@@ -113,8 +113,8 @@ export function SealedCertificate({
               size={1024}
               level="M"
               marginSize={4}
-              bgColor="#efe3cf"
-              fgColor="#15120e"
+              bgColor="#e9e5dc"
+              fgColor="#0c0c0d"
               className="hidden"
             />
           )}

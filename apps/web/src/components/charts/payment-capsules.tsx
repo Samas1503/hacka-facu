@@ -26,8 +26,8 @@ export function PaymentCapsules({
             <div
               className={
                 i === last
-                  ? "relative w-full max-w-4 origin-bottom rounded-full bg-gradient-to-b from-cream to-[#a89b88] motion-safe:animate-[grow_700ms_cubic-bezier(0.16,1,0.3,1)_both]"
-                  : "relative w-full max-w-4 origin-bottom rounded-full bg-gradient-to-b from-[#3a342c] to-[#231f1a] transition-colors group-hover:from-[#5a5146] motion-safe:animate-[grow_600ms_cubic-bezier(0.16,1,0.3,1)_both]"
+                  ? "relative w-full max-w-4 origin-bottom rounded-full bg-gradient-to-b from-cream to-[#b4b1aa] motion-safe:animate-[grow_700ms_cubic-bezier(0.16,1,0.3,1)_both]"
+                  : "relative w-full max-w-4 origin-bottom rounded-full bg-gradient-to-b from-[#2a2a2e] to-[#1a1a1c] transition-colors group-hover:from-[#3d3d42] motion-safe:animate-[grow_600ms_cubic-bezier(0.16,1,0.3,1)_both]"
               }
               style={{
                 height: `${(p.amount / max) * 100}%`,

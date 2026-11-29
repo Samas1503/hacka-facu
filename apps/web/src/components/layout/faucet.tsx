@@ -84,7 +84,7 @@ export function FaucetButton() {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={8} collisionPadding={8}>
-          <Popover.Popup className="glass w-72 rounded-xl p-4 outline-none">
+          <Popover.Popup className="glass w-72 rounded-xs p-4 outline-none">
             <div className="flex flex-col gap-3.5">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-medium">Faucet Devnet</h2>

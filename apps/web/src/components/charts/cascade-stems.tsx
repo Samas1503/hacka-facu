@@ -38,8 +38,8 @@ export function CascadeStems({ amount, fee, reserve, shares }: CascadeInput) {
   const W = steps.length * COL;
   const y = (v: number) => TOP + (1 - v / amount) * (H - TOP);
   const stroke = {
-    total: "#a89b88",
-    cut: "#5a5249",
+    total: "#a5a199",
+    cut: "#4a4a4f",
     member: "var(--cream)",
   } as const;
 

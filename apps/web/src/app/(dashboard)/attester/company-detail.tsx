@@ -87,7 +87,7 @@ function PdfPreview({ doc }: { doc: DocumentMeta }) {
       : { text: "VIGENTE", className: "text-ok" };
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-background/60">
+    <div className="flex flex-col overflow-hidden rounded-xs border border-border bg-background/60">
       <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -348,7 +348,7 @@ export function CompanyDetail({
           <h4 className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">
             Checklist de verificación
           </h4>
-          <ul className="divide-y divide-border rounded-xl border border-border">
+          <ul className="divide-y divide-border rounded-xs border border-border">
             {checks.map((c) => (
               <li
                 key={c.label}
@@ -420,7 +420,7 @@ export function CompanyDetail({
             </div>
             {rejecting && (
               <form
-                className="flex flex-col gap-2 rounded-xl bg-background/60 p-3.5"
+                className="flex flex-col gap-2 rounded-xs bg-background/60 p-3.5"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (reason.trim() && !busy) void reject(reason.trim());

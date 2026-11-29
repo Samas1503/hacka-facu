@@ -79,8 +79,8 @@ export function TenderDetailClient({ id }: { id: string }) {
   if (q.loading) {
     return (
       <div className="mx-auto flex max-w-6xl flex-col gap-4">
-        <div className="glass h-36 animate-pulse rounded-2xl" />
-        <div className="glass h-72 animate-pulse rounded-2xl" />
+        <div className="glass h-36 animate-pulse rounded-xs" />
+        <div className="glass h-72 animate-pulse rounded-xs" />
       </div>
     );
   }
@@ -110,7 +110,7 @@ export function TenderDetailClient({ id }: { id: string }) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <section
-        className="glass reveal flex flex-col gap-5 rounded-2xl p-5 md:p-6"
+        className="glass reveal flex flex-col gap-5 rounded-xs p-5 md:p-6"
         style={{ "--i": 0 } as React.CSSProperties}
       >
         <Link
@@ -126,7 +126,7 @@ export function TenderDetailClient({ id }: { id: string }) {
               <Building2 className="size-4 shrink-0" aria-hidden />
               {tender.miningCompany}
             </p>
-            <h1 className="text-2xl leading-snug font-medium tracking-tight text-balance">
+            <h1 className="text-[32px] leading-[1.05] font-medium tracking-[-0.03em] text-balance">
               {tender.title}
             </h1>
             <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
@@ -229,7 +229,7 @@ export function TenderDetailClient({ id }: { id: string }) {
               )}`}
             />
           </dl>
-          <p className="mt-4 flex items-start gap-2 rounded-xl bg-background/60 p-3 text-xs text-muted-foreground">
+          <p className="mt-4 flex items-start gap-2 rounded-xs bg-background/60 p-3 text-xs text-muted-foreground">
             <Landmark className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden />
             El Fondo Común del consorcio suele cubrir la garantía de oferta y
             los primeros gastos de movilización.

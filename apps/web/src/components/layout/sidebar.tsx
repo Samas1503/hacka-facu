@@ -21,6 +21,7 @@ export function Sidebar() {
       <Link href="/" className="mb-8 px-2.5">
         <Logo />
       </Link>
+      <p className="mb-2 px-2.5 font-mono text-[11.5px] text-muted-foreground">Panel</p>
       <nav className="flex flex-col gap-0.5" aria-label="Secciones">
         {items.map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
@@ -30,11 +31,11 @@ export function Sidebar() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm transition-colors",
+                "flex items-center gap-3 rounded-xs px-2.5 py-2 text-sm transition-colors",
                 active ? "bg-sidebar-accent font-medium text-foreground" : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
               )}
             >
-              <Icon className="size-4" aria-hidden />
+              <Icon className={cn("size-4", active && "text-primary")} aria-hidden />
               {label}
             </Link>
           );

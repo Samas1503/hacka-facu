@@ -22,9 +22,9 @@ export function Header() {
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <FaucetButton />
-          <label className="relative inline-flex items-center rounded-lg bg-card text-sm transition-colors hover:bg-secondary">
+          <label className="relative inline-flex items-center rounded-xs border border-border bg-card text-sm transition-colors hover:bg-secondary">
             <span className="sr-only">Ver la demo como</span>
-            <span className="pointer-events-none hidden pl-3 text-muted-foreground sm:inline">Ver como</span>
+            <span className="pointer-events-none hidden pl-3 font-mono text-[12px] text-muted-foreground sm:inline">Ver como</span>
             <select
               value={role.id}
               onChange={(e) => setRoleId(e.target.value as typeof role.id)}
@@ -47,7 +47,7 @@ export function Header() {
             href={href}
             aria-current={pathname.startsWith(href) ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-full px-3 py-1.5 text-sm",
+              "shrink-0 rounded-xs px-3 py-1.5 text-sm",
               pathname.startsWith(href) ? "bg-card font-medium text-foreground" : "text-muted-foreground",
             )}
           >
