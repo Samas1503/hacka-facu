@@ -14,6 +14,8 @@ type Tone = "ok" | "bad" | "action" | "muted";
 const STATUS: Record<string, { label: string; tone: Tone; icon: LucideIcon }> =
   {
     VERIFIED: { label: "Verificado", tone: "ok", icon: BadgeCheck },
+    APPROVED: { label: "Aprobado", tone: "ok", icon: BadgeCheck },
+    ACTIVE: { label: "Activa", tone: "ok", icon: BadgeCheck },
     SELF_DECLARED: {
       label: "Autodeclarado",
       tone: "muted",
