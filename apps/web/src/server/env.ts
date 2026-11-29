@@ -33,9 +33,9 @@ const serverEnvSchema = z
     // Yield simulado (P1)
     SIMULATED_APY_BPS: z.coerce.number().int().min(0).max(5000).default(500),
 
-    // IA
+    // IA (OpenCode Go). Sin AI_MODEL se usa deepseek-v4.1-flash.
     AI_MODEL: z.string().optional(),
-    AI_GATEWAY_API_KEY: z.string().optional(),
+    OPENCODE_API_KEY: z.string().optional(),
 
     // Sponsors
     FIRECRAWL_API_KEY: z.string().optional(),

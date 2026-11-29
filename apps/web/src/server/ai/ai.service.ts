@@ -1,5 +1,6 @@
 import "server-only";
-import { createGateway, generateText, Output } from "ai";
+import { createOpenAI } from "@ai-sdk/openai";
+import { generateText, Output } from "ai";
 import type { z } from "zod";
 import { getServerEnv } from "../env";
 import {
@@ -21,6 +22,10 @@ import type { Capabilities } from "@/shared/domain";
 /** Versión de los prompts; se guarda junto al resultado para trazabilidad. */
 export const PROMPT_VERSION = "2026-11-28.v1";
 export const FALLBACK_MODEL = "fallback";
+/** Chat Completions de OpenCode Go. La key es la del plan Go. */
+export const OPENCODE_GO_BASE_URL = "https://opencode.ai/inference/go/openai/v1";
+/** DeepSeek V4.1 Flash. En el workspace hay que permitir la región Global. */
+export const DEFAULT_AI_MODEL = "deepseek-v4.1-flash";
 /** Máximo de caracteres del pliego que se envían al modelo. */
 export const MAX_TENDER_CHARS = 60_000;
 
@@ -44,15 +49,26 @@ export type StructuredGenerator = <T>(args: GenerateStructuredArgs<T>) => Promis
 
 export type AiConfig = { model?: string; apiKey?: string };
 
-/** Implementación real: AI SDK + Vercel AI Gateway con salida validada por zod. */
+/** Implementación real: AI SDK contra OpenCode Go, salida validada por zod. */
 export const aiSdkGenerator: StructuredGenerator = async (args) => {
-  const gateway = createGateway({ apiKey: args.apiKey });
+  const opencode = createOpenAI({
+    apiKey: args.apiKey,
+    baseURL: OPENCODE_GO_BASE_URL,
+    name: "opencode-go",
+    headers: {
+      "User-Agent": "consorcios-mineros/1.0",
+      "x-opencode-session": `ses_${crypto.randomUUID()}`,
+    },
+  });
   const { output } = await generateText({
-    model: gateway(args.model),
+    model: opencode.chat(args.model),
     output: Output.object({
       schema: args.schema,
       name: args.schemaName,
     }),
+    providerOptions: {
+      openai: { strictJsonSchema: false },
+    },
     instructions: args.instructions,
     prompt: args.prompt,
     temperature: 0,
@@ -65,7 +81,10 @@ export const aiSdkGenerator: StructuredGenerator = async (args) => {
 function configFromEnv(): AiConfig {
   try {
     const env = getServerEnv();
-    return { model: env.AI_MODEL, apiKey: env.AI_GATEWAY_API_KEY };
+    return {
+      model: env.AI_MODEL?.trim() || DEFAULT_AI_MODEL,
+      apiKey: env.OPENCODE_API_KEY?.trim() || undefined,
+    };
   } catch {
     // Env incompleta (ej. sin DATABASE_URL): la IA cae al fallback.
     return {};

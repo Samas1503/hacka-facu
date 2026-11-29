@@ -11,6 +11,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@ai-sdk/openai": "4.0.125",
     "@base-ui/react": "^1.9.0",
     "@hacka/db": "workspace:*",
     "@hacka/solana-client": "workspace:*",
