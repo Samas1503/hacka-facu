@@ -1,6 +1,6 @@
 # Specs de implementación — Consorcios Mineros B2B sobre Solana
 
-Plan de implementación del MVP de la [propuesta](../hackathon/PROPUESTA_HACKATHON_CONSORCIOS_MINEROS_SOLANA.pdf), con las decisiones del debate de vacíos (`brain/wiki/synthesis/vacios-priorizados.md`).
+Plan de implementación del MVP.
 
 | Área | Responsable | Specs |
 |---|---|---|

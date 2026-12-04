@@ -1,6 +1,6 @@
 /**
  * Datos y copy de la landing. Todo es de ejemplo, inventado y verosímil.
- * Fuente: docs/landing-brief.md. Sin `Math.random`: todo sale de un PRNG con semilla,
+ * Fuente: docs/landing-brief.md (tag hackathon-2026). Sin `Math.random`: todo sale de un PRNG con semilla,
  * así servidor y cliente (y cada recarga) ven exactamente los mismos cubos.
  */
 import {

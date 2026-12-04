@@ -19,10 +19,6 @@ Reemplazamos semanas de burocracia defensiva por **confianza programable**:
 3. **Firma Multiparte & Escrow Todo-o-Nada en USDC:** Custodia neutral del Fondo Común Operativo / Caución con reembolso automático si algún socio no completa su firma antes del cierre, emitiendo un **Certificado QR Auditable** para la operadora minera.
 4. **Trazabilidad & Liquidación Atómica (`< 1s`):** División instantánea y sin intermediarios de cada cobro entrante según el porcentaje exacto de cada PyME.
 
-## 📄 Documentación
-
-- [**Dossier Estratégico & Arquitectura (PDF)**](./docs/hackathon/PROPUESTA_HACKATHON_CONSORCIOS_MINEROS_SOLANA.pdf)
-
 ## 🛠️ Setup local
 
 Requisitos: Node 22+, pnpm 10, Rust + Solana CLI + Anchor 1.2 (solo para el programa).

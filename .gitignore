@@ -30,5 +30,3 @@ scripts/devnet/out/
 *.log
 coverage/
 
-# hyperframes (pitch deck): historial y artefactos locales
-pitch/.hyperframes/

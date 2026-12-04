@@ -7,34 +7,6 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
-    "second-brain": {
-      "commit": "3e429c7ccd0a41617d0d3d782f681b7333f7ee0b",
-      "computedHash": "34a66b8d1b514b227a608529649a46a3a0f7513c4cc20619e939255f353083ed",
-      "skillPath": "skills/second-brain/SKILL.md",
-      "source": "NicholasSpisak/second-brain",
-      "sourceType": "github"
-    },
-    "second-brain-ingest": {
-      "commit": "3e429c7ccd0a41617d0d3d782f681b7333f7ee0b",
-      "computedHash": "9b4e303fcfed3f1d94c44c777b7b13bf8ce7704664b1c2834432f78a5b4b5158",
-      "skillPath": "skills/second-brain-ingest/SKILL.md",
-      "source": "NicholasSpisak/second-brain",
-      "sourceType": "github"
-    },
-    "second-brain-lint": {
-      "commit": "3e429c7ccd0a41617d0d3d782f681b7333f7ee0b",
-      "computedHash": "2ac510261a7706e03b0388abe8d7dd939ec0714a4e2425dd5d588959b9ff4978",
-      "skillPath": "skills/second-brain-lint/SKILL.md",
-      "source": "NicholasSpisak/second-brain",
-      "sourceType": "github"
-    },
-    "second-brain-query": {
-      "commit": "3e429c7ccd0a41617d0d3d782f681b7333f7ee0b",
-      "computedHash": "c1a1b5e585eb508efa5d0c957062226cef75b2ea3cbf3a386487bbdd3657d07c",
-      "skillPath": "skills/second-brain-query/SKILL.md",
-      "source": "NicholasSpisak/second-brain",
-      "sourceType": "github"
-    },
     "solana-dev": {
       "commit": "a21c280e4e4175a496169fd8c63660da1ccf724d",
       "computedHash": "7359a021d2488b94605c34aa014d5d24d7dc823bea755f0c6d85bfb0271c3cb2",
