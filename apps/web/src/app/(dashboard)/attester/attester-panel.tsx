@@ -12,10 +12,10 @@ import { CountUp } from "@/components/motion/count-up";
 import { apiFetch, apiErrorMessage } from "@/lib/api-client";
 import { useApiQuery } from "@/lib/use-api-query";
 import { cn } from "@/lib/utils";
-import { AttesterQueueResponse, RevokeCompanyResponse } from "@/shared/api/attester";
-import { GetCompanyResponse, ListCompaniesResponse } from "@/shared/api/companies";
+import { AttesterQueueResponse, RevokeCompanyResponse } from "@hacka/shared/api/attester";
+import { GetCompanyResponse, ListCompaniesResponse } from "@hacka/shared/api/companies";
 // Los runs de reconciliación quedan mock: no hay endpoint que los exponga (P1).
-import { reconRuns } from "@/shared/mocks/attester";
+import { reconRuns } from "@hacka/shared/mocks/attester";
 import {
   DOC_TYPE_LABEL,
   companyDetailToVerifiedEntry,

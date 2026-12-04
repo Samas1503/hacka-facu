@@ -14,7 +14,7 @@ import type {
   TxLogRecord,
   TxLogStatus,
 } from "@/server/ports/consortia";
-import type { ConsortiumStatus, TxKind } from "@/shared/domain";
+import type { ConsortiumStatus, TxKind } from "@hacka/shared/domain";
 import { getAppDb } from "./db";
 
 type DbConsortium = Awaited<ReturnType<ReturnType<typeof consortiaRepo>["findById"]>>;

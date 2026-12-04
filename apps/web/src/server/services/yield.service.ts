@@ -2,8 +2,8 @@ import "server-only";
 import type { Session } from "@/server/auth/session";
 import { AppError } from "@/server/errors";
 import type { CompaniesStore } from "@/server/ports/companies";
-import type { ConsortiumYieldResponse } from "@/shared/api/yield";
-import type { ConsortiumStatus } from "@/shared/domain";
+import type { ConsortiumYieldResponse } from "@hacka/shared/api/yield";
+import type { ConsortiumStatus } from "@hacka/shared/domain";
 import type { ConsortiumForYield, ConsortiumYieldReader } from "./matching.deps";
 
 // Yield SIMULADO del Fondo Común (arquitectura.md §3.7, parte de #28).

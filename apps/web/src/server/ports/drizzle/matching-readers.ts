@@ -4,7 +4,7 @@ import {
   txLogRepo,
   type TxLogEntry,
 } from "@hacka/db/repos";
-import type { TxKind } from "@/shared/domain";
+import type { TxKind } from "@hacka/shared/domain";
 import {
   type ConsortiumForYield,
   type ConsortiumYieldReader,

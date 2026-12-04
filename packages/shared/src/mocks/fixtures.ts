@@ -24,7 +24,7 @@ import type {
   PrepareTxResponse,
   RevokeCompanyResponse,
   VerifyResponse,
-} from "@/shared/api";
+} from "../api";
 
 /** Wallets demo (base58 válidos, solo forma — no keypairs reales). */
 export const WALLETS = {

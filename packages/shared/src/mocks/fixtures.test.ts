@@ -27,7 +27,7 @@ import {
   PrepareTxResponse,
   RevokeCompanyResponse,
   VerifyResponse,
-} from "@/shared/api";
+} from "../api";
 import {
   fixtureApprove,
   fixtureApproveContract,

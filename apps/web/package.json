@@ -14,6 +14,7 @@
     "@ai-sdk/openai": "4.0.125",
     "@base-ui/react": "^1.9.0",
     "@hacka/db": "workspace:*",
+    "@hacka/shared": "workspace:*",
     "@hacka/solana-client": "workspace:*",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",

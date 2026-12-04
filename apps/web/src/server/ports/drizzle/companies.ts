@@ -12,7 +12,7 @@ import type {
   CompanyRecord,
   NewCompany,
 } from "@/server/ports/companies";
-import type { Capabilities, CompanyStatus } from "@/shared/domain";
+import type { Capabilities, CompanyStatus } from "@hacka/shared/domain";
 
 function toRecord(row: Company): CompanyRecord {
   return {

@@ -19,9 +19,9 @@ import { bpsToPct, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { apiFetch } from "@/lib/api-client";
 import { useApiQuery } from "@/lib/use-api-query";
-import { GetTenderResponse, type TenderDetail as ApiTenderDetail } from "@/shared/api/tenders";
+import { GetTenderResponse, type TenderDetail as ApiTenderDetail } from "@hacka/shared/api/tenders";
 import { useRole } from "@/components/layout/role-context";
-import type { DemoTender } from "@/shared/mocks/sala";
+import type { DemoTender } from "@hacka/shared/mocks/sala";
 import { PartnerMatches } from "./partner-matches";
 
 /** La API anida los requisitos; el detalle visual los espera planos. */

@@ -10,8 +10,8 @@ import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
 import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
 import { CryptoService } from "@/server/services/crypto.service";
-import { MAX_DOCUMENT_BYTES } from "@/shared/api/documents";
-import { rootHash } from "@/shared/hashing";
+import { MAX_DOCUMENT_BYTES } from "@hacka/shared/api/documents";
+import { rootHash } from "@hacka/shared/hashing";
 import {
   FakeStorage,
   VALID_CUIT,

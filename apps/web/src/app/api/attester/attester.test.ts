@@ -10,7 +10,7 @@ import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
 import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
 import { CryptoService } from "@/server/services/crypto.service";
-import { rootHash } from "@/shared/hashing";
+import { rootHash } from "@hacka/shared/hashing";
 import {
   FakeStorage,
   VALID_CUIT,

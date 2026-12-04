@@ -16,7 +16,7 @@ import type {
 } from "@/server/chain/ports";
 import { SessionManager } from "@/server/auth/session-manager";
 import { getServerEnv } from "@/server/env";
-import { getPublicEnv } from "@/shared/env.public";
+import { getPublicEnv } from "@hacka/shared/env.public";
 import { StorageService } from "@/server/integrations/storage";
 import type { AuditLog } from "@/server/ports/audit";
 import type { CompaniesStore } from "@/server/ports/companies";

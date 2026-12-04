@@ -1,11 +1,11 @@
 import { getDocumentService } from "@/server/container";
 import { AppError } from "@/server/errors";
 import { withApi } from "@/server/http/withApi";
-import { CompanyIdParams } from "@/shared/api/companies";
+import { CompanyIdParams } from "@hacka/shared/api/companies";
 import {
   MAX_DOCUMENT_BYTES,
   UploadDocumentFields,
-} from "@/shared/api/documents";
+} from "@hacka/shared/api/documents";
 
 // Margen para los boundaries y campos del multipart.
 const MAX_BODY_BYTES = MAX_DOCUMENT_BYTES + 64 * 1024;

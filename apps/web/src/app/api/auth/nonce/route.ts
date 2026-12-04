@@ -1,4 +1,4 @@
-import { AuthNonceQuery } from "@/shared/api/auth";
+import { AuthNonceQuery } from "@hacka/shared/api/auth";
 import { getAuthService } from "@/server/container";
 import { withApi } from "@/server/http/withApi";
 

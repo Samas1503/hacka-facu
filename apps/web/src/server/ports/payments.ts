@@ -1,4 +1,4 @@
-import type { PaymentStatus } from "@/shared/domain";
+import type { PaymentStatus } from "@hacka/shared/domain";
 
 // Puerto de cobros (base-de-datos.md §4: payments, payment_shares, expenses).
 

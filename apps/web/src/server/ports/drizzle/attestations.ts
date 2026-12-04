@@ -6,7 +6,7 @@ import type {
   AttestationsStore,
   NewAttestationRecord,
 } from "@/server/ports/attestations";
-import type { AttestationStatus } from "@/shared/domain";
+import type { AttestationStatus } from "@hacka/shared/domain";
 
 function toRecord(row: Attestation): AttestationRecord {
   return {

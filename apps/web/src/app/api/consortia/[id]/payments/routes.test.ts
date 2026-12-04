@@ -10,8 +10,8 @@ import type { UserRecord, UsersStore } from "@/server/ports/users";
 import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
 import type { ConsortiumRecord } from "@/server/ports/consortia";
 import { handleDistributePaymentConfirmed } from "@/server/services/payment.service";
-import { ListPaymentsResponse, PreparePaymentResponse } from "@/shared/api/payments";
-import { referenceHash } from "@/shared/hashing";
+import { ListPaymentsResponse, PreparePaymentResponse } from "@hacka/shared/api/payments";
+import { referenceHash } from "@hacka/shared/hashing";
 
 import * as listRoute from "./route";
 import * as prepareRoute from "./prepare/route";

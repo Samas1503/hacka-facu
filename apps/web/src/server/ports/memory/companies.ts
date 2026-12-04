@@ -8,7 +8,7 @@ import type {
   CompanyRecord,
   NewCompany,
 } from "@/server/ports/companies";
-import type { CompanyStatus } from "@/shared/domain";
+import type { CompanyStatus } from "@hacka/shared/domain";
 
 /** Implementación en memoria (tests y dev sin BD). TODO(#6): adaptador Drizzle. */
 export class InMemoryCompaniesStore implements CompaniesStore {

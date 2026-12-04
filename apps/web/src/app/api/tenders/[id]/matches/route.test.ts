@@ -8,8 +8,8 @@ import {
   InMemoryAttestationsReader,
   InMemoryTenderReader,
 } from "@/server/services/matching.deps";
-import { MatchResponse } from "@/shared/api/matching";
-import type { TenderRequirements } from "@/shared/domain";
+import { MatchResponse } from "@hacka/shared/api/matching";
+import type { TenderRequirements } from "@hacka/shared/domain";
 import * as route from "./route";
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));

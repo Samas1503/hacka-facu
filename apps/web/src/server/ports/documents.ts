@@ -1,4 +1,4 @@
-import type { DocReview, DocType } from "@/shared/domain";
+import type { DocReview, DocType } from "@hacka/shared/domain";
 
 // Puerto de persistencia de documentos (base-de-datos.md §4: company_documents).
 // TODO(#6): adaptador Drizzle sobre @hacka/db/repos.

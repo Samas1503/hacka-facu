@@ -1,7 +1,7 @@
 import { getPaymentService } from "@/server/container";
 import { withApi } from "@/server/http/withApi";
-import { ConsortiumIdParams } from "@/shared/api/consortia";
-import { PreparePaymentRequest } from "@/shared/api/payments";
+import { ConsortiumIdParams } from "@hacka/shared/api/consortia";
+import { PreparePaymentRequest } from "@hacka/shared/api/payments";
 
 // POST /api/consortia/:id/payments/prepare — tx `distribute_payment` sin firmar.
 export const POST = withApi(

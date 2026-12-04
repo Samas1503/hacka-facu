@@ -1,6 +1,6 @@
 import { getContractService } from "@/server/container";
 import { withApi } from "@/server/http/withApi";
-import { ContractVersionParams } from "@/shared/api/contracts";
+import { ContractVersionParams } from "@hacka/shared/api/contracts";
 
 /** GET /api/consortia/:id/contract/:version/pdf */
 export const GET = withApi(

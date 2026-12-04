@@ -3,7 +3,7 @@ import {
   ATTESTATION_STATUS,
   COMPANY_STATUS,
   CapabilitiesSchema,
-} from "@/shared/domain";
+} from "../domain";
 import { Address, Hash, IsoDate, MaskedCuit, Uuid } from "./common";
 
 // POST /api/companies

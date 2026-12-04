@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONSORTIUM_STATUS, TX_KIND } from "@/shared/domain";
+import { CONSORTIUM_STATUS, TX_KIND } from "../domain";
 import { Address, Hash, IsoDate, UsdcAmount, Uuid } from "./common";
 
 export const ConsortiumMemberInput = z.object({

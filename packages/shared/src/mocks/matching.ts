@@ -1,6 +1,6 @@
 // Respaldo del matcheo cuando la API no responde (POST /api/tenders/:id/matches).
 // Devuelve la MISMA forma que la API (MatchProposalView) para que la UI no distinga.
-import type { MatchProposalView } from "@/shared/api/matching";
+import type { MatchProposalView } from "../api/matching";
 import { evaluateRequirements, type DemoCompany, type DemoTender } from "./sala";
 
 const SHARES: Record<number, number[]> = { 2: [6000, 4000], 3: [4500, 3500, 2000] };

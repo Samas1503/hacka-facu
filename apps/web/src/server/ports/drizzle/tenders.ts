@@ -13,7 +13,7 @@ import {
 import {
   TenderRequirementsSchema,
   type TenderRequirements,
-} from "@/shared/domain";
+} from "@hacka/shared/domain";
 import { getAppDb } from "./db";
 
 /** jsonb: la BD no garantiza la forma (default `{}`); se revalida y completa al leer. */

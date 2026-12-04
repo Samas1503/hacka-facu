@@ -11,7 +11,7 @@ import type {
   DocumentsStore,
   NewDocument,
 } from "@/server/ports/documents";
-import type { DocReview } from "@/shared/domain";
+import type { DocReview } from "@hacka/shared/domain";
 
 function toRecord(row: CompanyDocument): DocumentRecord {
   return {

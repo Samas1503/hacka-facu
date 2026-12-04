@@ -3,7 +3,7 @@ import { resetSessionForTests, setSessionForTests, type Session } from "@/server
 import { overrideContainer, resetContainer } from "@/server/container";
 import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
 import { InMemoryConsortiumYieldReader } from "@/server/services/matching.deps";
-import { ConsortiumYieldResponse } from "@/shared/api/yield";
+import { ConsortiumYieldResponse } from "@hacka/shared/api/yield";
 import * as route from "./route";
 
 vi.mock("next/server", () => ({ connection: vi.fn(async () => undefined) }));

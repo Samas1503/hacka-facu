@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { ApiErrorSchema } from "@/shared/api/common";
+import { ApiErrorSchema } from "@hacka/shared/api/common";
 
 export class ApiClientError extends Error {
   constructor(

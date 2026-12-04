@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PAYMENT_STATUS } from "@/shared/domain";
+import { PAYMENT_STATUS } from "../domain";
 import { Address, Hash, IsoDate, UsdcAmount, Uuid } from "./common";
 import { PrepareTxResponse } from "./consortia";
 

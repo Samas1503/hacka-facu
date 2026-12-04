@@ -1,4 +1,4 @@
-import type { TenderRequirements } from "@/shared/domain";
+import type { TenderRequirements } from "@hacka/shared/domain";
 
 // Puerto de persistencia de licitaciones (base-de-datos.md §4: tenders).
 

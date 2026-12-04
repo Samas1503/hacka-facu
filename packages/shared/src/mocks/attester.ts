@@ -1,7 +1,7 @@
 // Datos sintéticos del panel del attester mientras la API no esté lista
 // (GET /api/attester/queue, docs/specs/backend/arquitectura.md §4).
-import { maskCuit } from "@/shared/cuit";
-import type { DocType } from "@/shared/domain";
+import { maskCuit } from "../cuit";
+import type { DocType } from "../domain";
 
 /**
  * "Hoy" fijo de la demo: toda la vigencia se calcula contra esta fecha

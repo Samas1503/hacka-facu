@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { CONSORTIUM_STATUS } from "@/shared/domain";
+import { CONSORTIUM_STATUS } from "../domain";
 import { Address, Hash, IsoDate, UsdcAmount, MaskedCuit } from "./common";
 import { ConsortiumTxView } from "./consortia";
 

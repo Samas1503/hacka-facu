@@ -5,7 +5,7 @@ import {
   CreateTenderFromUrlRequest,
   ListTendersQuery,
   MAX_TENDER_PDF_BYTES,
-} from "@/shared/api/tenders";
+} from "@hacka/shared/api/tenders";
 
 // runtime nodejs por defecto; `cacheComponents` no admite `export const runtime`.
 

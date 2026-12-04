@@ -3,7 +3,7 @@ import { withApi } from "@/server/http/withApi";
 import {
   ConsortiumIdParams,
   UpdateConsortiumRequest,
-} from "@/shared/api/consortia";
+} from "@hacka/shared/api/consortia";
 
 export const GET = withApi(
   { auth: "user", params: ConsortiumIdParams },

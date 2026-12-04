@@ -7,8 +7,8 @@ import { Select } from "@/components/ui/select";
 import { useRole } from "@/components/layout/role-context";
 import { apiErrorMessage, apiFetch } from "@/lib/api-client";
 import { useApiQuery } from "@/lib/use-api-query";
-import { GetCompanyResponse } from "@/shared/api/companies";
-import { ListDocumentsResponse, UploadDocumentResponse } from "@/shared/api/documents";
+import { GetCompanyResponse } from "@hacka/shared/api/companies";
+import { ListDocumentsResponse, UploadDocumentResponse } from "@hacka/shared/api/documents";
 
 const DOC_LABEL: Record<string, string> = {
   AFIP_LIBRE_DEUDA: "Libre deuda AFIP",

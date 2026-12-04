@@ -1,5 +1,5 @@
 import { microToUsdc } from "@/lib/api-adapters";
-import type { PaymentView } from "@/shared/api/payments";
+import type { PaymentView } from "@hacka/shared/api/payments";
 
 /** PaymentView de la API → filas visuales de la tabla/cápsulas. */
 export type CobroRow = {

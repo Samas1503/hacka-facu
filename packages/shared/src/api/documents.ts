@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DOC_REVIEW, DOC_TYPE } from "@/shared/domain";
+import { DOC_REVIEW, DOC_TYPE } from "../domain";
 import { Hash, IsoDate, Uuid } from "./common";
 
 // POST /api/companies/:id/documents (multipart: file + fields)

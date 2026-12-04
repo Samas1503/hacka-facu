@@ -13,7 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { HashChip } from "@/components/brand/hash-chip";
 import { cn } from "@/lib/utils";
-import type { ContractSection, DemoCompany } from "@/shared/mocks/sala";
+import type { ContractSection, DemoCompany } from "@hacka/shared/mocks/sala";
 import type { SalaMember } from "./members-panel";
 
 export type ContractPhase = "idle" | "generating" | "generated";

@@ -12,9 +12,9 @@ import {
   GetConsortiumResponse,
   ListConsortiaResponse,
   type ConsortiumDetail,
-} from "@/shared/api/consortia";
-import { ListTendersResponse } from "@/shared/api/tenders";
-import type { ConsortiumStatus } from "@/shared/domain";
+} from "@hacka/shared/api/consortia";
+import { ListTendersResponse } from "@hacka/shared/api/tenders";
+import type { ConsortiumStatus } from "@hacka/shared/domain";
 
 type Card = {
   detail: ConsortiumDetail;

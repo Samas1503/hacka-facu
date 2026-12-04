@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { COMPANY_STATUS, DOC_TYPE } from "@/shared/domain";
+import { COMPANY_STATUS, DOC_TYPE } from "../domain";
 import { Address, Hash, IsoDate, MaskedCuit, Uuid } from "./common";
 import { DocumentMeta } from "./documents";
 

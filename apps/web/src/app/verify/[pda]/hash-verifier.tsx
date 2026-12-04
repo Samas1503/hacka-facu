@@ -10,7 +10,7 @@ import {
 import { useRef, useState } from "react";
 import { HashChip } from "@/components/brand/hash-chip";
 import { cn } from "@/lib/utils";
-import { sha256 } from "@/shared/hashing";
+import { sha256 } from "@hacka/shared/hashing";
 
 type Phase = "idle" | "hashing" | "ok" | "fail" | "error";
 

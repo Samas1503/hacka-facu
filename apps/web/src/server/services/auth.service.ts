@@ -1,8 +1,8 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import type { UserRole } from "@/shared/domain";
-import { buildSiwsMessage } from "@/shared/siws";
+import type { UserRole } from "@hacka/shared/domain";
+import { buildSiwsMessage } from "@hacka/shared/siws";
 import { verifySiwsSignature } from "@/server/auth/siws-verify";
 import {
   SessionManager,

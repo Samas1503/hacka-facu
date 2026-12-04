@@ -3,7 +3,7 @@ import { withApi } from "@/server/http/withApi";
 import {
   CreateCompanyRequest,
   ListCompaniesQuery,
-} from "@/shared/api/companies";
+} from "@hacka/shared/api/companies";
 
 // runtime nodejs por defecto; `cacheComponents` no admite `export const runtime`.
 

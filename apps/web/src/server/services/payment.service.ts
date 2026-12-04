@@ -9,15 +9,15 @@ import type { CompaniesStore } from "@/server/ports/companies";
 import type { ConsortiaStore } from "@/server/ports/consortia";
 import type { PaymentsStore, PaymentWithShares } from "@/server/ports/payments";
 import type { UsersStore } from "@/server/ports/users";
-import type { ConsortiumStatus } from "@/shared/domain";
+import type { ConsortiumStatus } from "@hacka/shared/domain";
 import type {
   ListPaymentsResponse,
   PaymentSplitPreview,
   PaymentView,
   PreparePaymentRequest,
   PreparePaymentResponse,
-} from "@/shared/api/payments";
-import { fromHex, referenceHash, toHex } from "@/shared/hashing";
+} from "@hacka/shared/api/payments";
+import { fromHex, referenceHash, toHex } from "@hacka/shared/hashing";
 import { computeSplit, PLATFORM_FEE_BPS } from "./split";
 
 export type PaymentActor = Pick<Session, "userId" | "wallet" | "role">;

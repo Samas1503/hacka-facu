@@ -22,9 +22,9 @@ import type {
   ApproveContractResponse,
   ContractVersionView,
   GetContractResponse,
-} from "@/shared/api/contracts";
-import { maskCuit } from "@/shared/cuit";
-import { contractHash as hashPdf } from "@/shared/hashing";
+} from "@hacka/shared/api/contracts";
+import { maskCuit } from "@hacka/shared/cuit";
+import { contractHash as hashPdf } from "@hacka/shared/hashing";
 
 const USDC_DECIMALS = 6;
 const USDC_BASE = BigInt(10) ** BigInt(USDC_DECIMALS);

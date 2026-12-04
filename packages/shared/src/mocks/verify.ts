@@ -1,6 +1,6 @@
 // Datos públicos del QR de verificación (issue #25) mientras no hay API:
 // GET /api/verify/:pda + lecturas del RPC (vault, attestations).
-import type { ConsortiumStatus } from "@/shared/domain";
+import type { ConsortiumStatus } from "../domain";
 import { cobrosConsortium } from "./cobros";
 import {
   MY_CONSORTIA,

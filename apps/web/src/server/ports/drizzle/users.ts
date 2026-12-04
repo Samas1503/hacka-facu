@@ -3,7 +3,7 @@ import "server-only";
 import { usersRepo, type DbOrTx } from "@hacka/db/repos";
 
 import type { UsersStore } from "@/server/ports/users";
-import type { UserRole } from "@/shared/domain";
+import type { UserRole } from "@hacka/shared/domain";
 
 /** Adaptador Drizzle del puerto UsersStore sobre @hacka/db/repos. */
 export class DrizzleUsersStore implements UsersStore {

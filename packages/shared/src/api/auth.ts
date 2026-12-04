@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { USER_ROLE } from "@/shared/domain";
+import { USER_ROLE } from "../domain";
 import { Address, IsoDate, Uuid } from "./common";
 
 // GET /api/auth/nonce?wallet=

@@ -11,7 +11,7 @@ import { apiFetch } from "@/lib/api-client";
 import { microToUsdc } from "@/lib/api-adapters";
 import { useApiQuery } from "@/lib/use-api-query";
 import { bpsToPct, formatUsdc, memberColor, shortHash } from "@/lib/format";
-import { VerifyResponse } from "@/shared/api/verify";
+import { VerifyResponse } from "@hacka/shared/api/verify";
 import { HashVerifier } from "./hash-verifier";
 import { ReconciledAgo } from "./verify-actions";
 

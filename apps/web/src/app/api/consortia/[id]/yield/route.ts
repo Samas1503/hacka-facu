@@ -1,6 +1,6 @@
 import { getYieldService } from "@/server/container";
 import { withApi } from "@/server/http/withApi";
-import { ConsortiumYieldParams } from "@/shared/api/yield";
+import { ConsortiumYieldParams } from "@hacka/shared/api/yield";
 
 // GET /api/consortia/:id/yield — rendimiento simulado (arquitectura.md §3.7).
 export const GET = withApi(

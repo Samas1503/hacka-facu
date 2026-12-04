@@ -23,10 +23,10 @@ import { apiFetch, apiErrorMessage } from "@/lib/api-client";
 import { companyToDemoCompany, tenderToDemoTender, usdcToMicroString } from "@/lib/api-adapters";
 import { signSendAndConfirm } from "@/lib/solana-tx";
 import { useApiQuery } from "@/lib/use-api-query";
-import { ListCompaniesResponse } from "@/shared/api/companies";
-import { PrepareTxResponse } from "@/shared/api/consortia";
-import { ApproveContractResponse, GenerateContractResponse, GetContractResponse } from "@/shared/api/contracts";
-import { ListTendersResponse, TenderDetail as TenderDetailSchema } from "@/shared/api/tenders";
+import { ListCompaniesResponse } from "@hacka/shared/api/companies";
+import { PrepareTxResponse } from "@hacka/shared/api/consortia";
+import { ApproveContractResponse, GenerateContractResponse, GetContractResponse } from "@hacka/shared/api/contracts";
+import { ListTendersResponse, TenderDetail as TenderDetailSchema } from "@hacka/shared/api/tenders";
 import { bpsToPct, formatUsdc } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -35,7 +35,7 @@ import {
   evaluateRequirements,
   type ContractInput,
   type DemoCompany,
-} from "@/shared/mocks/sala";
+} from "@hacka/shared/mocks/sala";
 import { CompatibilityPanel } from "./compatibility-panel";
 import {
   GEN_STEPS,

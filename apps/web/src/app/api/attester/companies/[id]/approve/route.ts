@@ -1,6 +1,6 @@
 import { getAttestationService } from "@/server/container";
 import { withApi } from "@/server/http/withApi";
-import { AttesterCompanyParams } from "@/shared/api/attester";
+import { AttesterCompanyParams } from "@hacka/shared/api/attester";
 
 export const POST = withApi(
   { auth: "attester", params: AttesterCompanyParams },

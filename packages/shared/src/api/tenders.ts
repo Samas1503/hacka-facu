@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TenderRequirementsSchema } from "@/shared/domain";
+import { TenderRequirementsSchema } from "../domain";
 import { IsoDate, UsdcAmount, Uuid } from "./common";
 
 /** Tamaño máximo del PDF del pliego (límite de body de Vercel Functions). */

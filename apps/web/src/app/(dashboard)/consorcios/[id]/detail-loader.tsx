@@ -8,8 +8,8 @@ import { apiFetch } from "@/lib/api-client";
 import { getDemoWallets, type DemoWalletRole } from "@/lib/demo-wallets";
 import { microToUsdc } from "@/lib/api-adapters";
 import { useApiQuery } from "@/lib/use-api-query";
-import { GetConsortiumResponse, type ConsortiumDetail } from "@/shared/api/consortia";
-import type { ConsortiumMock } from "@/shared/mocks/consorcios";
+import { GetConsortiumResponse, type ConsortiumDetail } from "@hacka/shared/api/consortia";
+import type { ConsortiumMock } from "@hacka/shared/mocks/consorcios";
 
 function roleForWallet(wallet: string): string {
   const wallets = getDemoWallets();

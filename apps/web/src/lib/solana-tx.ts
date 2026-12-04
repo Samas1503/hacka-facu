@@ -10,9 +10,9 @@ import {
 } from "@solana/kit";
 import { apiFetch } from "@/lib/api-client";
 import { getDemoWalletSigner } from "@/lib/demo-wallets";
-import { ConfirmTxRequest, ConfirmTxResponse } from "@/shared/api/tx";
-import type { PrepareTxResponse } from "@/shared/api/consortia";
-import type { TxKind } from "@/shared/domain";
+import { ConfirmTxRequest, ConfirmTxResponse } from "@hacka/shared/api/tx";
+import type { PrepareTxResponse } from "@hacka/shared/api/consortia";
+import type { TxKind } from "@hacka/shared/domain";
 
 function rpcUrl(): string {
   return process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com";

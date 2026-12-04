@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TX_KIND } from "@/shared/domain";
+import { TX_KIND } from "../domain";
 import { Address, IsoDate, Uuid } from "./common";
 
 // POST /api/tx/confirm
