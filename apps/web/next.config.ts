@@ -60,8 +60,13 @@ const securityHeaders: { key: string; value: string }[] = [
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  transpilePackages: ["@hacka/backend", "@hacka/db", "@hacka/shared", "@hacka/solana-client"],
+  transpilePackages: ["@hacka/db", "@hacka/shared"],
   partialPrefetching: true,
+  async rewrites() {
+    // La API vive en apps/backend; la web la expone bajo el mismo origen.
+    const backendUrl = process.env.BACKEND_URL ?? "http://localhost:3001";
+    return [{ source: "/api/:path*", destination: `${backendUrl}/api/:path*` }];
+  },
   async redirects() {
     return [{ source: "/dashboard", destination: "/inicio", permanent: false }];
   },

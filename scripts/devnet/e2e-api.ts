@@ -93,7 +93,7 @@ function loadDotenvLike(path: string): void {
   }
 }
 
-loadDotenvLike(`${REPO_ROOT}/apps/web/.env.local`);
+loadDotenvLike(`${REPO_ROOT}/apps/backend/.env.local`);
 
 const requireFromDbPackage = createRequire(new URL("../../packages/db/package.json", import.meta.url));
 const { neon } = requireFromDbPackage("@neondatabase/serverless") as {

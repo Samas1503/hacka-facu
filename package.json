@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --filter @hacka/web dev",
+    "dev": "pnpm --parallel --filter @hacka/web --filter @hacka/backend dev",
     "build": "pnpm --filter @hacka/web build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
