@@ -19,10 +19,10 @@ import { cn } from "@/lib/utils";
 import {
   ApproveCompanyResponse,
   RejectCompanyResponse,
-} from "@hacka/shared/api/attester";
-import { GetCompanyResponse } from "@hacka/shared/api/companies";
-import type { DocumentMeta } from "@hacka/shared/api/documents";
-import { isValidCuit } from "@hacka/shared/cuit";
+} from "@consorcios/shared/api/attester";
+import { GetCompanyResponse } from "@consorcios/shared/api/companies";
+import type { DocumentMeta } from "@consorcios/shared/api/documents";
+import { isValidCuit } from "@consorcios/shared/cuit";
 import {
   DOC_TYPE_LABEL,
   daysUntil,

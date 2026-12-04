@@ -1,4 +1,4 @@
-import { consortiaRepo, txLogRepo } from "@hacka/db/repos";
+import { consortiaRepo, txLogRepo } from "@consorcios/db/repos";
 import type {
   ConsortiaStore,
   ConsortiumMemberPatch,
@@ -12,7 +12,7 @@ import type {
   TxLogRecord,
   TxLogStatus,
 } from "../consortia";
-import type { ConsortiumStatus, TxKind } from "@hacka/shared/domain";
+import type { ConsortiumStatus, TxKind } from "@consorcios/shared/domain";
 import { getAppDb } from "./db";
 
 type DbConsortium = Awaited<ReturnType<ReturnType<typeof consortiaRepo>["findById"]>>;

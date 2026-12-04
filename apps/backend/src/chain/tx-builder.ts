@@ -22,7 +22,7 @@ import {
   getSignAndFundInstructionAsync,
   getWithdrawBeforeSealInstructionAsync,
   withOrderedRemainingAccounts,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 import {
   address,
   appendTransactionMessageInstructions,

@@ -11,7 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { bpsToPct, memberColor } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { DemoCompany } from "@hacka/shared/mocks/sala";
+import type { DemoCompany } from "@consorcios/shared/mocks/sala";
 
 export interface SalaMember {
   company: DemoCompany;

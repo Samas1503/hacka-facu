@@ -14,7 +14,7 @@ import {
   getConsortiumDecoder,
   getPaymentReceiptDecoder,
   getPaymentReceiptSize,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 import {
   address,
   getAddressEncoder,

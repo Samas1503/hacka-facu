@@ -3,7 +3,7 @@ import type {
   AttestationsStore,
   NewAttestationRecord,
 } from "../attestations";
-import type { AttestationStatus } from "@hacka/shared/domain";
+import type { AttestationStatus } from "@consorcios/shared/domain";
 
 /** Implementación en memoria (tests y dev sin BD). */
 export class InMemoryAttestationsStore implements AttestationsStore {

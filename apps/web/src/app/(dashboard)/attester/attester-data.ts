@@ -1,8 +1,8 @@
-import type { AttesterQueueResponse } from "@hacka/shared/api/attester";
-import type { GetCompanyResponse } from "@hacka/shared/api/companies";
-import type { DocumentMeta } from "@hacka/shared/api/documents";
-import type { DocType } from "@hacka/shared/domain";
-import { DOC_TYPE_LABEL } from "@hacka/shared/mocks/attester";
+import type { AttesterQueueResponse } from "@consorcios/shared/api/attester";
+import type { GetCompanyResponse } from "@consorcios/shared/api/companies";
+import type { DocumentMeta } from "@consorcios/shared/api/documents";
+import type { DocType } from "@consorcios/shared/domain";
+import { DOC_TYPE_LABEL } from "@consorcios/shared/mocks/attester";
 
 const DAY = 86_400_000;
 

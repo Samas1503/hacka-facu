@@ -24,8 +24,8 @@ import {
 } from "../../../../services/consortium.deps";
 import type { ContractData } from "../../../../contract/contract-template";
 import { PdfService } from "../../../../pdf/pdf.service";
-import { contractHash } from "@hacka/shared/hashing";
-import { maskCuit } from "@hacka/shared/cuit";
+import { contractHash } from "@consorcios/shared/hashing";
+import { maskCuit } from "@consorcios/shared/cuit";
 
 import * as consortiaRoute from "../../route";
 import * as generateRoute from "./generate/route";

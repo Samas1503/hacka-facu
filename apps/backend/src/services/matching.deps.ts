@@ -2,7 +2,7 @@ import {
   TenderRequirementsSchema,
   type ConsortiumStatus,
   type TenderRequirements,
-} from "@hacka/shared/domain";
+} from "@consorcios/shared/domain";
 import type { TendersStore } from "../ports/tenders";
 import type {
   ActiveAttestation,

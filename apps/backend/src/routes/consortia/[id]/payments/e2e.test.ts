@@ -25,7 +25,7 @@ import {
 import {
   ListPaymentsResponse,
   PreparePaymentResponse,
-} from "@hacka/shared/api/payments";
+} from "@consorcios/shared/api/payments";
 
 import * as consortiaRoute from "../../route";
 import * as txActionRoute from "../tx/[action]/route";

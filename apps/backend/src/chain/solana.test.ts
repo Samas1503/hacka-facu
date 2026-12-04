@@ -10,7 +10,7 @@ import {
   getPaymentDistributedEventEncoder,
   PROGRAM_ID,
   decodeConsortiumBuilderEventCpi,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 import {
   address,
   getBase58Decoder,

@@ -1,5 +1,5 @@
 import { list } from "@vercel/blob";
-import { getDb } from "@hacka/db";
+import { getDb } from "@consorcios/db";
 import { getServerEnv } from "../../env";
 import { withApi } from "../../http/withApi";
 

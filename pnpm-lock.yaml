@@ -13,13 +13,13 @@ importers:
       '@ai-sdk/openai':
         specifier: 4.0.125
         version: 4.0.125(zod@4.6.7)
-      '@hacka/db':
+      '@consorcios/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@hacka/shared':
+      '@consorcios/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@hacka/solana-client':
+      '@consorcios/solana-client':
         specifier: workspace:*
         version: link:../../packages/solana-client
       '@hono/node-server':
@@ -71,10 +71,10 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@hacka/db':
+      '@consorcios/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@hacka/shared':
+      '@consorcios/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@react-three/drei':
@@ -187,7 +187,7 @@ importers:
 
   packages/shared:
     dependencies:
-      '@hacka/db':
+      '@consorcios/db':
         specifier: workspace:*
         version: link:../db
       zod:
@@ -231,7 +231,7 @@ importers:
 
   scripts/devnet:
     dependencies:
-      '@hacka/solana-client':
+      '@consorcios/solana-client':
         specifier: workspace:*
         version: link:../../packages/solana-client
       '@solana-program/system':

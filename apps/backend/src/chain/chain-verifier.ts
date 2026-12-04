@@ -19,7 +19,7 @@ import {
   parseSetOutcomeInstruction,
   parseSignAndFundInstruction,
   parseWithdrawBeforeSealInstruction,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 import {
   AccountRole,
   address,

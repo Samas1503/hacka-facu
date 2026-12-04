@@ -1,5 +1,5 @@
-import type { AttestationStatus } from "@hacka/shared/domain";
-import type { TenderRequirements } from "@hacka/shared/domain";
+import type { AttestationStatus } from "@consorcios/shared/domain";
+import type { TenderRequirements } from "@consorcios/shared/domain";
 
 /**
  * Lector mínimo de attestations (#16). Al mergear se unifica con AttestationsStore.

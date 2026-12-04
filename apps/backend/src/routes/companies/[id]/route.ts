@@ -7,7 +7,7 @@ import { withApi } from "../../../http/withApi";
 import {
   CompanyIdParams,
   UpdateCompanyRequest,
-} from "@hacka/shared/api/companies";
+} from "@consorcios/shared/api/companies";
 
 export const GET = withApi(
   { auth: "user", params: CompanyIdParams },

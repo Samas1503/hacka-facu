@@ -10,7 +10,7 @@ import { apiFetch, apiErrorMessage } from "@/lib/api-client";
 import { getDemoWallet } from "@/lib/demo-wallets";
 import { shortHash } from "@/lib/format";
 import { useApiQuery } from "@/lib/use-api-query";
-import { FaucetResponse } from "@hacka/shared/api/devnet";
+import { FaucetResponse } from "@consorcios/shared/api/devnet";
 import { useRole } from "./role-context";
 
 type Balances = { sol: number; usdc: number };

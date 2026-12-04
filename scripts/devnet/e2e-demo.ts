@@ -13,7 +13,7 @@ import {
   PROGRAM_ID,
   withOrderedRemainingAccounts,
   type Config,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 
 import {
   DEVNET_FEE_BPS,

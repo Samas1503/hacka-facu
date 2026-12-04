@@ -1,4 +1,4 @@
-import type { ConsortiumStatus, TxKind } from "@hacka/shared/domain";
+import type { ConsortiumStatus, TxKind } from "@consorcios/shared/domain";
 
 export type ExpensePayee = { wallet: string; label: string };
 

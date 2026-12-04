@@ -1,4 +1,4 @@
-import { companiesRepo, type Company, type DbOrTx } from "@hacka/db/repos";
+import { companiesRepo, type Company, type DbOrTx } from "@consorcios/db/repos";
 
 import { AppError } from "../../errors";
 import type {
@@ -10,7 +10,7 @@ import type {
   CompanyRecord,
   NewCompany,
 } from "../companies";
-import type { Capabilities, CompanyStatus } from "@hacka/shared/domain";
+import type { Capabilities, CompanyStatus } from "@consorcios/shared/domain";
 
 function toRecord(row: Company): CompanyRecord {
   return {

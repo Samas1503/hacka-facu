@@ -2,14 +2,14 @@ import {
   documentsRepo,
   type CompanyDocument,
   type DbOrTx,
-} from "@hacka/db/repos";
+} from "@consorcios/db/repos";
 
 import type {
   DocumentRecord,
   DocumentsStore,
   NewDocument,
 } from "../documents";
-import type { DocReview } from "@hacka/shared/domain";
+import type { DocReview } from "@consorcios/shared/domain";
 
 function toRecord(row: CompanyDocument): DocumentRecord {
   return {

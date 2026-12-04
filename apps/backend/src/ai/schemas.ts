@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-// TenderRequirements vive en @hacka/shared/domain (fuente única, la usa el front).
+// TenderRequirements vive en @consorcios/shared/domain (fuente única, la usa el front).
 // Requisitos del pliego con las mismas unidades que `companies.capabilities`.
-export { TenderRequirementsSchema } from "@hacka/shared/domain";
-export type { TenderRequirements } from "@hacka/shared/domain";
+export { TenderRequirementsSchema } from "@consorcios/shared/domain";
+export type { TenderRequirements } from "@consorcios/shared/domain";
 
 // Campos del contrato que redacta la IA. Las cláusulas legales son fijas
 // (ver templates/ute-1464.md); la IA solo completa estos valores.

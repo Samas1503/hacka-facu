@@ -1,4 +1,4 @@
-import { getDb } from "@hacka/db";
+import { getDb } from "@consorcios/db";
 
 export const getAppDb = getDb;
 

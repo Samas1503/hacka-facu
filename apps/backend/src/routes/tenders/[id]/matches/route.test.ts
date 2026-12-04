@@ -8,8 +8,8 @@ import {
   InMemoryAttestationsReader,
   InMemoryTenderReader,
 } from "../../../../services/matching.deps";
-import { MatchResponse } from "@hacka/shared/api/matching";
-import type { TenderRequirements } from "@hacka/shared/domain";
+import { MatchResponse } from "@consorcios/shared/api/matching";
+import type { TenderRequirements } from "@consorcios/shared/domain";
 import * as route from "./route";
 
 const TENDER_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";

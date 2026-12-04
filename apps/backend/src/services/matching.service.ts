@@ -7,12 +7,12 @@ import {
   MAX_MEMBERS,
   REQUIRED_LOCAL_BPS,
   type TenderRequirements,
-} from "@hacka/shared/domain";
+} from "@consorcios/shared/domain";
 import type {
   MatchChecklistItem,
   MatchProposalView,
   MatchResponse,
-} from "@hacka/shared/api/matching";
+} from "@consorcios/shared/api/matching";
 import type { AttestationsReader, TenderReader } from "./matching.deps";
 
 // Matcheo de socios (arquitectura.md §3.6, issue #29). No persiste nada.

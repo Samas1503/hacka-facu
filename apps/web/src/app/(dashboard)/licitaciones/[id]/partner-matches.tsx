@@ -10,10 +10,10 @@ import { companyToDemoCompany } from "@/lib/api-adapters";
 import { bpsToPct, memberColor } from "@/lib/format";
 import { matchScore } from "@/lib/match-score";
 import { cn } from "@/lib/utils";
-import { ListCompaniesResponse } from "@hacka/shared/api/companies";
-import { MatchResponse, type MatchProposalView } from "@hacka/shared/api/matching";
-import { buildFallbackMatches } from "@hacka/shared/mocks/matching";
-import { demoDirectory, type DemoTender } from "@hacka/shared/mocks/sala";
+import { ListCompaniesResponse } from "@consorcios/shared/api/companies";
+import { MatchResponse, type MatchProposalView } from "@consorcios/shared/api/matching";
+import { buildFallbackMatches } from "@consorcios/shared/mocks/matching";
+import { demoDirectory, type DemoTender } from "@consorcios/shared/mocks/sala";
 
 const STEPS = [
   "Filtrando empresas verificadas…",

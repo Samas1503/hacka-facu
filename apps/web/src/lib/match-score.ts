@@ -1,4 +1,4 @@
-import type { MatchProposalView } from "@hacka/shared/api/matching";
+import type { MatchProposalView } from "@consorcios/shared/api/matching";
 
 export type MatchScore = {
   /** 0–100, entero. */

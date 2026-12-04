@@ -1,6 +1,6 @@
 import { getTenderService } from "../../../container";
 import { withApi } from "../../../http/withApi";
-import { TenderIdParams, UpdateTenderRequest } from "@hacka/shared/api/tenders";
+import { TenderIdParams, UpdateTenderRequest } from "@consorcios/shared/api/tenders";
 
 export const GET = withApi(
   { auth: "user", params: TenderIdParams },

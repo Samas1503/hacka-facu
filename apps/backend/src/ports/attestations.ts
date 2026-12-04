@@ -1,4 +1,4 @@
-import type { AttestationStatus } from "@hacka/shared/domain";
+import type { AttestationStatus } from "@consorcios/shared/domain";
 
 // Puerto de persistencia de attestations (base-de-datos.md §4: attestations).
 // Espejo en BD de `CompanyAttestation` (contratos.md §2). Una sola ACTIVE por empresa.

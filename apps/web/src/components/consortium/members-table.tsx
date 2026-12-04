@@ -2,7 +2,7 @@ import { CircleCheck, CircleDashed } from "lucide-react";
 import { OnchainLink } from "@/components/brand/onchain-link";
 import { bpsToPct, formatUsdc, memberColor } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { DemoConsortium } from "@hacka/shared/mocks/demo";
+import type { DemoConsortium } from "@consorcios/shared/mocks/demo";
 
 export type MemberRow = DemoConsortium["members"][number] & { tx?: string };
 

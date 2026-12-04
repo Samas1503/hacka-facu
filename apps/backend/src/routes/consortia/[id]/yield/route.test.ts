@@ -3,7 +3,7 @@ import { resetSessionForTests, setSessionForTests, type Session } from "../../..
 import { overrideContainer, resetContainer } from "../../../../container";
 import { InMemoryCompaniesStore } from "../../../../ports/memory/companies";
 import { InMemoryConsortiumYieldReader } from "../../../../services/matching.deps";
-import { ConsortiumYieldResponse } from "@hacka/shared/api/yield";
+import { ConsortiumYieldResponse } from "@consorcios/shared/api/yield";
 import * as route from "./route";
 
 const ID = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";

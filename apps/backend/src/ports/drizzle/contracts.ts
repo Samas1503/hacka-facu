@@ -1,4 +1,4 @@
-import { consortiaRepo } from "@hacka/db/repos";
+import { consortiaRepo } from "@consorcios/db/repos";
 import type {
   ContractApprovalRecord,
   ContractDraftRecord,

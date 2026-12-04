@@ -9,8 +9,8 @@ import { InMemoryAttestationsStore } from "../ports/memory/attestations";
 import { InMemoryCompaniesStore } from "../ports/memory/companies";
 import { InMemoryDocumentsStore } from "../ports/memory/documents";
 import type { CompanyRecord } from "../ports/companies";
-import type { DocType } from "@hacka/shared/domain";
-import { rootHash } from "@hacka/shared/hashing";
+import type { DocType } from "@consorcios/shared/domain";
+import { rootHash } from "@consorcios/shared/hashing";
 import { AttestationService, type AttesterActor } from "./attestation.service";
 
 const AUTHORITY = "4fYNw8V4h3d9FQJ9xk2n6jvTz9Y9v5h7L8xFQm9k6h1A";

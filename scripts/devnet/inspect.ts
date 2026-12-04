@@ -11,7 +11,7 @@ import {
   findFundVaultPda,
   findReserveVaultPda,
   PROGRAM_ID,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 
 import { asAddress } from "./lib/keypairs";
 import { createRpcRuntime, parseCliOptions, rpcCall } from "./lib/rpc";

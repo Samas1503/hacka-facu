@@ -1,4 +1,4 @@
-import type { UserRole } from "@hacka/shared/domain";
+import type { UserRole } from "@consorcios/shared/domain";
 import { SessionManager } from "./session-manager";
 
 export type Session = {

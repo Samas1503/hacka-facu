@@ -14,11 +14,11 @@ import type {
   AttesterQueueResponse,
   RejectCompanyResponse,
   RevokeCompanyResponse,
-} from "@hacka/shared/api/attester";
-import type { CompanyPublicProfile } from "@hacka/shared/api/companies";
-import { maskCuit } from "@hacka/shared/cuit";
-import type { DocType } from "@hacka/shared/domain";
-import { fromHex, rootHash } from "@hacka/shared/hashing";
+} from "@consorcios/shared/api/attester";
+import type { CompanyPublicProfile } from "@consorcios/shared/api/companies";
+import { maskCuit } from "@consorcios/shared/cuit";
+import type { DocType } from "@consorcios/shared/domain";
+import { fromHex, rootHash } from "@consorcios/shared/hashing";
 
 /** Attester autenticado (Session con role `attester`). */
 export interface AttesterActor {

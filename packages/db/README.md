@@ -1,4 +1,4 @@
-# `@hacka/db`
+# `@consorcios/db`
 
 Schema Drizzle, migraciones, repositorios tipados y seed de demo para Neon Postgres.
 
@@ -45,7 +45,7 @@ O desde este paquete: `pnpm generate` / `pnpm migrate` / `pnpm seed`.
 src/
   schema.ts     # tablas, enums PG, relations
   enums.ts      # fuente única de enums de dominio
-  repos/        # acceso a datos tipado (export @hacka/db/repos)
+  repos/        # acceso a datos tipado (export @consorcios/db/repos)
   seed.ts       # demo idempotente
   hashing.ts    # cuitCommitment (sha256(pepper ‖ cuit))
   cuit.ts       # dígito verificador módulo 11
@@ -55,8 +55,8 @@ migrations/     # SQL generado por drizzle-kit (commiteado)
 ## Repos
 
 ```ts
-import { getDb } from "@hacka/db";
-import { companiesRepo } from "@hacka/db/repos";
+import { getDb } from "@consorcios/db";
+import { companiesRepo } from "@consorcios/db/repos";
 
 const db = getDb();
 const company = await companiesRepo(db).findByCuit("30712345001");
@@ -69,7 +69,7 @@ Las funciones reciben la instancia de `db` (o una transacción) para tests y txs
 Los tests de integración usan `@electric-sql/pglite` en memoria y aplican las migraciones generadas — no dependen de la red:
 
 ```bash
-pnpm --filter @hacka/db test
+pnpm --filter @consorcios/db test
 ```
 
 Si PGlite no soporta algún feature del schema, el test lo documenta y cae a Neon dev solo para ese caso.

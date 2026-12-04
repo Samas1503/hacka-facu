@@ -3,7 +3,7 @@ import { withApi } from "../../../../../http/withApi";
 import {
   AttesterCompanyParams,
   RevokeCompanyRequest,
-} from "@hacka/shared/api/attester";
+} from "@consorcios/shared/api/attester";
 
 export const POST = withApi(
   { auth: "attester", params: AttesterCompanyParams, body: RevokeCompanyRequest },

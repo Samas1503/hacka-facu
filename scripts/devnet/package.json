@@ -1,5 +1,5 @@
 {
-  "name": "@hacka/devnet-scripts",
+  "name": "@consorcios/devnet-scripts",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@hacka/solana-client": "workspace:*",
+    "@consorcios/solana-client": "workspace:*",
     "@solana-program/system": "0.16.0",
     "@solana-program/token": "0.18.0",
     "@solana/kit": "8.6.0"

@@ -1,9 +1,9 @@
-import { usersRepo, type DbOrTx } from "@hacka/db/repos";
+import { usersRepo, type DbOrTx } from "@consorcios/db/repos";
 
 import type { UsersStore } from "../users";
-import type { UserRole } from "@hacka/shared/domain";
+import type { UserRole } from "@consorcios/shared/domain";
 
-/** Adaptador Drizzle del puerto UsersStore sobre @hacka/db/repos. */
+/** Adaptador Drizzle del puerto UsersStore sobre @consorcios/db/repos. */
 export class DrizzleUsersStore implements UsersStore {
   private readonly repo;
 

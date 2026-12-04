@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/brand/status-badge";
 import { useRole } from "@/components/layout/role-context";
 import { apiErrorMessage, apiFetch } from "@/lib/api-client";
 import { useApiQuery } from "@/lib/use-api-query";
-import { ListCompaniesResponse } from "@hacka/shared/api/companies";
+import { ListCompaniesResponse } from "@consorcios/shared/api/companies";
 
 const inputCls = "rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm";
 

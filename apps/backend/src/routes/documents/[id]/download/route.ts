@@ -1,6 +1,6 @@
 import { getDocumentService } from "../../../../container";
 import { withApi } from "../../../../http/withApi";
-import { DocumentIdParams } from "@hacka/shared/api/documents";
+import { DocumentIdParams } from "@consorcios/shared/api/documents";
 
 export const GET = withApi(
   { auth: "user", params: DocumentIdParams },

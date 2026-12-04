@@ -1,6 +1,6 @@
 import { getVoiceService } from "../../../../container";
 import { withApi } from "../../../../http/withApi";
-import { ConsortiumIdParams } from "@hacka/shared/api/consortia";
+import { ConsortiumIdParams } from "@consorcios/shared/api/consortia";
 
 /** POST /api/consortia/:id/voice-summary → `{ url, fallback }`. */
 export const POST = withApi(

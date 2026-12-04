@@ -60,7 +60,7 @@ const securityHeaders: { key: string; value: string }[] = [
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  transpilePackages: ["@hacka/db", "@hacka/shared"],
+  transpilePackages: ["@consorcios/db", "@consorcios/shared"],
   partialPrefetching: true,
   async rewrites() {
     // La API vive en apps/backend; la web la expone bajo el mismo origen.

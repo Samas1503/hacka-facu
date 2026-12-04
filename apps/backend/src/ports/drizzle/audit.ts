@@ -1,4 +1,4 @@
-import { auditRepo, type DbOrTx } from "@hacka/db/repos";
+import { auditRepo, type DbOrTx } from "@consorcios/db/repos";
 
 import type { AuditEvent, AuditLog } from "../audit";
 

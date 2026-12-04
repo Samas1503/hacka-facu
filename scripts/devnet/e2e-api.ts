@@ -26,7 +26,7 @@ import {
   findConfigPda,
   findEventAuthorityPda,
   getAttestCompanyInstructionAsync,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 
 import { loadMintAuthority, resolveUsdcMint } from "./lib/chain";
 import {

@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { AiService, type StructuredGenerator } from "../ai/ai.service";
 import type { MatchProposal } from "../ai/schemas";
 import { InMemoryCompaniesStore } from "../ports/memory/companies";
-import type { Capabilities, CompanyStatus, TenderRequirements } from "@hacka/shared/domain";
-import { MatchResponse } from "@hacka/shared/api/matching";
+import type { Capabilities, CompanyStatus, TenderRequirements } from "@consorcios/shared/domain";
+import { MatchResponse } from "@consorcios/shared/api/matching";
 import { InMemoryAttestationsReader, InMemoryTenderReader } from "./matching.deps";
 import {
   buildRequirements,

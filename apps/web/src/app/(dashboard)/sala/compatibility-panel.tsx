@@ -14,7 +14,7 @@ import type {
   DemoTender,
   RequirementCheck,
   SalaAlert,
-} from "@hacka/shared/mocks/sala";
+} from "@consorcios/shared/mocks/sala";
 
 export function CompatibilityPanel({
   localBps,

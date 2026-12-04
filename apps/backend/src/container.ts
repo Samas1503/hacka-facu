@@ -1,5 +1,5 @@
 import { address, getBase58Decoder } from "@solana/kit";
-import { reconciliationRepo } from "@hacka/db/repos";
+import { reconciliationRepo } from "@consorcios/db/repos";
 
 import { FakeChain } from "./chain/fake";
 import { SolanaChainReader } from "./chain/chain-reader";
@@ -15,7 +15,7 @@ import type {
 } from "./chain/ports";
 import { SessionManager } from "./auth/session-manager";
 import { getServerEnv } from "./env";
-import { getPublicEnv } from "@hacka/shared/env.public";
+import { getPublicEnv } from "@consorcios/shared/env.public";
 import { StorageService } from "./integrations/storage";
 import type { AuditLog } from "./ports/audit";
 import type { CompaniesStore } from "./ports/companies";
@@ -112,7 +112,7 @@ import { YieldService } from "./services/yield.service";
 /**
  * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
  * Stores: hoy adaptadores en memoria. TODO(#6): reemplazar por los repos de
- * @hacka/db/repos (usersRepo, authNoncesRepo, rateLimitsRepo, auditRepo, etc.).
+ * @consorcios/db/repos (usersRepo, authNoncesRepo, rateLimitsRepo, auditRepo, etc.).
  */
 export type ContainerPorts = {
   txBuilder: TxBuilder;
@@ -247,7 +247,7 @@ function getMemoryStores() {
   return memoryStores;
 }
 
-// --- #6 adaptadores Drizzle (@hacka/db/repos) ---
+// --- #6 adaptadores Drizzle (@consorcios/db/repos) ---
 let drizzleStores:
   | {
       users: DrizzleUsersStore;

@@ -24,12 +24,12 @@ import type {
   ConsortiumDetail,
   ConsortiumSummary,
   PrepareTxResponse,
-} from "@hacka/shared/api/consortia";
-import type { VerifyResponse } from "@hacka/shared/api/verify";
-import type { Capabilities, TenderRequirements } from "@hacka/shared/domain";
-import { MAX_MEMBERS, REQUIRED_LOCAL_BPS } from "@hacka/shared/domain";
-import { fromHex, sha256 } from "@hacka/shared/hashing";
-import { getPublicEnv } from "@hacka/shared/env.public";
+} from "@consorcios/shared/api/consortia";
+import type { VerifyResponse } from "@consorcios/shared/api/verify";
+import type { Capabilities, TenderRequirements } from "@consorcios/shared/domain";
+import { MAX_MEMBERS, REQUIRED_LOCAL_BPS } from "@consorcios/shared/domain";
+import { fromHex, sha256 } from "@consorcios/shared/hashing";
+import { getPublicEnv } from "@consorcios/shared/env.public";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAX_DEADLINE_DAYS = 30;
@@ -412,7 +412,7 @@ export class ConsortiumService {
       throw new AppError("NOT_FOUND", "Consorcio no encontrado");
     }
     const members = await this.store.listMembers(consortium.id);
-    const { maskCuit } = await import("@hacka/shared/cuit");
+    const { maskCuit } = await import("@consorcios/shared/cuit");
 
     const memberViews = [];
     for (const m of members) {

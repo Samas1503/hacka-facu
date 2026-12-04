@@ -3,7 +3,7 @@ import { withApi } from "../../../../../http/withApi";
 import {
   PrepareTxRequest,
   TxActionParams,
-} from "@hacka/shared/api/consortia";
+} from "@consorcios/shared/api/consortia";
 import type { TxAction } from "../../../../../services/consortium.service";
 
 export const POST = withApi(

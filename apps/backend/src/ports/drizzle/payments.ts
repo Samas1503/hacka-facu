@@ -1,4 +1,4 @@
-import { paymentsRepo, type DbOrTx, type Payment } from "@hacka/db/repos";
+import { paymentsRepo, type DbOrTx, type Payment } from "@consorcios/db/repos";
 
 import type {
   ConfirmPaymentData,

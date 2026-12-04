@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import type { UserRole } from "@hacka/shared/domain";
-import { buildSiwsMessage } from "@hacka/shared/siws";
+import type { UserRole } from "@consorcios/shared/domain";
+import { buildSiwsMessage } from "@consorcios/shared/siws";
 import { verifySiwsSignature } from "../auth/siws-verify";
 import {
   SessionManager,

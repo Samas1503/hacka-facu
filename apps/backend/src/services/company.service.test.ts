@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { AppError } from "../errors";
 import { InMemoryCompaniesStore } from "../ports/memory/companies";
-import { cuitCommitment } from "@hacka/shared/hashing";
+import { cuitCommitment } from "@consorcios/shared/hashing";
 import { CompanyService, type Actor } from "./company.service";
 import {
   VALID_CUIT,

@@ -14,11 +14,11 @@ import { useEffect, useRef, useState } from "react";
 import { useDaysLeft } from "@/hooks/use-now";
 import { bpsToPct, formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { DemoTender } from "@hacka/shared/mocks/sala";
+import type { DemoTender } from "@consorcios/shared/mocks/sala";
 import { useRole } from "@/components/layout/role-context";
 import { apiFetch, apiErrorMessage } from "@/lib/api-client";
 import { useApiQuery } from "@/lib/use-api-query";
-import { ListTendersResponse, type TenderSummary, type TenderDetail } from "@hacka/shared/api/tenders";
+import { ListTendersResponse, type TenderSummary, type TenderDetail } from "@consorcios/shared/api/tenders";
 
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("es-AR", {

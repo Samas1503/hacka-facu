@@ -16,7 +16,7 @@ import {
   TenderRequirementsSchema,
   type TenderRequirements,
 } from "./schemas";
-import type { Capabilities } from "@hacka/shared/domain";
+import type { Capabilities } from "@consorcios/shared/domain";
 
 /** Versión de los prompts; se guarda junto al resultado para trazabilidad. */
 export const PROMPT_VERSION = "2026-11-28.v1";

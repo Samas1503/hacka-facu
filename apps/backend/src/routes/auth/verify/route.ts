@@ -1,4 +1,4 @@
-import { AuthVerifyRequest } from "@hacka/shared/api/auth";
+import { AuthVerifyRequest } from "@consorcios/shared/api/auth";
 import { getAuthService } from "../../../container";
 import { sessionCookieHeader } from "../../../http/cookies";
 import { withApi } from "../../../http/withApi";

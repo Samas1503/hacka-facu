@@ -1,5 +1,5 @@
 {
-  "name": "@hacka/backend",
+  "name": "@consorcios/backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,9 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "4.0.125",
-    "@hacka/db": "workspace:*",
-    "@hacka/shared": "workspace:*",
-    "@hacka/solana-client": "workspace:*",
+    "@consorcios/db": "workspace:*",
+    "@consorcios/shared": "workspace:*",
+    "@consorcios/solana-client": "workspace:*",
     "@hono/node-server": "^1.19.19",
     "@solana-program/token": "0.18.0",
     "@solana/kit": "8.6.0",

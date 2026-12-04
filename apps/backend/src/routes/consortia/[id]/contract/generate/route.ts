@@ -1,6 +1,6 @@
 import { getContractService } from "../../../../../container";
 import { withApi } from "../../../../../http/withApi";
-import { ConsortiumIdParams } from "@hacka/shared/api/consortia";
+import { ConsortiumIdParams } from "@consorcios/shared/api/consortia";
 
 /** POST /api/consortia/:id/contract/generate — IA + PDF + hash (rate limit ai). */
 export const POST = withApi(

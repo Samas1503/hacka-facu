@@ -9,7 +9,7 @@ import type {
   NewTxLog,
   TxLogRecord,
 } from "../consortia";
-import type { ConsortiumStatus } from "@hacka/shared/domain";
+import type { ConsortiumStatus } from "@consorcios/shared/domain";
 
 /** Implementación en memoria (tests y dev sin BD). */
 export class InMemoryConsortiaStore implements ConsortiaStore {

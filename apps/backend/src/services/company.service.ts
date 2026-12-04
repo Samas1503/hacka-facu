@@ -5,10 +5,10 @@ import type {
   CompanyPatch,
   CompanyRecord,
 } from "../ports/companies";
-import type { CompanyPublicProfile } from "@hacka/shared/api/companies";
-import { isValidCuit, maskCuit, normalizeCuit } from "@hacka/shared/cuit";
-import type { Capabilities, UserRole } from "@hacka/shared/domain";
-import { cuitCommitment } from "@hacka/shared/hashing";
+import type { CompanyPublicProfile } from "@consorcios/shared/api/companies";
+import { isValidCuit, maskCuit, normalizeCuit } from "@consorcios/shared/cuit";
+import type { Capabilities, UserRole } from "@consorcios/shared/domain";
+import { cuitCommitment } from "@consorcios/shared/hashing";
 
 /** Quién hace el pedido (compatible con `Session`). */
 export interface Actor {

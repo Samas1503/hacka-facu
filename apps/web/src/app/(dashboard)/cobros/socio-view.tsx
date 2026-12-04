@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 import {
   GetConsortiumResponse,
   ListConsortiaResponse,
-} from "@hacka/shared/api/consortia";
-import { ListPaymentsResponse } from "@hacka/shared/api/payments";
+} from "@consorcios/shared/api/consortia";
+import { ListPaymentsResponse } from "@consorcios/shared/api/payments";
 import { CascadeStems } from "@/components/charts/cascade-stems";
 import { paymentToRow } from "./cobros-data";
 import { PaymentsTable } from "./payments-table";

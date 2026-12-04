@@ -13,8 +13,8 @@ import { MemoryRateLimiter } from "../../ports/memory/rate-limit";
 import { InMemoryTendersStore } from "../../ports/memory/tenders";
 import { PdfService } from "../../pdf/pdf.service";
 import type { TenderScraper } from "../../services/tender.service";
-import { CreateTenderResponse, ListTendersResponse } from "@hacka/shared/api/tenders";
-import type { TenderRequirements } from "@hacka/shared/domain";
+import { CreateTenderResponse, ListTendersResponse } from "@consorcios/shared/api/tenders";
+import type { TenderRequirements } from "@consorcios/shared/domain";
 import { FakeStorage, WALLET, fakePdf } from "../../testing/fixtures/documents";
 
 import * as tendersRoute from "./route";

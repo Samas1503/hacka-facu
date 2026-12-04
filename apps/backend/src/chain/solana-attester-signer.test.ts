@@ -1,4 +1,4 @@
-import { PROGRAM_ID } from "@hacka/solana-client";
+import { PROGRAM_ID } from "@consorcios/solana-client";
 import {
   address,
   createKeyPairSignerFromPrivateKeyBytes,

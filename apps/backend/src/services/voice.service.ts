@@ -11,7 +11,7 @@ import type { ConsortiaStore } from "../ports/consortia";
 import type { ContractsStore } from "../ports/contracts";
 import type { Actor } from "./company.service";
 import { ContractService } from "./contract.service";
-import type { VoiceSummaryResponse } from "@hacka/shared/api/contracts";
+import type { VoiceSummaryResponse } from "@consorcios/shared/api/contracts";
 
 export type VoiceTts = Pick<ElevenLabsClient, "tts" | "isConfigured">;
 export type VoiceStorage = Pick<StorageService, "putPrivate" | "get">;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ConsortiumStatus } from "@hacka/shared/domain";
+import type { ConsortiumStatus } from "@consorcios/shared/domain";
 import { accruedYield, estimateYield } from "./yield.service";
 import type { ConsortiumForYield } from "./matching.deps";
 

@@ -15,8 +15,8 @@ import {
   type TenderDetail,
   type TenderSummary,
   type UpdateTenderRequest,
-} from "@hacka/shared/api/tenders";
-import { TenderRequirementsSchema, type TenderRequirements } from "@hacka/shared/domain";
+} from "@consorcios/shared/api/tenders";
+import { TenderRequirementsSchema, type TenderRequirements } from "@consorcios/shared/domain";
 
 // TenderService (clases.md §2): pliego por URL (Firecrawl) o PDF → IA → tenders.
 

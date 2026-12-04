@@ -5,9 +5,9 @@ import type { CompaniesStore } from "../ports/companies";
 import type { DocumentRecord, DocumentsStore } from "../ports/documents";
 import type { CryptoService } from "./crypto.service";
 import type { Actor } from "./company.service";
-import { MAX_DOCUMENT_BYTES, type DocumentMeta } from "@hacka/shared/api/documents";
-import type { DocType } from "@hacka/shared/domain";
-import { fileSha256, rootHash, saltedHash, toHex } from "@hacka/shared/hashing";
+import { MAX_DOCUMENT_BYTES, type DocumentMeta } from "@consorcios/shared/api/documents";
+import type { DocType } from "@consorcios/shared/domain";
+import { fileSha256, rootHash, saltedHash, toHex } from "@consorcios/shared/hashing";
 
 export type DocumentStorage = Pick<StorageService, "putPrivate" | "get" | "delete">;
 export type DocumentCrypto = Pick<CryptoService, "encrypt" | "decrypt">;

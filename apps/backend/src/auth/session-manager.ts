@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import type { UserRole } from "@hacka/db/enums";
+import type { UserRole } from "@consorcios/db/enums";
 import { getServerEnv } from "../env";
 
 const SESSION_COOKIE = "session";

@@ -1,7 +1,7 @@
 import { AppError } from "../errors";
 import type { AuditLog } from "../ports/audit";
 import type { TokenFaucet } from "../ports/token-faucet";
-import type { FaucetResponse } from "@hacka/shared/api/devnet";
+import type { FaucetResponse } from "@consorcios/shared/api/devnet";
 
 export const FAUCET_SOL_LAMPORTS = BigInt(1_000_000_000); // 1 SOL
 export const FAUCET_USDC_AMOUNT = BigInt(100_000) * BigInt(1_000_000); // 100.000 USDC

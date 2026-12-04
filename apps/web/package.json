@@ -1,5 +1,5 @@
 {
-  "name": "@hacka/web",
+  "name": "@consorcios/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@hacka/db": "workspace:*",
-    "@hacka/shared": "workspace:*",
+    "@consorcios/db": "workspace:*",
+    "@consorcios/shared": "workspace:*",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@solana-program/token": "0.18.0",

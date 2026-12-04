@@ -1,6 +1,6 @@
-import type { UserRole } from "@hacka/shared/domain";
+import type { UserRole } from "@consorcios/shared/domain";
 
-// Puerto de usuarios. El adaptador a Drizzle llega con #6 (@hacka/db/repos).
+// Puerto de usuarios. El adaptador a Drizzle llega con #6 (@consorcios/db/repos).
 export interface UserRecord {
   id: string;
   wallet: string;

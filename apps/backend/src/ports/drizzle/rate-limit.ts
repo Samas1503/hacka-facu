@@ -1,4 +1,4 @@
-import { rateLimitsRepo, type DbOrTx } from "@hacka/db/repos";
+import { rateLimitsRepo, type DbOrTx } from "@consorcios/db/repos";
 
 import type { RateLimiter, RateLimitResult } from "../rate-limit";
 

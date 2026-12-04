@@ -8,7 +8,7 @@ import {
   getInitializeConfigInstructionAsync,
   PROGRAM_ID,
   type Config,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 
 import { asAddress, createSignerFromSecret, keypairPathFromEnv, loadKeypairSigner } from "./keypairs";
 import { rpcCall, type RpcRuntime } from "./rpc";

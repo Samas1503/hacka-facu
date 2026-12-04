@@ -27,7 +27,7 @@ import { FundCapsules } from "@/components/charts/fund-capsules";
 import { useRole } from "@/components/layout/role-context";
 import { apiFetch, apiErrorMessage } from "@/lib/api-client";
 import { signSendAndConfirm } from "@/lib/solana-tx";
-import { PrepareTxResponse } from "@hacka/shared/api/consortia";
+import { PrepareTxResponse } from "@consorcios/shared/api/consortia";
 import { CountUp } from "@/components/motion/count-up";
 import {
   bpsToPct,
@@ -35,7 +35,7 @@ import {
   formatUsdc,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { ConsortiumStatus } from "@hacka/shared/domain";
+import type { ConsortiumStatus } from "@consorcios/shared/domain";
 import {
   fakeTx,
   fundDeposited,
@@ -43,7 +43,7 @@ import {
   localShareBps,
   type ConsortiumEvent,
   type ConsortiumMock,
-} from "@hacka/shared/mocks/consorcios";
+} from "@consorcios/shared/mocks/consorcios";
 
 const SEALED_PLUS: ConsortiumStatus[] = ["SEALED", "AWARDED", "LOST", "CLOSED"];
 

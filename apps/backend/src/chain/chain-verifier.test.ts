@@ -10,7 +10,7 @@ import {
   getConsortiumCreatedEventEncoder,
   getCreateConsortiumInstructionAsync,
   withOrderedRemainingAccounts,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 import {
   address,
   appendTransactionMessageInstructions,

@@ -22,10 +22,10 @@ import { bpsToPct, memberColor } from "@/lib/format";
 import {
   GetConsortiumResponse,
   ListConsortiaResponse,
-} from "@hacka/shared/api/consortia";
-import { ListPaymentsResponse } from "@hacka/shared/api/payments";
-import { ListTendersResponse } from "@hacka/shared/api/tenders";
-import type { ConsortiumMock } from "@hacka/shared/mocks/consorcios";
+} from "@consorcios/shared/api/consortia";
+import { ListPaymentsResponse } from "@consorcios/shared/api/payments";
+import { ListTendersResponse } from "@consorcios/shared/api/tenders";
+import type { ConsortiumMock } from "@consorcios/shared/mocks/consorcios";
 import { paymentToRow } from "../cobros/cobros-data";
 
 function roleForWallet(wallet: string): string {

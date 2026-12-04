@@ -6,9 +6,9 @@ import type {
 import { AppError } from "../errors";
 import type { AuditLog } from "../ports/audit";
 import type { ConsortiaStore } from "../ports/consortia";
-import type { ConfirmTxResponse } from "@hacka/shared/api/tx";
-import type { TxKind } from "@hacka/shared/domain";
-import { jsonSafe } from "@hacka/shared/json-safe";
+import type { ConfirmTxResponse } from "@consorcios/shared/api/tx";
+import type { TxKind } from "@consorcios/shared/domain";
+import { jsonSafe } from "@consorcios/shared/json-safe";
 
 export type ConfirmActor = {
   userId: string;

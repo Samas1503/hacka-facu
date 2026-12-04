@@ -5,7 +5,7 @@ import { overrideContainer, resetContainer } from "../../../container";
 import { MemoryAuditLog } from "../../../ports/memory/audit";
 import { MemoryRateLimiter } from "../../../ports/memory/rate-limit";
 import { FakeTokenFaucet } from "../../../ports/memory/token-faucet";
-import { FaucetResponse } from "@hacka/shared/api/devnet";
+import { FaucetResponse } from "@consorcios/shared/api/devnet";
 
 import { POST } from "./route";
 

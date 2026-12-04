@@ -7,15 +7,15 @@ import type { CompaniesStore } from "../ports/companies";
 import type { ConsortiaStore } from "../ports/consortia";
 import type { PaymentsStore, PaymentWithShares } from "../ports/payments";
 import type { UsersStore } from "../ports/users";
-import type { ConsortiumStatus } from "@hacka/shared/domain";
+import type { ConsortiumStatus } from "@consorcios/shared/domain";
 import type {
   ListPaymentsResponse,
   PaymentSplitPreview,
   PaymentView,
   PreparePaymentRequest,
   PreparePaymentResponse,
-} from "@hacka/shared/api/payments";
-import { fromHex, referenceHash, toHex } from "@hacka/shared/hashing";
+} from "@consorcios/shared/api/payments";
+import { fromHex, referenceHash, toHex } from "@consorcios/shared/hashing";
 import { computeSplit, PLATFORM_FEE_BPS } from "./split";
 
 export type PaymentActor = Pick<Session, "userId" | "wallet" | "role">;

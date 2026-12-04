@@ -1,22 +1,22 @@
 {
-  "name": "hacka-facu",
+  "name": "consorcios",
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @hacka/web --filter @hacka/backend dev",
-    "build": "pnpm --filter @hacka/web build",
+    "dev": "pnpm --parallel --filter @consorcios/web --filter @consorcios/backend dev",
+    "build": "pnpm --filter @consorcios/web build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "db:generate": "pnpm --filter @hacka/db generate",
-    "db:migrate": "pnpm --filter @hacka/db migrate",
-    "db:seed": "pnpm --filter @hacka/db seed",
+    "db:generate": "pnpm --filter @consorcios/db generate",
+    "db:migrate": "pnpm --filter @consorcios/db migrate",
+    "db:seed": "pnpm --filter @consorcios/db seed",
     "anchor:build": "cd contracts && NO_DNA=1 anchor build --tools-version v1.58 --arch v0",
     "anchor:test": "pnpm anchor:build && cd contracts && NO_DNA=1 anchor test --skip-build --skip-deploy",
-    "client:generate": "pnpm --filter @hacka/solana-client generate",
-    "e2e:api": "pnpm --filter @hacka/devnet-scripts e2e-api"
+    "client:generate": "pnpm --filter @consorcios/solana-client generate",
+    "e2e:api": "pnpm --filter @consorcios/devnet-scripts e2e-api"
   }
 }

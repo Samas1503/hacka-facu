@@ -1,6 +1,6 @@
 import { getTxConfirmationService } from "../../../container";
 import { withApi } from "../../../http/withApi";
-import { ConfirmTxRequest } from "@hacka/shared/api/tx";
+import { ConfirmTxRequest } from "@consorcios/shared/api/tx";
 
 export const POST = withApi(
   { auth: "user", body: ConfirmTxRequest },

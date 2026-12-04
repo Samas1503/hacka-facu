@@ -1,7 +1,7 @@
 import { OnchainLink } from "@/components/brand/onchain-link";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { ConsortiumEvent } from "@hacka/shared/mocks/consorcios";
+import type { ConsortiumEvent } from "@consorcios/shared/mocks/consorcios";
 
 /** Línea de tiempo de los eventos on-chain del consorcio, el más nuevo arriba. */
 export function EventTimeline({ events }: { events: ConsortiumEvent[] }) {

@@ -13,7 +13,7 @@ import {
 } from "react";
 import { apiFetch, apiErrorMessage } from "@/lib/api-client";
 import { getDemoWallet, getDemoWalletSigner } from "@/lib/demo-wallets";
-import { AuthNonceResponse, AuthVerifyResponse, MeResponse, type MeResponse as Me } from "@hacka/shared/api/auth";
+import { AuthNonceResponse, AuthVerifyResponse, MeResponse, type MeResponse as Me } from "@consorcios/shared/api/auth";
 
 // Roles del modo demo (Devnet). Cada uno mapea a una burner wallet de NEXT_PUBLIC_DEMO_WALLETS (#4).
 export const DEMO_ROLES = [

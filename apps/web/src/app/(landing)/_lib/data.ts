@@ -8,7 +8,7 @@ import {
   REQUIRED_LOCAL_BPS,
   type CompanyStatus,
   type DocType,
-} from "@hacka/shared/domain";
+} from "@consorcios/shared/domain";
 
 export { MAX_MEMBERS, REQUIRED_LOCAL_BPS };
 export type { CompanyStatus, DocType };

@@ -1,5 +1,5 @@
-import { tendersRepo, type Tender } from "@hacka/db/repos";
-import type { DbOrTx } from "@hacka/db/repos";
+import { tendersRepo, type Tender } from "@consorcios/db/repos";
+import type { DbOrTx } from "@consorcios/db/repos";
 import {
   paginateTenders,
   type NewTender,
@@ -12,7 +12,7 @@ import {
 import {
   TenderRequirementsSchema,
   type TenderRequirements,
-} from "@hacka/shared/domain";
+} from "@consorcios/shared/domain";
 import { getAppDb } from "./db";
 
 /** jsonb: la BD no garantiza la forma (default `{}`); se revalida y completa al leer. */
@@ -52,7 +52,7 @@ function toRecord(row: Tender): TenderRecord {
   };
 }
 
-/** Adaptador Drizzle sobre `tendersRepo` de @hacka/db/repos. */
+/** Adaptador Drizzle sobre `tendersRepo` de @consorcios/db/repos. */
 export class DrizzleTendersStore implements TendersStore {
   constructor(private readonly db: () => DbOrTx = getAppDb) {}
 

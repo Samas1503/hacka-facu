@@ -1,7 +1,7 @@
-import type { Capabilities, CompanyStatus } from "@hacka/shared/domain";
+import type { Capabilities, CompanyStatus } from "@consorcios/shared/domain";
 
 // Puerto de persistencia de empresas (base-de-datos.md §4: companies, company_members).
-// TODO(#6): adaptador Drizzle sobre @hacka/db/repos.
+// TODO(#6): adaptador Drizzle sobre @consorcios/db/repos.
 
 export type CompanyMemberRole = "owner" | "member";
 

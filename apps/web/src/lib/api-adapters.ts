@@ -1,6 +1,6 @@
-import type { CompanyPublicProfile } from "@hacka/shared/api/companies";
-import type { TenderDetail, TenderSummary } from "@hacka/shared/api/tenders";
-import type { DemoCompany, DemoTender } from "@hacka/shared/mocks/sala";
+import type { CompanyPublicProfile } from "@consorcios/shared/api/companies";
+import type { TenderDetail, TenderSummary } from "@consorcios/shared/api/tenders";
+import type { DemoCompany, DemoTender } from "@consorcios/shared/mocks/sala";
 import { getDemoWallets, type DemoWalletRole } from "@/lib/demo-wallets";
 
 /** Perfil real de la API → shape visual que ya usan Sala/Licitaciones. */

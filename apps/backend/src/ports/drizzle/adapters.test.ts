@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { createTestDb } from "@hacka/db/testing";
+import { createTestDb } from "@consorcios/db/testing";
 
 import { DrizzleCompaniesStore } from "./companies";
 import { DrizzleDocumentsStore } from "./documents";

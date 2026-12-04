@@ -12,13 +12,13 @@ import { apiErrorMessage } from "@/lib/api-client";
 import { useApiQuery } from "@/lib/use-api-query";
 import { signSendAndConfirm } from "@/lib/solana-tx";
 import { formatUsdc } from "@/lib/format";
-import { ListConsortiaResponse } from "@hacka/shared/api/consortia";
+import { ListConsortiaResponse } from "@consorcios/shared/api/consortia";
 import { apiFetch } from "@/lib/api-client";
-import type { PrepareTxResponse } from "@hacka/shared/api/consortia";
+import type { PrepareTxResponse } from "@consorcios/shared/api/consortia";
 import {
   ListPaymentsResponse,
   PreparePaymentResponse,
-} from "@hacka/shared/api/payments";
+} from "@consorcios/shared/api/payments";
 import { CascadeStems } from "@/components/charts/cascade-stems";
 import { paymentToRow } from "./cobros-data";
 import { PaymentCapsules } from "@/components/charts/payment-capsules";

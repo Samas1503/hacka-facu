@@ -20,7 +20,7 @@ import {
   getSignAndFundInstructionAsync,
   PROGRAM_ID,
   withOrderedRemainingAccounts,
-} from "@hacka/solana-client";
+} from "@consorcios/solana-client";
 
 import { createSignerFromSecret, exportKeypairBytes } from "./lib/keypairs";
 import { sha256Bytes, writeJsonAtomic } from "./lib/utils";

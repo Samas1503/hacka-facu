@@ -1,6 +1,6 @@
 import { getConsortiumService } from "../../../container";
 import { withApi } from "../../../http/withApi";
-import { VerifyPdaParams } from "@hacka/shared/api/verify";
+import { VerifyPdaParams } from "@consorcios/shared/api/verify";
 
 export const GET = withApi(
   { auth: "public", params: VerifyPdaParams },

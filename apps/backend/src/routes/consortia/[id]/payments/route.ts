@@ -1,6 +1,6 @@
 import { getPaymentService } from "../../../../container";
 import { withApi } from "../../../../http/withApi";
-import { ConsortiumIdParams } from "@hacka/shared/api/consortia";
+import { ConsortiumIdParams } from "@consorcios/shared/api/consortia";
 
 // GET /api/consortia/:id/payments — historial de cobros y reparto.
 export const GET = withApi(

@@ -3,7 +3,7 @@ import { withApi } from "../../http/withApi";
 import {
   CreateConsortiumRequest,
   ListConsortiaQuery,
-} from "@hacka/shared/api/consortia";
+} from "@consorcios/shared/api/consortia";
 
 export const POST = withApi(
   { auth: "user", body: CreateConsortiumRequest },

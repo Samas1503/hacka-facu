@@ -1,4 +1,4 @@
-import { authNoncesRepo, type DbOrTx } from "@hacka/db/repos";
+import { authNoncesRepo, type DbOrTx } from "@consorcios/db/repos";
 
 import type { NonceInput, NoncesStore } from "../nonces";
 

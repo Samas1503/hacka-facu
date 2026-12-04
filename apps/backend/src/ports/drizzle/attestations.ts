@@ -1,11 +1,11 @@
-import { attestationsRepo, type Attestation, type DbOrTx } from "@hacka/db/repos";
+import { attestationsRepo, type Attestation, type DbOrTx } from "@consorcios/db/repos";
 
 import type {
   AttestationRecord,
   AttestationsStore,
   NewAttestationRecord,
 } from "../attestations";
-import type { AttestationStatus } from "@hacka/shared/domain";
+import type { AttestationStatus } from "@consorcios/shared/domain";
 
 function toRecord(row: Attestation): AttestationRecord {
   return {
@@ -23,7 +23,7 @@ function toRecord(row: Attestation): AttestationRecord {
   };
 }
 
-/** Adaptador Drizzle sobre `attestationsRepo` de @hacka/db/repos. */
+/** Adaptador Drizzle sobre `attestationsRepo` de @consorcios/db/repos. */
 export class DrizzleAttestationsStore implements AttestationsStore {
   constructor(private readonly db: DbOrTx) {}
 

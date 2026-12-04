@@ -1,7 +1,7 @@
 import type { UserRecord, UsersStore } from "../users";
 
 // Adaptador en memoria para dev y tests. TODO(#6): reemplazar por
-// usersRepo(db) de @hacka/db/repos.
+// usersRepo(db) de @consorcios/db/repos.
 export class MemoryUsersStore implements UsersStore {
   private byId = new Map<string, UserRecord>();
   private byWallet = new Map<string, UserRecord>();
