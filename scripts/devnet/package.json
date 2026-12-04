@@ -8,6 +8,7 @@
     "init-config": "tsx init-config.ts",
     "fund-wallets": "tsx fund-wallets.ts",
     "e2e-demo": "tsx e2e-demo.ts",
+    "e2e-api": "tsx e2e-api.ts",
     "inspect": "tsx inspect.ts",
     "self-test": "tsx self-test.ts",
     "typecheck": "tsc --noEmit"

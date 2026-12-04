@@ -21,7 +21,7 @@ Reemplazamos semanas de burocracia defensiva por **confianza programable**:
 
 ## 📄 Documentación
 
-- [**Dossier Estratégico & Arquitectura (PDF)**](./docs/PROPUESTA_HACKATHON_CONSORCIOS_MINEROS_SOLANA.pdf)
+- [**Dossier Estratégico & Arquitectura (PDF)**](./docs/hackathon/PROPUESTA_HACKATHON_CONSORCIOS_MINEROS_SOLANA.pdf)
 
 ## 🛠️ Setup local
 
