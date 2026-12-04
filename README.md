@@ -1,53 +1,53 @@
-# hacka-facu — Consorcios Mineros B2B sobre Solana
+# Consorcios
 
-Proyecto desarrollado para la **Dev3pack Global Hackathon (27–29 Noviembre 2026)** — *Build Station Jujuy Dev & Superteam Argentina*.
+Plataforma para que empresas proveedoras de la minería armen consorcios y se presenten juntas a licitaciones, con la verificación de cada empresa y los fondos y cobros del consorcio custodiados on-chain en Solana.
 
-## 🎯 El Problema: La Paradoja del Papeleo en Consorcios Mineros (UTEs)
+## El problema
 
-En el Triángulo del Litio (Jujuy, Salta y Catamarca), las PyMEs proveedoras necesitan asociarse en **Uniones Transitorias (UTEs, Arts. 1463–1469 CCyCN)** para alcanzar la escala técnica de las licitaciones mineras y cumplir cupos regulatorios como el **≥30% de integración local (Decreto Acuerdo N° 290-DEyP/2024 de Jujuy)**.
+En el Triángulo del Litio, las empresas proveedoras necesitan asociarse en **UTEs** (Arts. 1463 a 1469 CCyCN) para alcanzar la escala técnica que piden las licitaciones mineras y la integración local exigida por la provincia (en Jujuy, ≥30% según el Decreto 290-DEyP/2024). Asociarse con alguien fuera del círculo de confianza es caro: los pliegos imponen responsabilidad solidaria, un PDF se adultera en minutos y un contrato en papel no impide que el representante retenga los cobros.
 
-Hoy, ante el miedo a la **responsabilidad solidaria** exigida en los pliegos y a quién administra los cobros, las empresas intentan tapar la desconfianza **sumando más capas de papeleo legal**. Sin embargo, **más papeles no generan más confianza**:
-- Un PDF se adultera en minutos.
-- Un contrato en papel no impide técnicamente que el socio administrador retenga pagos durante 60–90 días (solo habilita un juicio comercial de años).
-- La acumulación de burocracia defensiva vuelve el proceso tan tedioso que las PyMEs pierden la ventana de 15–30 días de la licitación.
+## Qué hace la plataforma
 
-## ⚡ La Solución en Solana
+1. **Pasaporte:** cada empresa carga una vez su carpeta legal; el Verificador la revisa y emite una attestation on-chain con vencimiento y revocable. Los documentos quedan cifrados off-chain y on-chain solo se publican hashes.
+2. **Armado del consorcio:** se cruzan las capacidades de las empresas contra el pliego, se valida la integración local y la IA completa la plantilla del contrato de la UTE, que cada socio aprueba.
+3. **Firma y Fondo Común:** cada socio firma con su wallet y aporta al Fondo Común en USDC. Si alguien no firma o no aporta antes del plazo, todos recuperan lo suyo. El consorcio sellado tiene un QR verificable para la minera.
+4. **Cobros:** cada pago de un certificado de obra se reparte al instante entre los socios según su participación, después de la comisión y la reserva para gastos comunes.
 
-Reemplazamos semanas de burocracia defensiva por **confianza programable**:
-1. **Pasaporte PyME Verificable (KYB):** Legajos sensibles cifrados off-chain + *Attestations* (`SHA-256`) en Solana para auditar vigencia legal entre pares en 1 clic sin exponer secretos comerciales.
-2. **Sala de Armado + Agente IA Legal:** Cruza las capacidades de las PyMEs contra el pliego, valida el cupo local ≥30% y redacta el Contrato Constitutivo de UTE (Art. 1464 CCyCN).
-3. **Firma Multiparte & Escrow Todo-o-Nada en USDC:** Custodia neutral del Fondo Común Operativo / Caución con reembolso automático si algún socio no completa su firma antes del cierre, emitiendo un **Certificado QR Auditable** para la operadora minera.
-4. **Trazabilidad & Liquidación Atómica (`< 1s`):** División instantánea y sin intermediarios de cada cobro entrante según el porcentaje exacto de cada PyME.
+El vocabulario del dominio está en [`GLOSSARY.md`](./GLOSSARY.md).
 
-## 🛠️ Setup local
+## Arquitectura
 
-Requisitos: Node 22+, pnpm 10, Rust + Solana CLI + Anchor 1.2 (solo para el programa).
+```
+apps/web/                 # web: Next.js (landing, dashboard, verificación pública); reenvía /api/* al backend
+apps/backend/             # backend: API Hono con servicios, repos, chain, IA e integraciones
+contracts/                # contratos: workspace Anchor (programs/consortium_builder)
+packages/shared/          # schemas zod de la API, hashing y enums compartidos por web y backend
+packages/db/              # schema Drizzle, migraciones, seed
+packages/solana-client/   # cliente TS del programa generado con Codama
+scripts/devnet/           # operación en Devnet y E2E
+```
+
+Detalle en [`docs/architecture`](./docs/architecture/README.md) y decisiones en [`docs/adr`](./docs/adr/).
+
+## Setup local
+
+Requisitos: Node 24+, pnpm 10 y, solo para el programa, Rust + Solana CLI + Anchor 1.2.
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local   # completar valores
-pnpm dev                                       # http://localhost:3000
+cp apps/backend/.env.example apps/backend/.env.local   # completar valores
+cp apps/web/.env.example apps/web/.env.local
+pnpm dev                                               # web en :3000, backend en :3001
 ```
 
 | Comando | Qué hace |
 |---|---|
-| `pnpm dev` / `pnpm build` | levanta / compila la app web |
-| `pnpm typecheck` / `pnpm test` | chequea tipos / corre tests en todo el monorepo |
-| `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle sobre Neon (rama **dev**; ver `packages/db/README.md`) |
-| `pnpm anchor:build` / `anchor:test` | programa `consortium_builder` |
+| `pnpm dev` | levanta la web y el backend |
+| `pnpm build` | compila la web |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | chequeos en todo el monorepo |
+| `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle sobre Neon (ver `packages/db/README.md`) |
+| `pnpm anchor:build` / `anchor:test` | compila y testea el programa en `contracts/` |
 | `pnpm client:generate` | IDL → cliente TS (Codama) |
-
-Estructura:
-
-```
-apps/web/                 # web: Next.js → Vercel (landing, dashboard, route handlers de la API)
-packages/backend/         # backend: servicios, repos, chain, IA e integraciones
-packages/shared/          # schemas zod y tipos compartidos web/backend
-packages/db/              # schema Drizzle, migraciones, seed
-packages/solana-client/   # cliente Codama + PDAs
-contracts/                # contratos: workspace Anchor (programs/consortium_builder)
-scripts/devnet/           # mint USDC test, wallets demo, E2E
-docs/specs/               # specs por área
-```
+| `pnpm e2e:api` | E2E de la API contra Devnet |
 
 `/api/health` muestra el estado de BD, Blob y RPC.

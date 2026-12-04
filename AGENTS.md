@@ -10,17 +10,18 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ## Arquitectura
 
-La app tiene tres pilares: **web**, **backend** y **contratos**. Por qué el backend es un paquete y no una app propia: `docs/adr/0001-backend-como-paquete.md`.
+La app tiene tres pilares: **web**, **backend** y **contratos**. Detalle en `docs/architecture/`; por qué el backend es una app propia, en `docs/adr/0006-backend-como-app-propia.md`.
 
-- **web** (`apps/web`): Next.js en Vercel. Los route handlers de `src/app/api` y `src/http` (withApi, cookies) son la única capa que conoce a la vez Next y el backend; la UI importa solo `@consorcios/shared`.
-- **backend** (`packages/backend`): servicios, puertos, repos, chain, IA e integraciones. Sin dependencias de Next; marca sus módulos con `server-only`.
+- **web** (`apps/web`): Next.js en Vercel. No contiene API: reenvía `/api/*` a `BACKEND_URL` con un rewrite (se resuelve en el build). Importa solo `@consorcios/shared` de los paquetes internos.
+- **backend** (`apps/backend`): Hono en Vercel. Cada endpoint es un `src/routes/**/route.ts` con la firma `(req, { params })` envuelto en `withApi`; al agregar uno, registrarlo en `src/app.ts`.
 - **contratos** (`contracts/`): workspace Anchor con `programs/consortium_builder`. El cliente TS generado vive en `packages/solana-client` (`pnpm client:generate` lee `contracts/target/idl`).
 - **Soporte:** `packages/shared` (schemas zod y tipos que comparten web y backend), `packages/db` (Drizzle), `scripts/devnet` (operación en devnet y E2E).
 
 Convenciones de los paquetes:
 
-- Se consumen como TypeScript fuente: cada paquete nuevo que importe la web va en `transpilePackages` de `apps/web/next.config.ts`.
-- Dentro de un paquete, los imports internos son relativos; el alias `@/` existe solo en `apps/web`. Desde afuera se importa por subruta, por ejemplo `@consorcios/backend/services/company.service`.
+- Se consumen como TypeScript fuente: si la web importa un paquete nuevo, va en `transpilePackages` de `apps/web/next.config.ts`.
+- Dentro de una app o paquete, los imports internos son relativos; el alias `@/` existe solo en `apps/web`.
+- El código está en inglés (`Consortium`, `Company`, `Tender`); la UI y la documentación usan los términos de `GLOSSARY.md`.
 
 Verificación: `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm build` (lo mismo que corre CI).
 
