@@ -1,6 +1,6 @@
 # Blockchain — Armado de los contratos
 
-Responsable: **Mayko**. Programa Anchor `consortium_builder` en `programs/consortium_builder`, cliente generado en `packages/solana-client`.
+Responsable: **Mayko**. Programa Anchor `consortium_builder` en `contracts/programs/consortium_builder`, cliente generado en `packages/solana-client`.
 
 ## 1. Toolchain
 - Anchor CLI **1.2.x** (ya está instalado el 1.2.0), Solana CLI **4.1.x**, Rust estable, `anchor-lang`/`anchor-spl` 1.2 con el feature por defecto `solana-v3`.
@@ -197,7 +197,7 @@ Se usa `emit_cpi!` (los eventos quedan en inner instructions y no se pierden si 
 - Sin datos sensibles on-chain: solo pubkeys, hashes y commitments.
 
 ## 8. Cliente (`packages/solana-client`)
-- `anchor build` → `target/idl/consortium_builder.json` → copiar a `idl/` → Codama (`@codama/nodes-from-anchor` + `@codama/renderers-js`) → `packages/solana-client/src/generated/`. Se commitea.
+- `anchor build` (en `contracts/`) → `contracts/target/idl/consortium_builder.json` → copiar a `idl/` → Codama (`@codama/nodes-from-anchor` + `@codama/renderers-js`) → `packages/solana-client/src/generated/`. Se commitea.
 - Helpers a mano en `src/`: `findConfigPda`, `findAttestationPda(authority)`, `findConsortiumPda(creator, id)`, `findFundVaultPda(consortium)`, `findPaymentReceiptPda(consortium, refHash)`, `PROGRAM_ID`, `USDC_DECIMALS`, decoders de eventos y `consortiumStatusLabel`.
 - Script `pnpm client:generate` en la raíz.
 
@@ -205,4 +205,4 @@ Se usa `emit_cpi!` (los eventos quedan en inner instructions y no se pierden si 
 - [ ] `anchor build` sin warnings; IDL y cliente generados y commiteados.
 - [ ] Las 12 instrucciones implementadas (P1: `update_config`, `withdraw_before_seal`).
 - [ ] Todas las validaciones de §4 tienen un test que las ejercita ([pruebas](pruebas-devnet.md)).
-- [ ] Deploy en Devnet con el program ID en `declare_id!`, `Anchor.toml` y las env de Vercel.
+- [ ] Deploy en Devnet con el program ID en `declare_id!`, `contracts/Anchor.toml` y las env de Vercel.

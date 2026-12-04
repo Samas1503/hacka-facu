@@ -2,7 +2,7 @@
 
 Responsable: **Mayko**. Pirámide de tests: LiteSVM (unitarios, rápidos) → Surfpool (integración con time-travel) → Devnet (E2E real con el guion de demo).
 
-## 1. Unitarios — LiteSVM (`tests/` o `programs/consortium_builder/tests/`)
+## 1. Unitarios — LiteSVM (`tests/` o `contracts/programs/consortium_builder/tests/`)
 Un archivo por grupo, con helpers `setup()` (programa cargado, mint USDC, config, 4 wallets con ATAs fondeadas) y `attest(wallet, is_local)`.
 
 | Grupo | Casos |
@@ -35,7 +35,7 @@ solana airdrop 5   # o el faucet web de Solana si hay rate limit
 NO_DNA=1 anchor build && NO_DNA=1 anchor deploy --provider.cluster devnet
 ```
 - Program ID fijo: `anchor keys sync` antes del primer deploy. Se publica en `docs/specs/blockchain/devnet.md` (lo crea Mayko) y en las env de Vercel.
-- La keypair del programa y la upgrade authority quedan fuera del repo (`.gitignore`: `*.json` de keypairs, `target/deploy/*-keypair.json`).
+- La keypair del programa y la upgrade authority quedan fuera del repo (`.gitignore`: `*.json` de keypairs, `contracts/target/deploy/*-keypair.json`).
 
 ### 3.2 Scripts (`scripts/devnet/`, TypeScript + Kit + cliente Codama)
 | Script | Hace |
@@ -58,4 +58,4 @@ Todos los scripts leen keypairs de rutas pasadas por env y **nunca** imprimen se
 - [ ] Plan B: si el RPC público de Devnet falla, cambiar a `SOLANA_RPC_URL_FALLBACK` (Helius, Triton, etc.) y tener un video del E2E grabado.
 
 ## 4. CI (P1)
-GitHub Action: `anchor build` + tests LiteSVM en cada PR que toque `programs/**` o `packages/solana-client/**`.
+GitHub Action: `anchor build` + tests LiteSVM en cada PR que toque `contracts/programs/**` o `packages/solana-client/**`.

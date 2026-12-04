@@ -25,8 +25,8 @@ El default de platform-tools compila a SBPFv3, que Devnet **no tiene habilitado*
 ```bash
 anchor keys sync   # solo si cambia la keypair del programa
 cargo build-sbf --tools-version v1.54 --arch v1
-solana program deploy target/deploy/consortium_builder.so \
-  --program-id target/deploy/consortium_builder-keypair.json \
+solana program deploy contracts/target/deploy/consortium_builder.so \
+  --program-id contracts/target/deploy/consortium_builder-keypair.json \
   --url devnet --keypair ~/.config/solana/id.json
 ```
 
@@ -51,7 +51,7 @@ CUs medidos en esa corrida: create_consortium ~49,9k · sign_and_fund ~23–28k 
 
 ## Validación LiteSVM con 8 miembros (2026-11-28)
 
-`programs/consortium_builder/tests/cu_measurement.rs` construye un consorcio con el máximo de 8 miembros attestados, usando keypairs deterministas para que la medición sea reproducible. Todas las transacciones se ejecutaron sin `ComputeBudget` extra, o sea dentro del presupuesto default; el test además falla si una instrucción supera el 70 % del default (140.000 CU).
+`contracts/programs/consortium_builder/tests/cu_measurement.rs` construye un consorcio con el máximo de 8 miembros attestados, usando keypairs deterministas para que la medición sea reproducible. Todas las transacciones se ejecutaron sin `ComputeBudget` extra, o sea dentro del presupuesto default; el test además falla si una instrucción supera el 70 % del default (140.000 CU).
 
 | Instrucción (8 miembros) | CU medida | % del default 200k | % del máximo 1,4M | Veredicto |
 |---|---:|---:|---:|---|
@@ -63,7 +63,7 @@ CUs medidos en esa corrida: create_consortium ~49,9k · sign_and_fund ~23–28k 
 
 Nota: las CUs pueden variar algunos miles según el canonical bump de las PDAs involucradas; incluso tomando ese margen, el peor caso medido queda muy por debajo del umbral de riesgo de 70 % y del límite default de 200.000 CU.
 
-`programs/consortium_builder/tests/refund_time_travel.rs` cubre el reembolso por expiración: crea un consorcio de 8 miembros, fondea solo los índices 0, 1, 4 y 6, warpea el sysvar `Clock` a `deadline_ts + 1`, ejecuta `refund_if_expired` y verifica que el vault queda en 0, el estado pasa a `Refunded`, `signed/deposited` se resetean y cada ATA vuelve exactamente a su balance inicial (los no fondeados quedan intactos).
+`contracts/programs/consortium_builder/tests/refund_time_travel.rs` cubre el reembolso por expiración: crea un consorcio de 8 miembros, fondea solo los índices 0, 1, 4 y 6, warpea el sysvar `Clock` a `deadline_ts + 1`, ejecuta `refund_if_expired` y verifica que el vault queda en 0, el estado pasa a `Refunded`, `signed/deposited` se resetean y cada ATA vuelve exactamente a su balance inicial (los no fondeados quedan intactos).
 
 Corrida completa verificada con `cargo test -p consortium_builder --tests -- --nocapture`: 50/50 tests pasan (48 originales + medición de CU + reembolso con time-travel).
 

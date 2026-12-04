@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const packageFolder = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(packageFolder, '..', '..');
-const sourceIdl = join(repoRoot, 'target', 'idl', 'consortium_builder.json');
+const sourceIdl = join(repoRoot, 'contracts', 'target', 'idl', 'consortium_builder.json');
 const packagedIdl = join(packageFolder, 'idl', 'consortium_builder.json');
 mkdirSync(join(packageFolder, 'idl'), { recursive: true });
 copyFileSync(sourceIdl, packagedIdl);
