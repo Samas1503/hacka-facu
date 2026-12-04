@@ -7,18 +7,18 @@ Responsable: **Samas**. Corre dentro de `apps/web` como Route Handlers de Next.j
 ```
 Route Handler (src/app/api/**/route.ts)
   └─ withApi(): sesión, RBAC, validación zod, manejo de errores, audit
-      └─ Service (src/server/services/*)        ← lógica de negocio (clases)
-          ├─ Repository (src/server/repos/*)    ← Drizzle sobre Neon
-          ├─ Integrations (src/server/integrations/*): Blob, AI, Firecrawl, ElevenLabs
-          └─ Chain (src/server/chain/*)         ← Mayko: armado de ix, verificación y reconciliación
+      └─ Service (packages/backend/src/services/*)        ← lógica de negocio (clases)
+          ├─ Repository (packages/backend/src/repos/*)    ← Drizzle sobre Neon
+          ├─ Integrations (packages/backend/src/integrations/*): Blob, AI, Firecrawl, ElevenLabs
+          └─ Chain (packages/backend/src/chain/*)         ← Mayko: armado de ix, verificación y reconciliación
 ```
 
 Reglas:
 - Los handlers no tienen lógica: parsean, llaman a un service y serializan.
-- Los services reciben dependencias por constructor (inyección manual en `src/server/container.ts`). Esto permite testearlos con repos falsos.
+- Los services reciben dependencias por constructor (inyección manual en `packages/backend/src/container.ts`). Esto permite testearlos con repos falsos.
 - Toda respuesta es JSON `{ data }` o `{ error: { code, message, details? } }`.
 - Los errores de dominio usan `AppError(code, httpStatus)`. Códigos: `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION`, `CONFLICT`, `CHAIN_MISMATCH`, `TX_NOT_CONFIRMED`, `RATE_LIMITED`, `INTERNAL`.
-- Los schemas zod de request/response viven en `src/shared/api/` y los importa el front: un único contrato.
+- Los schemas zod de request/response viven en `packages/shared/src/api/` y los importa el front: un único contrato.
 
 ## 2. Estructura de carpetas
 
@@ -142,5 +142,5 @@ Todas bajo `/api`. Auth: 🔓 pública · 👤 sesión · 🏢 miembro de la emp
 - [ ] `pnpm dev` levanta la app con `.env.local` y valida las env con zod.
 - [ ] El deploy en Vercel funciona con Neon y Blob conectados.
 - [ ] Todos los endpoints P0 existen con schemas zod compartidos y devuelven errores con el formato estándar.
-- [ ] `src/shared/mocks` cubre los endpoints P0 para el front.
+- [ ] `packages/shared/src/mocks` cubre los endpoints P0 para el front.
 - [ ] Ningún endpoint cambia un estado on-chain en la BD sin pasar por `tx/confirm`.

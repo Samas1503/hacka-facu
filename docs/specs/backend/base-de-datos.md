@@ -12,7 +12,7 @@ Responsable: **Samas**. Postgres en **Neon** con Drizzle ORM. El paquete `packag
 ## 2. Convenciones
 - PK `id uuid default gen_random_uuid()`. Timestamps `created_at`/`updated_at timestamptz default now()`.
 - Pubkeys en `varchar(44)`. Hashes en `char(64)` (hex). Montos USDC en `bigint` (unidades mínimas, 6 decimales) y bps en `smallint`.
-- Enums de Postgres para los estados (se definen una sola vez en `src/shared/domain.ts` y se reutilizan en Drizzle).
+- Enums de Postgres para los estados (se definen una sola vez en `packages/shared/src/domain.ts` y se reutilizan en Drizzle).
 - Soft delete solo donde se indique.
 
 ## 3. Enums

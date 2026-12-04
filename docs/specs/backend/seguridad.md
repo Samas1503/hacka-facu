@@ -17,7 +17,7 @@ Responsable: **Samas**. Modelo de amenazas del MVP (Devnet, datos sintéticos), 
 
 ## 2. Autenticación (SIWS)
 1. `GET /api/auth/nonce?wallet=<base58>` → guarda `{ nonce, wallet, expiresAt: +5min, used: false }`.
-2. Mensaje a firmar (texto exacto, armado en `src/shared/siws.ts`):
+2. Mensaje a firmar (texto exacto, armado en `packages/shared/src/siws.ts`):
    ```
    hacka-facu quiere que inicies sesión con tu cuenta de Solana:
    <wallet>
@@ -51,7 +51,7 @@ Responsable: **Samas**. Modelo de amenazas del MVP (Devnet, datos sintéticos), 
 - On-chain **nunca** van CUIT, razón social, nombres de personas ni montos de oferta. Solo commitments y hashes.
 
 ## 5. Hashing y commitments
-Implementado en `src/shared/hashing.ts` (lo usan el backend y el checkeo de Mayko). Todo con SHA-256 y salida de 32 bytes.
+Implementado en `packages/shared/src/hashing.ts` (lo usan el backend y el checkeo de Mayko). Todo con SHA-256 y salida de 32 bytes.
 
 | Valor | Fórmula | Dónde se usa |
 |---|---|---|

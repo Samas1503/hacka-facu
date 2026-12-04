@@ -20,7 +20,7 @@ FaucetService ── AttesterSigner (payer Devnet), FaucetRepo
 VoiceService ─── ElevenLabsClient, StorageService
 AuditService ─── AuditRepo
 ReconciliationService*  ChainReader*, repos
-(* = Mayko, en src/server/chain/)
+(* = Mayko, en packages/backend/src/chain/)
 ```
 
 ## 2. Servicios (Samas)
@@ -49,7 +49,7 @@ ReconciliationService*  ChainReader*, repos
 ### `StorageService`
 - `putPrivate(path, buf, contentType)`, `get(path)`, `delete(path)` sobre `@vercel/blob` con `access: 'private'`. Las rutas son `docs/{companyId}/{uuid}.bin`, sin nombres originales.
 
-### `HashingService` (implementado en `src/shared/hashing.ts`)
+### `HashingService` (implementado en `packages/shared/src/hashing.ts`)
 - `saltedHash(salt, fileSha256)`, `rootHash(docs)`, `contractHash(pdfBytes)`, `cuitCommitment(cuit)`, `referenceHash(reference)`. Fórmulas en [seguridad §5](seguridad.md#5-hashing-y-commitments).
 
 ### `AttestationService`
@@ -63,7 +63,7 @@ ReconciliationService*  ChainReader*, repos
 ### `TenderService`
 - `createFromUrl(url)`: `ScraperService.scrape(url)` (Firecrawl) → `AiService.extractRequirements(text)`.
 - `createFromPdf(file)`: extrae el texto del PDF → IA.
-- Resultado `TenderRequirements` (zod): `{ title, miningCompany, deadline, requiredLocalBps, minFleet: { trucks, machines }, requiredCertifications[], requiredExperienceYears, requiredServices[], bidGuaranteePct, estimatedAmountUsd }`. Usa las mismas unidades que `companies.capabilities` (`{ fleet: { trucks, machines }, certifications[], experienceYears, services[] }`) para que el matcheo compare campo a campo. El schema `Capabilities` vive en `src/shared/domain.ts`.
+- Resultado `TenderRequirements` (zod): `{ title, miningCompany, deadline, requiredLocalBps, minFleet: { trucks, machines }, requiredCertifications[], requiredExperienceYears, requiredServices[], bidGuaranteePct, estimatedAmountUsd }`. Usa las mismas unidades que `companies.capabilities` (`{ fleet: { trucks, machines }, certifications[], experienceYears, services[] }`) para que el matcheo compare campo a campo. El schema `Capabilities` vive en `packages/shared/src/domain.ts`.
 
 ### `AiService`
 - `extractRequirements(text)`, `fillContract(template, data)`. Usa `generateObject` del AI SDK con schema zod. El texto del pliego va **delimitado como dato**, con una instrucción de ignorar órdenes que contenga. Se guardan `model` y `promptVersion`.
@@ -71,7 +71,7 @@ ReconciliationService*  ChainReader*, repos
 ### `ContractService`
 - `generate(consortiumId)`: arma `ContractData` (socios, bps, aportes, representante, objeto, cláusulas de indemnidad y contribución) → `AiService.fillContract(TEMPLATE_UTE_1464)` → `PdfService.render(markdown)` → `contractHash` → nueva versión.
 - `approve(consortiumId, version, companyId)`; `isFullyApproved(consortiumId)`.
-- La plantilla vive en `src/server/templates/ute-1464.md` con placeholders. La IA solo completa campos y redacta el objeto; las cláusulas legales son fijas.
+- La plantilla vive en `packages/backend/src/templates/ute-1464.md` con placeholders. La IA solo completa campos y redacta el objeto; las cláusulas legales son fijas.
 
 ### `PdfService`
 - `render(markdown): Buffer`, con una librería PDF que corra en Node sin Chromium (por ejemplo `pdf-lib` o `@react-pdf/renderer`). El render tiene que ser determinista para que el hash se pueda reproducir.
@@ -104,7 +104,7 @@ ReconciliationService*  ChainReader*, repos
 ### `AuditService`
 - `log(actor, action, entity, entityId, data)` para cada mutación relevante: login, upload, approve, revoke, tx confirmada.
 
-## 3. Clases de Mayko usadas por el backend (`src/server/chain/`)
+## 3. Clases de Mayko usadas por el backend (`packages/backend/src/chain/`)
 - `TxBuilder`: `createConsortium(...)`, `signAndFund(...)`, etc. Devuelve instrucciones de Kit usando `packages/solana-client`.
 - `ChainVerifier`: `verify(signature, kind): VerifiedEvent`.
 - `ChainReader`: `getConsortium(pda)`, `getAttestation(pda)`, `getVaultBalance(pda)`.

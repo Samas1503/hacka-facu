@@ -36,7 +36,7 @@ pnpm dev                                       # http://localhost:3000
 | Comando | Qué hace |
 |---|---|
 | `pnpm dev` / `pnpm build` | levanta / compila la app web |
-| `pnpm typecheck` | chequea tipos en todo el monorepo |
+| `pnpm typecheck` / `pnpm test` | chequea tipos / corre tests en todo el monorepo |
 | `pnpm db:generate` / `db:migrate` / `db:seed` | Drizzle sobre Neon (rama **dev**; ver `packages/db/README.md`) |
 | `pnpm anchor:build` / `anchor:test` | programa `consortium_builder` |
 | `pnpm client:generate` | IDL → cliente TS (Codama) |
@@ -44,13 +44,14 @@ pnpm dev                                       # http://localhost:3000
 Estructura:
 
 ```
-apps/web/                     # Next.js → Vercel (landing, dashboard, API)
-packages/db/                  # schema Drizzle, migraciones, seed
-packages/solana-client/       # cliente Codama + PDAs
-programs/consortium_builder/  # programa Anchor
-tests/                        # LiteSVM / Surfpool
-scripts/devnet/               # mint USDC test, wallets demo, E2E
-docs/specs/                   # specs por área
+apps/web/                 # web: Next.js → Vercel (landing, dashboard, route handlers de la API)
+packages/backend/         # backend: servicios, repos, chain, IA e integraciones
+packages/shared/          # schemas zod y tipos compartidos web/backend
+packages/db/              # schema Drizzle, migraciones, seed
+packages/solana-client/   # cliente Codama + PDAs
+contracts/                # contratos: workspace Anchor (programs/consortium_builder)
+scripts/devnet/           # mint USDC test, wallets demo, E2E
+docs/specs/               # specs por área
 ```
 
 `/api/health` muestra el estado de BD, Blob y RPC.

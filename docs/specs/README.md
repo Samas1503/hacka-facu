@@ -47,19 +47,20 @@ Prioridades: **P0** = imprescindible para la demo · **P1** = si sobra tiempo ·
 
 ```
 hacka-facu/
-├─ apps/web/                      # Next.js → Vercel
+├─ apps/web/                      # Next.js → Vercel (web)
 │  ├─ src/app/(landing)/          # Mauri
 │  ├─ src/app/verify/[pda]/       # Mauri (página pública QR)
 │  ├─ src/app/(dashboard)/        # Mauri
-│  ├─ src/app/api/                # Samas (route handlers)
-│  ├─ src/components/ src/hooks/  # Mauri
-│  ├─ src/server/                 # Samas (services, repos, integraciones)
-│  ├─ src/server/chain/           # Mayko (verificación on-chain + reconciliación)
-│  └─ src/shared/                 # Samas (schemas zod + tipos compartidos front/back)
+│  ├─ src/app/api/                # Samas (route handlers, capa HTTP fina)
+│  ├─ src/http/                   # Samas (withApi, cookies: adaptador Next)
+│  └─ src/components/ src/hooks/  # Mauri
+├─ packages/backend/              # Samas (services, repos, integraciones, IA)
+│  └─ src/chain/                  # Mayko (verificación on-chain + reconciliación)
+├─ packages/shared/               # Samas (schemas zod + tipos compartidos front/back)
 ├─ packages/db/                   # Samas (schema Drizzle, migraciones, seed)
 ├─ packages/solana-client/        # Mayko (cliente Codama + PDAs + constantes)
-├─ programs/consortium_builder/   # Mayko (Anchor)
-├─ tests/                         # Mayko (LiteSVM / Surfpool)
+├─ contracts/                     # Mayko (workspace Anchor)
+│  └─ programs/consortium_builder/  # programa + tests LiteSVM
 ├─ scripts/devnet/                # Mayko (mint USDC test, init config, E2E)
 └─ docs/specs/                    # estas specs
 ```
@@ -69,10 +70,10 @@ hacka-facu/
 | Interfaz | Dueño | Consumidores | Dónde |
 |---|---|---|---|
 | IDL + cliente TS del programa | Mayko | Samas, Mauri | `packages/solana-client` (`getXInstruction`, `findXPda`, decoders) |
-| API REST + schemas zod | Samas | Mauri | `apps/web/src/shared/api/*.ts` + [arquitectura §4](backend/arquitectura.md#4-api-rest) |
+| API REST + schemas zod | Samas | Mauri | `packages/shared/src/api/*.ts` + [arquitectura §4](backend/arquitectura.md#4-api-rest) |
 | Schema de BD | Samas | Mayko (reconciliación) | `packages/db/src/schema.ts` |
-| Cálculo de `root_hash` y `contract_hash` | Samas | Mayko | `apps/web/src/shared/hashing.ts` ([seguridad §5](backend/seguridad.md#5-hashing-y-commitments)) |
-| `ChainVerifier` / `ReconciliationService` | Mayko | Samas | `apps/web/src/server/chain/` ([checkeo](blockchain/checkeo-datos.md)) |
+| Cálculo de `root_hash` y `contract_hash` | Samas | Mayko | `packages/shared/src/hashing.ts` ([seguridad §5](backend/seguridad.md#5-hashing-y-commitments)) |
+| `ChainVerifier` / `ReconciliationService` | Mayko | Samas | `packages/backend/src/chain/` ([checkeo](blockchain/checkeo-datos.md)) |
 
 **Flujo de transacciones:** el backend arma la instrucción con el cliente de Mayko → el front la firma con la wallet y la envía → el front manda la `signature` a `POST /api/tx/confirm` → `ChainVerifier` verifica en el RPC → el backend actualiza Neon. **La BD nunca cambia de estado on-chain sin una tx verificada.**
 
@@ -90,7 +91,7 @@ Hito 4b (P1, si el núcleo funciona): matcheo + yield simulado (Samas + Mauri) �
 Hito 5: E2E en Devnet con el guion de demo · deploy en Vercel · ensayo del pitch (todos)
 ```
 
-Mientras el programa no esté en Devnet, el front trabaja contra mocks de la API (MSW o fixtures en `src/shared/mocks`) y el backend contra el cliente generado + Surfpool local.
+Mientras el programa no esté en Devnet, el front trabaja contra mocks de la API (MSW o fixtures en `packages/shared/src/mocks`) y el backend contra el cliente generado + Surfpool local.
 
 ## 6. Deploy
 

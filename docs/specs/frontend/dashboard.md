@@ -1,12 +1,12 @@
 # Frontend — Dashboard
 
-Responsable: **Mauri**. Rutas en `src/app/(dashboard)/` (requieren sesión). Consume la API de Samas (schemas en `src/shared/api`) y el cliente Solana de Mayko (`packages/solana-client`) solo para leer cuentas. Las transacciones siempre llegan armadas desde la API.
+Responsable: **Mauri**. Rutas en `src/app/(dashboard)/` (requieren sesión). Consume la API de Samas (schemas en `packages/shared/src/api`) y el cliente Solana de Mayko (`packages/solana-client`) solo para leer cuentas. Las transacciones siempre llegan armadas desde la API.
 
 ## 1. Infra del front
 - **Wallet:** `@solana/kit-plugin-wallet` (Wallet Standard: Phantom, Solflare, Backpack) + `@solana/react` (`ClientProvider`, hooks). No usar `@solana/wallet-adapter-*`.
 - **Transacciones:** recibir `UnsignedTx` (base64) de la API → la wallet firma y envía → `POST /api/tx/confirm`. Si la wallet no soporta v1 (`supportedTransactionVersions.has(1)`), pedir a la API `?version=0`.
 - **Hook `useTxFlow(action)`**: maneja los estados `preparing → awaiting-signature → sending → confirming → done | error`, con un toast que tiene el link a Solscan y mensajes de error legibles (mapea los códigos de error del programa a textos en español).
-- **Datos:** TanStack Query sobre `fetch` tipado con los schemas zod compartidos. Mientras la API no esté lista, mocks desde `src/shared/mocks` (MSW o adapter de fixtures con `NEXT_PUBLIC_USE_MOCKS=1`).
+- **Datos:** TanStack Query sobre `fetch` tipado con los schemas zod compartidos. Mientras la API no esté lista, mocks desde `packages/shared/src/mocks` (MSW o adapter de fixtures con `NEXT_PUBLIC_USE_MOCKS=1`).
 - **Modo demo** (`NEXT_PUBLIC_DEMO_MODE=1`, solo Devnet): **selector de rol** en el header (PyME 1 / PyME 2 / PyME 3 / Minera / Attester) que usa 5 *burner wallets* de Devnet y firma sin extensión, para que la demo de 2 minutos sea fluida. Las keypairs las genera `scripts/devnet/fund-wallets.ts` (Mayko), son las mismas que usa `pnpm db:seed` (Samas) para las empresas, la minera y el attester, y se cargan en `NEXT_PUBLIC_DEMO_WALLETS` (**solo Devnet, fondos de prueba; nunca en mainnet**). El login SIWS se hace automático con la burner. La extensión real sigue disponible.
 - Layout: sidebar (Inicio, Mi Pasaporte, Directorio, Licitaciones, Consorcios, Cobros, Attester si corresponde), header con wallet, rol demo, `DemoBanner` y faucet.
 

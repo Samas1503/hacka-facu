@@ -1,13 +1,13 @@
 # Blockchain — Checkeo de datos con la BD (Neon)
 
-Responsable: **Mayko**. Código en `apps/web/src/server/chain/`, que usan los services de Samas. Objetivo: que **la BD de Neon y Solana nunca diverjan sin que lo detectemos**, y que la cadena sea la fuente de verdad para todo estado financiero.
+Responsable: **Mayko**. Código en `packages/backend/src/chain/`, que usan los services de Samas. Objetivo: que **la BD de Neon y Solana nunca diverjan sin que lo detectemos**, y que la cadena sea la fuente de verdad para todo estado financiero.
 
 Regla: **cadena → BD, nunca al revés**. Si difieren en un estado on-chain, se corrige la BD (o se reporta). Si difieren en un hash, es una alerta: o se manipuló algo off-chain o hay un bug.
 
 ## 1. Módulos
 
 ```
-src/server/chain/
+packages/backend/src/chain/
 ├─ rpc.ts                    # cliente Kit (solanaRpc) con fallback; commitment 'confirmed'
 ├─ TxBuilder.ts              # arma instrucciones/tx sin firmar para el backend
 ├─ ChainReader.ts            # lee y decodifica cuentas del programa
