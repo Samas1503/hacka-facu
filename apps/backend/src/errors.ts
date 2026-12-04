@@ -1,4 +1,4 @@
-/** Códigos de error de dominio — docs/specs/backend/arquitectura.md §1. */
+/** Códigos de error de dominio — docs/architecture/backend/arquitectura.md §1. */
 export const APP_ERROR_CODES = [
   "UNAUTHORIZED",
   "FORBIDDEN",

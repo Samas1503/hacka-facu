@@ -66,12 +66,3 @@ Nota: las CUs pueden variar algunos miles según el canonical bump de las PDAs i
 `contracts/programs/consortium_builder/tests/refund_time_travel.rs` cubre el reembolso por expiración: crea un consorcio de 8 miembros, fondea solo los índices 0, 1, 4 y 6, warpea el sysvar `Clock` a `deadline_ts + 1`, ejecuta `refund_if_expired` y verifica que el vault queda en 0, el estado pasa a `Refunded`, `signed/deposited` se resetean y cada ATA vuelve exactamente a su balance inicial (los no fondeados quedan intactos).
 
 Corrida completa verificada con `cargo test -p consortium_builder --tests -- --nocapture`: 50/50 tests pasan (48 originales + medición de CU + reembolso con time-travel).
-
-## Pendientes de la spec §3.3
-
-- [ ] Flujo desde la UI real con el backend en `CHAIN_ADAPTER=solana` + verificación de `tx/confirm`.
-- [x] Reembolso con deadline corto (`refund_if_expired`): validación del programa resuelta en LiteSVM con time-travel y fondeo parcial de 8 miembros. No se ejecutó una transacción nueva de este caso en Devnet.
-- [ ] Reconciliación BD ↔ cadena con 0 discrepancias.
-- [x] Medición de CU con 8 miembros: `create_consortium` 64.096 CU, `sign_and_fund` máx. 28.182 CU, `distribute_payment` 71.344 CU; todas por debajo del 36 % del default, sin riesgo de límite.
-- [x] Tests LiteSVM: el binario v1 carga y la corrida completa pasa 50/50.
-- [ ] Video del E2E como plan B de la demo.

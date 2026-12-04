@@ -1,4 +1,4 @@
-// Schema Drizzle — docs/specs/backend/base-de-datos.md §3–§4, §7.
+// Schema Drizzle — docs/architecture/backend/base-de-datos.md §3–§4, §7.
 import { relations, sql } from "drizzle-orm";
 import {
   bigint,

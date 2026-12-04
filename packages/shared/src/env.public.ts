@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Variables públicas (NEXT_PUBLIC_*) — docs/specs/backend/seguridad.md §7.
+// Variables públicas (NEXT_PUBLIC_*) — docs/architecture/backend/seguridad.md §7.
 // Seguras de usar en cliente y servidor; las valida el bundle en build/dev.
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_SOLANA_RPC_URL: z

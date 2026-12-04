@@ -1,5 +1,5 @@
 // Datos sintéticos del panel del attester mientras la API no esté lista
-// (GET /api/attester/queue, docs/specs/backend/arquitectura.md §4).
+// (GET /api/attester/queue, docs/architecture/backend/arquitectura.md §4).
 import { maskCuit } from "../cuit";
 import type { DocType } from "../domain";
 

@@ -1,6 +1,6 @@
 // Datos sintéticos de /consorcios mientras la API no esté lista (issue #22).
 // Reusa shared/mocks/demo.ts para el consorcio `demo` y suma los demás estados
-// de la máquina on-chain (docs/specs/blockchain/contratos.md §3).
+// de la máquina on-chain (docs/architecture/blockchain/contratos.md §3).
 import type { ConsortiumStatus } from "../domain";
 import { demoConsortium } from "./demo";
 

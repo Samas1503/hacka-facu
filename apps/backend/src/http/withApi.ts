@@ -182,7 +182,7 @@ function parseParams<T extends z.ZodType>(
 
 /**
  * Wrapper de route handlers: auth, RBAC, zod, errores estándar, requestId.
- * docs/specs/backend/arquitectura.md §1 · seguridad.md §3, §6.
+ * docs/architecture/backend/arquitectura.md §1 · seguridad.md §3, §6.
  */
 export function withApi<
   TBody extends z.ZodType | undefined = undefined,

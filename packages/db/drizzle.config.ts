@@ -1,6 +1,6 @@
 import { defineConfig } from "drizzle-kit";
 
-// Migraciones con la URL sin pooler (ver docs/specs/backend/base-de-datos.md §1).
+// Migraciones con la URL sin pooler (ver docs/architecture/backend/base-de-datos.md §1).
 export default defineConfig({
   schema: "./src/schema.ts",
   out: "./migrations",

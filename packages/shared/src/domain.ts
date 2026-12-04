@@ -1,4 +1,4 @@
-// Enums compartidos front/back. Fuente única en @consorcios/db/enums (docs/specs/backend/base-de-datos.md §3).
+// Enums compartidos front/back. Fuente única en @consorcios/db/enums (docs/architecture/backend/base-de-datos.md §3).
 export * from "@consorcios/db/enums";
 
 import { z } from "zod";

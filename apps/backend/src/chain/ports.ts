@@ -1,5 +1,5 @@
 /**
- * Puertos de cadena — docs/specs/blockchain/checkeo-datos.md §2–§4.
+ * Puertos de cadena — docs/architecture/blockchain/checkeo-datos.md §2–§4.
  * La implementación real la hace el equipo de blockchain; el backend solo
  * depende de estas interfaces (FakeChain en desarrollo/tests).
  */

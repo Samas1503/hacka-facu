@@ -1,13 +1,13 @@
 # Backend — Base de datos (Neon)
 
-Responsable: **Samas**. Postgres en **Neon** con Drizzle ORM. El paquete `packages/db` lo importan `apps/web` y el checkeo de Mayko.
+Postgres en **Neon** con Drizzle ORM. El paquete `packages/db` lo usa `apps/backend` (repos y reconciliación); `packages/shared` reexporta sus enums para la web.
 
 ## 1. Setup
 - Neon desde el Vercel Marketplace, que inyecta `DATABASE_URL` (pooled) y `DATABASE_URL_UNPOOLED`.
 - Runtime: `drizzle-orm/neon-http` con `@neondatabase/serverless` (HTTP, ideal para funciones serverless). Para transacciones multi-statement se usa el driver `neon-serverless` (WebSocket) con `Pool`.
 - Migraciones: `drizzle-kit generate` → SQL en `packages/db/migrations/` (commiteado) → `pnpm db:migrate` con `DATABASE_URL_UNPOOLED`.
-- Seed: `pnpm db:seed` carga los datos sintéticos de la demo: 4 empresas (3 jujeñas) para el P0, ampliable a **10–12** con capacidades variadas para el matcheo (P1), 1 minera demo, 1 attester y 1 pliego de ejemplo. Usa las pubkeys de las burner wallets de `scripts/devnet/demo-wallets.json` (ver [dashboard §1](../frontend/dashboard.md#1-infra-del-front)).
-- Ramas Neon: `main` (producción) y `dev` (local). P1: rama por preview de Vercel.
+- Seed: `pnpm db:seed` carga los datos sintéticos de la demo: 4 empresas (3 jujeñas), ampliable a **10–12** con capacidades variadas para el matcheo, 1 minera demo, 1 attester y 1 pliego de ejemplo. Usa las pubkeys de las burner wallets de `scripts/devnet/demo-wallets.json` (ver [dashboard §1](../frontend/dashboard.md#1-infra-del-front)).
+- Ramas Neon: `main` (producción) y `dev` (local). A futuro: rama por preview de Vercel.
 
 ## 2. Convenciones
 - PK `id uuid default gen_random_uuid()`. Timestamps `created_at`/`updated_at timestamptz default now()`.
@@ -24,7 +24,7 @@ doc_review:         PENDING | APPROVED | REJECTED
 attestation_status: ACTIVE | REVOKED | EXPIRED | SUPERSEDED
 consortium_status:  DRAFT | OPEN | SEALED | AWARDED | LOST | REFUNDED | CLOSED   (OPEN en adelante = espejo on-chain)
 payment_status:     PREPARED | CONFIRMED | FAILED
-tx_kind:            ATTEST | REFRESH_ATTEST | REVOKE_ATTEST | CREATE_CONSORTIUM | SIGN_AND_FUND | WITHDRAW | REFUND_EXPIRED | SET_OUTCOME | RELEASE_FUND | DISTRIBUTE_PAYMENT | PAY_EXPENSE (P1) | FAUCET
+tx_kind:            ATTEST | REFRESH_ATTEST | REVOKE_ATTEST | CREATE_CONSORTIUM | SIGN_AND_FUND | WITHDRAW | REFUND_EXPIRED | SET_OUTCOME | RELEASE_FUND | DISTRIBUTE_PAYMENT | PAY_EXPENSE | FAUCET
 ```
 
 ## 4. Tablas
@@ -50,7 +50,7 @@ tx_kind:            ATTEST | REFRESH_ATTEST | REVOKE_ATTEST | CREATE_CONSORTIUM 
 | cuit_commitment | char(64) | `sha256(pepper‖cuit)` |
 | rubro | text | metalúrgica, logística, vial, EPP... |
 | is_local_jujuy | boolean default false | se declara, y el attester lo confirma con `REG_290` |
-| capabilities | jsonb default '{}' | (P1, matcheo) `{ fleet: { trucks, machines }, certifications: [], experienceYears, services: [] }` |
+| capabilities | jsonb default '{}' | (matcheo) `{ fleet: { trucks, machines }, certifications: [], experienceYears, services: [] }` |
 | authority_wallet | varchar(44) | wallet que firma por la empresa (seed del PDA) |
 | status | company_status default 'PENDING_VERIFICATION' | |
 | consent_at | timestamptz | Ley 25.326 |
@@ -110,9 +110,9 @@ tx_kind:            ATTEST | REFRESH_ATTEST | REVOKE_ATTEST | CREATE_CONSORTIUM 
 | fund_total | bigint | suma de los aportes |
 | local_share_bps | smallint | calculado |
 | bid_guarantee_policy | text | número de póliza (dato, no se custodia) |
-| reserve_bps | smallint default 0 | (P1, cascada) % del neto que va a la reserva |
-| reserve_vault | varchar(44) | (P1, cascada) PDA `["reserve_vault", consortium]` |
-| expense_payees | jsonb default '[]' | (P1, cascada) `[{ wallet, label }]`, máximo 4; igual al campo on-chain |
+| reserve_bps | smallint default 0 | (cascada) % del neto que va a la reserva |
+| reserve_vault | varchar(44) | (cascada) PDA `["reserve_vault", consortium]` |
+| expense_payees | jsonb default '[]' | (cascada) `[{ wallet, label }]`, máximo 4; igual al campo on-chain |
 | contract_draft_id | uuid FK | versión aprobada |
 | contract_hash | char(64) | |
 | tender_ref_hash | char(64) | |
@@ -145,7 +145,7 @@ tx_kind:            ATTEST | REFRESH_ATTEST | REVOKE_ATTEST | CREATE_CONSORTIUM 
 | reference | text | n.º de certificado de obra |
 | reference_hash | char(64) | |
 | amount / fee_amount | bigint | neto pagado / fee de la plataforma |
-| reserve_amount | bigint default 0 | (P1, cascada) lo que fue al reserve vault |
+| reserve_amount | bigint default 0 | (cascada) lo que fue al reserve vault |
 | payer_wallet | varchar(44) | |
 | status | payment_status | |
 | tx_signature | varchar(88) unique | |
@@ -156,13 +156,13 @@ tx_kind:            ATTEST | REFRESH_ATTEST | REVOKE_ATTEST | CREATE_CONSORTIUM 
 ### `payment_shares`
 `payment_id FK, company_id FK, member_wallet, amount bigint`, PK `(payment_id, company_id)`.
 
-### `expenses` (P1, cascada)
+### `expenses` (cascada)
 `id, consortium_id FK, payee_wallet varchar(44), amount bigint, reference text, reference_hash char(64), tx_signature varchar(88) unique, paid_at timestamptz`. Se escribe solo desde `tx/confirm` con el evento `ExpensePaid`.
 
 ### `tx_log`
 `signature varchar(88) PK, kind tx_kind, entity_type, entity_id uuid, actor_user_id, slot bigint, status ('CONFIRMED'|'FAILED'|'MISMATCH'), event jsonb, verified_at`.
 
-### `reconciliation_runs` (la escribe el checkeo de Mayko)
+### `reconciliation_runs` (la escribe el checkeo
 `id, scope ('all'|'consortium'|'company'), entity_id null, started_at, finished_at, checked int, mismatches int, report jsonb`.
 
 ### `voice_summaries`
@@ -189,9 +189,3 @@ tx_log, reconciliation_runs, audit_log, rate_limits, auth_nonces (transversales)
 - `consortia.status` desde `OPEN` en adelante **solo** cambia por `TxConfirmationService` o `ReconciliationService` (cuando detecta un estado on-chain más nuevo).
 - `contract_drafts.frozen = true` cuando aprueban todos; después solo se puede crear una versión nueva si `status = DRAFT`.
 - Las attestations no se borran: se marcan `SUPERSEDED` o `REVOKED`.
-
-## 7. Criterios de aceptación
-- [ ] `pnpm db:generate && pnpm db:migrate` contra Neon sin errores.
-- [ ] `pnpm db:seed` deja la demo lista (3 empresas verificables, 1 minera, 1 pliego).
-- [ ] Los repos tienen tipos inferidos de Drizzle y no hay SQL armado concatenando strings.
-- [ ] Índices: `companies(cuit)`, `consortium_members(member_wallet)`, `payments(consortium_id)`, `tx_log(entity_id)`.

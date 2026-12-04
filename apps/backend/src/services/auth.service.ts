@@ -43,7 +43,7 @@ export interface AuthServiceDeps {
   attesterWallets: string[]; // ATTESTER_ADMIN_WALLETS (CSV)
 }
 
-// docs/specs/backend/clases.md §2 AuthService · seguridad.md §2 (SIWS).
+// docs/architecture/backend/clases.md §2 AuthService · seguridad.md §2 (SIWS).
 export class AuthService {
   constructor(private readonly deps: AuthServiceDeps) {}
 

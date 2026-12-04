@@ -1,13 +1,13 @@
 # Blockchain — Checkeo de datos con la BD (Neon)
 
-Responsable: **Mayko**. Código en `packages/backend/src/chain/`, que usan los services de Samas. Objetivo: que **la BD de Neon y Solana nunca diverjan sin que lo detectemos**, y que la cadena sea la fuente de verdad para todo estado financiero.
+Código en `apps/backend/src/chain/`, que usan los services. Objetivo: que **la BD de Neon y Solana nunca diverjan sin que lo detectemos**, y que la cadena sea la fuente de verdad para todo estado financiero.
 
 Regla: **cadena → BD, nunca al revés**. Si difieren en un estado on-chain, se corrige la BD (o se reporta). Si difieren en un hash, es una alerta: o se manipuló algo off-chain o hay un bug.
 
 ## 1. Módulos
 
 ```
-packages/backend/src/chain/
+apps/backend/src/chain/
 ├─ rpc.ts                    # cliente Kit (solanaRpc) con fallback; commitment 'confirmed'
 ├─ TxBuilder.ts              # arma instrucciones/tx sin firmar para el backend
 ├─ ChainReader.ts            # lee y decodifica cuentas del programa
@@ -24,7 +24,7 @@ class TxBuilder {
   signAndFund(p: { consortium: Address; member: Address }): Promise<UnsignedTx>
   withdraw(...), refundIfExpired(...), setOutcome(...), releaseFund(...)
   distributePayment(p: { consortium: Address; payer: Address; amount: bigint; referenceHash: Uint8Array }): Promise<UnsignedTx>
-  payExpense(p: { consortium: Address; representative: Address; payee: Address; amount: bigint; expenseRefHash: Uint8Array }): Promise<UnsignedTx> // P1, cascada
+  payExpense(p: { consortium: Address; representative: Address; payee: Address; amount: bigint; expenseRefHash: Uint8Array }): Promise<UnsignedTx>
   attest(p: { authority: Address; rootHash; cuitCommitment; isLocal; expiresAt }): Promise<Instruction[]> // la firma AttesterSigner
 }
 // UnsignedTx = { base64: string; version: 0 | 1; blockhash; lastValidBlockHeight }
@@ -34,7 +34,7 @@ Resuelve las PDAs y los ATAs y arma las remaining accounts en el orden de `conso
 ## 3. `ChainVerifier`
 ```ts
 type TxKind = 'ATTEST' | 'REFRESH_ATTEST' | 'REVOKE_ATTEST' | 'CREATE_CONSORTIUM' | 'SIGN_AND_FUND' | 'WITHDRAW'
-            | 'REFUND_EXPIRED' | 'SET_OUTCOME' | 'RELEASE_FUND' | 'DISTRIBUTE_PAYMENT' | 'PAY_EXPENSE' /* P1 */;
+            | 'REFUND_EXPIRED' | 'SET_OUTCOME' | 'RELEASE_FUND' | 'DISTRIBUTE_PAYMENT' | 'PAY_EXPENSE';
 type VerifiedEvent = { kind: TxKind; signature: string; slot: bigint; blockTime: number; accounts: Record<string, Address>; data: ... };
 
 verify(signature: string, expected: { kind: TxKind; entity: { consortiumPda?: Address; attestationPda?: Address; signer?: Address } }): Promise<VerifiedEvent>
@@ -76,19 +76,19 @@ Todas validan owner == `PROGRAM_ID`, discriminator y tamaño antes de decodifica
 | `tender_ref_hash`, `deadline`, `representative`, `local_share_bps` | `consortia.*` | campos | alta |
 | saldo del vault | Σ `deposited` de los miembros firmados no reembolsados | balance del token account `fund_vault` | crítica |
 | depósitos por miembro | `consortium_members.deposited` | `members[i].deposited` | alta |
-| (P1) `reserve_bps` y `expense_payees` | `consortia.reserve_bps`, `consortia.expense_payees` | campos | crítica |
-| (P1) saldo de la reserva | Σ `payments.reserve_amount` − Σ `expenses.amount` (− lo repartido en `release_fund`) | balance del token account `reserve_vault` | crítica |
+| `reserve_bps` y `expense_payees` | `consortia.reserve_bps`, `consortia.expense_payees` | campos | crítica |
+| saldo de la reserva | Σ `payments.reserve_amount` − Σ `expenses.amount` (− lo repartido en `release_fund`) | balance del token account `reserve_vault` | crítica |
 
 ### 5.3 Cobros
 | Chequeo | Detalle | Severidad |
 |---|---|---|
 | cada `payments` CONFIRMED tiene su `PaymentReceipt` | amount, fee, **reserve** (`reserve_amount`) y payer iguales | crítica |
 | cada `PaymentReceipt` on-chain tiene su fila en la BD | si falta → **auto-backfill** desde el evento de la tx | media |
-| Σ shares por pago == amount − fee − reserve | `payment_shares` (en el P0 `reserve = 0`) | alta |
+| Σ shares por pago == amount − fee − reserve | `payment_shares` (sin cascada `reserve = 0`) | alta |
 | `total_distributed` y `payments_count` | Σ(amount − fee − reserve) y count de la BD | alta |
-| (P1) cada `expenses` tiene su evento `ExpensePaid` y viceversa | payee ∈ `expense_payees`, monto y referencia; si falta en la BD → **auto-backfill** desde la tx | crítica |
+| cada `expenses` tiene su evento `ExpensePaid` y viceversa | payee ∈ `expense_payees`, monto y referencia; si falta en la BD → **auto-backfill** desde la tx | crítica |
 
-### 5.4 Privacidad (P1)
+### 5.4 Privacidad
 Escanear los datos de las cuentas del programa buscando el CUIT (11 dígitos) o el `legal_name` de las empresas de la BD. Cualquier coincidencia es **crítica**.
 
 ## 6. Cuándo corre
@@ -97,7 +97,7 @@ Escanear los datos de las cuentas del programa buscando el CUIT (11 dígitos) o 
 | `POST /api/tx/confirm` | la entidad afectada (consorcio, empresa o pago), sincrónico después de verificar |
 | `GET /api/consortia/:id` y `/api/verify/:pda` | si `last_reconciled_at` > 5 min → reconcilia ese consorcio (rápido, solo lecturas) |
 | `GET /api/cron/reconcile` (Vercel Cron, diario en Hobby) | todo |
-| `pnpm chain:reconcile [--consortium <id>]` | CLI para Mayko y para depurar |
+| `pnpm chain:reconcile [--consortium <id>]` | CLI para depurar |
 
 ## 7. Reporte
 Se guarda en `reconciliation_runs.report`:
@@ -111,10 +111,3 @@ Se guarda en `reconciliation_runs.report`:
 }
 ```
 La página `/verify/[pda]` muestra "Verificado contra Solana ✓ (hace N min)" o el aviso de discrepancia. El panel del attester lista las últimas corridas con discrepancias.
-
-## 8. Criterios de aceptación
-- [ ] `ChainVerifier` rechaza: una tx fallida, una tx de otro programa, una instrucción distinta a la esperada, un firmante distinto y un PDA distinto (tests con transacciones de Surfpool).
-- [ ] Reconciliación sobre los datos del E2E de Devnet: **0 discrepancias**.
-- [ ] Prueba de manipulación: cambiar a mano el PDF del contrato en Blob o un documento → la reconciliación lo marca como crítico.
-- [ ] Prueba de backfill: pagar desde un script sin pasar por la API → el cron crea el `payments` faltante.
-- [ ] El estado on-chain más nuevo actualiza la BD automáticamente y queda en `audit_log`.

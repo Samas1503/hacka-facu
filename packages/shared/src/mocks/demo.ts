@@ -20,7 +20,7 @@ export const demoConsortium = {
 
 export type DemoConsortium = typeof demoConsortium;
 
-// 50.000 USDC con fee 50 bps y reserva 1.000 bps (ver docs/specs/blockchain/contratos.md, cascada).
+// 50.000 USDC con fee 50 bps y reserva 1.000 bps (ver docs/architecture/blockchain/contratos.md, cascada).
 export const demoPayment = {
   consortium: "UTE Transporte de Personal Olaroz",
   reference: "Certificado de obra N.º 9",

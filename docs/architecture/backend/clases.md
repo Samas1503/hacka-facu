@@ -1,6 +1,6 @@
 # Backend — Clases
 
-Responsable: **Samas** (salvo `chain/*`, que es de **Mayko**). TypeScript, un service por agregado y dependencias por constructor.
+TypeScript, un service por agregado y dependencias por constructor.
 
 ## 1. Mapa de clases
 
@@ -12,18 +12,18 @@ AttestationService  AttestationRepo, CompanyRepo, HashingService, AttesterSigner
 TenderService ── TenderRepo, ScraperService, AiService, StorageService
 ContractService  ContractDraftRepo, AiService, PdfService, HashingService, StorageService
 ConsortiumService  ConsortiumRepo, MemberRepo, ContractService, TxBuilder*, ChainVerifier*
-PaymentService ─ PaymentRepo, ExpenseRepo (P1), TxBuilder*, ChainVerifier*
-MatchingService (P1)  CompanyRepo, AttestationRepo, TenderRepo, AiService
-YieldService (P1) ConsortiumRepo
+PaymentService ─ PaymentRepo, ExpenseRepo, TxBuilder*, ChainVerifier*
+MatchingService  CompanyRepo, AttestationRepo, TenderRepo, AiService
+YieldService ConsortiumRepo
 TxConfirmationService  ChainVerifier*, ConsortiumService, PaymentService, AttestationService, TxLogRepo
 FaucetService ── AttesterSigner (payer Devnet), FaucetRepo
 VoiceService ─── ElevenLabsClient, StorageService
 AuditService ─── AuditRepo
 ReconciliationService*  ChainReader*, repos
-(* = Mayko, en packages/backend/src/chain/)
+(* = en apps/backend/src/chain/)
 ```
 
-## 2. Servicios (Samas)
+## 2. Servicios
 
 ### `AuthService`
 - `issueNonce(wallet): { nonce, message, expiresAt }`: nonce aleatorio de 32 bytes que vence a los 5 minutos.
@@ -34,7 +34,7 @@ ReconciliationService*  ChainReader*, repos
 - `sign(payload) / verify(token)` con `jose` (HS256, `SESSION_SECRET`). Cookie `session`: httpOnly, Secure, SameSite=Lax, 12 h.
 
 ### `CompanyService`
-- `create(userId, { legalName, cuit, rubro, isLocalJujuy, authorityWallet, capabilities? })` (`capabilities` es P1, para el matcheo; se puede editar después con `PATCH`). Valida el dígito verificador del CUIT y que no esté ya reclamado (si lo está, devuelve `CONFLICT` y queda `UNCLAIMED` hasta que lo valide el attester). Calcula `cuitCommitment`.
+- `create(userId, { legalName, cuit, rubro, isLocalJujuy, authorityWallet, capabilities? })` (`capabilities` es para el matcheo; se puede editar después con `PATCH`). Valida el dígito verificador del CUIT y que no esté ya reclamado (si lo está, devuelve `CONFLICT` y queda `UNCLAIMED` hasta que lo valide el attester). Calcula `cuitCommitment`.
 - `list(filters)`, `getPublicProfile(id)` (nunca devuelve el CUIT completo a quien no es miembro: `30-XXXXXXXX-9`).
 - `setStatus(id, status, actor)`.
 
@@ -44,7 +44,7 @@ ReconciliationService*  ChainReader*, repos
 - `currentRootHash(companyId)`: delega en `HashingService.rootHash(docs vigentes)`.
 
 ### `CryptoService`
-- `encrypt(buf): { ciphertext, iv, authTag }` / `decrypt(...)`: AES-256-GCM con `DOC_ENCRYPTION_KEY` y un IV aleatorio de 12 bytes por archivo. Interfaz preparada para clave por empresa (P2).
+- `encrypt(buf): { ciphertext, iv, authTag }` / `decrypt(...)`: AES-256-GCM con `DOC_ENCRYPTION_KEY` y un IV aleatorio de 12 bytes por archivo. Interfaz preparada para clave por empresa.
 
 ### `StorageService`
 - `putPrivate(path, buf, contentType)`, `get(path)`, `delete(path)` sobre `@vercel/blob` con `access: 'private'`. Las rutas son `docs/{companyId}/{uuid}.bin`, sin nombres originales.
@@ -58,7 +58,7 @@ ReconciliationService*  ChainReader*, repos
 - `expireStale()`: lo llama el cron; marca `EXPIRED` en la BD lo que venció.
 
 ### `AttesterSigner`
-- Carga `ATTESTER_SECRET_KEY` (solo Devnet) y expone `signAndSend(instructions)`. Ninguna otra clase toca la clave. P2: reemplazarlo por Solana Keychain (KMS).
+- Carga `ATTESTER_SECRET_KEY` (solo Devnet) y expone `signAndSend(instructions)`. Ninguna otra clase toca la clave. A futuro: reemplazarlo por Solana Keychain (KMS).
 
 ### `TenderService`
 - `createFromUrl(url)`: `ScraperService.scrape(url)` (Firecrawl) → `AiService.extractRequirements(text)`.
@@ -71,25 +71,25 @@ ReconciliationService*  ChainReader*, repos
 ### `ContractService`
 - `generate(consortiumId)`: arma `ContractData` (socios, bps, aportes, representante, objeto, cláusulas de indemnidad y contribución) → `AiService.fillContract(TEMPLATE_UTE_1464)` → `PdfService.render(markdown)` → `contractHash` → nueva versión.
 - `approve(consortiumId, version, companyId)`; `isFullyApproved(consortiumId)`.
-- La plantilla vive en `packages/backend/src/templates/ute-1464.md` con placeholders. La IA solo completa campos y redacta el objeto; las cláusulas legales son fijas.
+- La plantilla vive en `apps/backend/src/templates/ute-1464.md` con placeholders. La IA solo completa campos y redacta el objeto; las cláusulas legales son fijas.
 
 ### `PdfService`
 - `render(markdown): Buffer`, con una librería PDF que corra en Node sin Chromium (por ejemplo `pdf-lib` o `@react-pdf/renderer`). El render tiene que ser determinista para que el hash se pueda reproducir.
 
 ### `ConsortiumService`
 - `createDraft`, `update` (solo en `DRAFT`), `compatibility(id)`: suma los bps de los socios con `isLocalJujuy` y attestation vigente, y compara con los requisitos del pliego.
-- `prepareTx(id, action, actor)`: valida precondiciones (por ejemplo `create` exige contrato aprobado, attestations vigentes, cupo ≥ 3000, bps = 10000 y deadline futuro) y devuelve la tx sin firmar usando el `TxBuilder` de Mayko.
+- `prepareTx(id, action, actor)`: valida precondiciones (por ejemplo `create` exige contrato aprobado, attestations vigentes, cupo ≥ 3000, bps = 10000 y deadline futuro) y devuelve la tx sin firmar usando el `TxBuilder`.
 - `applyConfirmed(event)`: actualiza estado y miembros a partir del evento verificado.
 
 ### `PaymentService`
 - `prepare(consortiumId, { reference, amount }, payerWallet)`, `applyConfirmed(event)`, `list(consortiumId)`.
-- (P1, cascada) `prepareExpense(consortiumId, { payeeWallet, amount, reference }, actor)` (solo el representante), `applyExpenseConfirmed(event)`, `listExpenses(consortiumId)`.
+- (cascada) `prepareExpense(consortiumId, { payeeWallet, amount, reference }, actor)` (solo el representante), `applyExpenseConfirmed(event)`, `listExpenses(consortiumId)`.
 
-### `MatchingService` (P1)
+### `MatchingService`
 - `propose(tenderId): MatchProposal[]`: filtro duro → `AiService.proposeConsortia` → validación por código (Σbps = 10000, local ≥ 3000) → fallback greedy si no queda ninguna. Detalle en [arquitectura §3.6](arquitectura.md#36-matcheo-de-socios-p1).
 - `AiService` suma `proposeConsortia(requirements, candidates)`. Los datos de las empresas van delimitados como dato, igual que el pliego.
 
-### `YieldService` (P1)
+### `YieldService`
 - `estimate(consortiumId)`: `{ principal, apyBps, accrued, since, simulated: true }`. Solo lectura, no toca la cadena.
 
 ### `TxConfirmationService`
@@ -104,7 +104,7 @@ ReconciliationService*  ChainReader*, repos
 ### `AuditService`
 - `log(actor, action, entity, entityId, data)` para cada mutación relevante: login, upload, approve, revoke, tx confirmada.
 
-## 3. Clases de Mayko usadas por el backend (`packages/backend/src/chain/`)
+## 3. Clases de chain usadas por los servicios (`apps/backend/src/chain/`)
 - `TxBuilder`: `createConsortium(...)`, `signAndFund(...)`, etc. Devuelve instrucciones de Kit usando `packages/solana-client`.
 - `ChainVerifier`: `verify(signature, kind): VerifiedEvent`.
 - `ChainReader`: `getConsortium(pda)`, `getAttestation(pda)`, `getVaultBalance(pda)`.

@@ -1,4 +1,4 @@
-// Hashing y commitments — docs/specs/backend/seguridad.md §5.
+// Hashing y commitments — docs/architecture/backend/seguridad.md §5.
 // Isomorfo: Web Crypto (crypto.subtle) anda en Node 24 y en el navegador.
 // Todo devuelve hex de 64 caracteres (32 bytes SHA-256).
 

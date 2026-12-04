@@ -8,7 +8,7 @@ const MAX_TTS_CHARS = 1_000;
 
 /**
  * Fallback: si ElevenLabs no está configurado o falla, el caller (VoiceService)
- * sirve este mp3 pre-generado (ver docs/specs/backend/arquitectura.md §5).
+ * sirve este mp3 pre-generado (ver docs/architecture/backend/arquitectura.md §5).
  */
 export const DEMO_VOICE_SUMMARY_PATH = "/demo/voice-summary.mp3";
 

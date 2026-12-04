@@ -1,4 +1,4 @@
-//! consortium_builder — ver docs/specs/blockchain/contratos.md
+//! consortium_builder — ver docs/architecture/blockchain/contratos.md
 use anchor_lang::prelude::*;
 
 pub mod errors;

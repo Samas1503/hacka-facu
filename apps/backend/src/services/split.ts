@@ -1,4 +1,4 @@
-// Reparto de un cobro — docs/specs/blockchain/contratos.md §4 (`distribute_payment`).
+// Reparto de un cobro — docs/architecture/blockchain/contratos.md §4 (`distribute_payment`).
 // Función pura e isomorfa (front para previsualizar, backend y checkeo):
 //   fee          = amount * fee_bps / 10_000            → treasury
 //   reserve      = (amount - fee) * reserve_bps / 10_000 → reserve vault (P1, cascada)

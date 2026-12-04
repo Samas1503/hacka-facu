@@ -1,7 +1,7 @@
 import type { TenderRequirements } from "./schemas";
 
 // Pliego de demo (respuesta cacheada) para cuando la IA no está disponible.
-// Ver docs/specs/backend/arquitectura.md §5.
+// Ver docs/architecture/backend/arquitectura.md §5.
 export const DEMO_TENDER_REQUIREMENTS: TenderRequirements = {
   title:
     "Servicio integral de transporte de salmuera, movimiento de suelos y mantenimiento de caminos - Proyecto Litio Salar de Olaroz",

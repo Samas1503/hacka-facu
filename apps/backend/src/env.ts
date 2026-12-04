@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Variables completas en docs/specs/backend/seguridad.md §7.
+// Variables completas en docs/architecture/backend/seguridad.md §7.
 // Las de integraciones son opcionales hasta que cada una esté conectada.
 // Validación lazy: getServerEnv() parsea en el primer uso y cachea,
 // así `next build` no falla sin secretos.

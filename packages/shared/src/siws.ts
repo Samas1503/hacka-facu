@@ -1,4 +1,4 @@
-// Sign-In-With-Solana: mensaje exacto de docs/specs/backend/seguridad.md §2.
+// Sign-In-With-Solana: mensaje exacto de docs/architecture/backend/seguridad.md §2.
 // El texto se verifica byte a byte en la firma ed25519; no cambiar el formato.
 
 export interface SiwsMessageInput {

@@ -110,7 +110,7 @@ import { MatchingService } from "./services/matching.service";
 import { YieldService } from "./services/yield.service";
 
 /**
- * Registro lazy de dependencias (docs/specs/backend/arquitectura.md §1–§2).
+ * Registro lazy de dependencias (docs/architecture/backend/arquitectura.md §1–§2).
  * Stores: hoy adaptadores en memoria. TODO(#6): reemplazar por los repos de
  * @consorcios/db/repos (usersRepo, authNoncesRepo, rateLimitsRepo, auditRepo, etc.).
  */

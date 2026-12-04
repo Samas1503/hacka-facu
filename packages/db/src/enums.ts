@@ -1,5 +1,5 @@
 // Enums de dominio (fuente única). Sin dependencias: lo importan la BD, el backend y el front.
-// Ver docs/specs/backend/base-de-datos.md §3.
+// Ver docs/architecture/backend/base-de-datos.md §3.
 export const USER_ROLE = ["user", "attester"] as const;
 export const COMPANY_STATUS = ["UNCLAIMED", "PENDING_VERIFICATION", "VERIFIED", "REJECTED", "REVOKED", "EXPIRED"] as const;
 export const DOC_TYPE = ["AFIP_LIBRE_DEUDA", "ART", "REG_290", "ISO", "ESTATUTO", "SEGURO", "FLOTA", "OTRO"] as const;
