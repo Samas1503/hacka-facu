@@ -10,10 +10,8 @@ out/
 next-env.d.ts
 
 # env (solo se commitea .env.example)
-.env
-.env*.local
-.env.development
-.env.production
+.env*
+!.env.example
 
 # anchor / rust
 target/
@@ -34,5 +32,3 @@ coverage/
 
 # hyperframes (pitch deck): historial y artefactos locales
 pitch/.hyperframes/
-.vercel
-.env*
