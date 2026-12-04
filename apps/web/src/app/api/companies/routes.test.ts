@@ -1,15 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetSessionForTests, setSessionForTests, type Session } from "@/server/auth/session";
+import { resetSessionForTests, setSessionForTests, type Session } from "@hacka/backend/auth/session";
 import {
   overrideContainer,
   resetContainer,
-} from "@/server/container";
-import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
-import { CryptoService } from "@/server/services/crypto.service";
+} from "@hacka/backend/container";
+import { InMemoryAttestationsStore } from "@hacka/backend/ports/memory/attestations";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { InMemoryDocumentsStore } from "@hacka/backend/ports/memory/documents";
+import { CryptoService } from "@hacka/backend/services/crypto.service";
 import { MAX_DOCUMENT_BYTES } from "@hacka/shared/api/documents";
 import { rootHash } from "@hacka/shared/hashing";
 import {
@@ -19,7 +19,7 @@ import {
   WALLET,
   containsBytes,
   fakePdf,
-} from "../../../../test/fixtures/documents";
+} from "@hacka/backend/testing/fixtures/documents";
 
 import * as companiesRoute from "./route";
 import * as companyRoute from "./[id]/route";

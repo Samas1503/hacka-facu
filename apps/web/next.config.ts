@@ -60,7 +60,7 @@ const securityHeaders: { key: string; value: string }[] = [
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
-  transpilePackages: ["@hacka/db", "@hacka/shared", "@hacka/solana-client"],
+  transpilePackages: ["@hacka/backend", "@hacka/db", "@hacka/shared", "@hacka/solana-client"],
   partialPrefetching: true,
   async redirects() {
     return [{ source: "/dashboard", destination: "/inicio", permanent: false }];

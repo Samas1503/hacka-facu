@@ -1,5 +1,5 @@
-import { getVoiceService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getVoiceService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { ConsortiumIdParams } from "@hacka/shared/api/consortia";
 
 /** POST /api/consortia/:id/voice-summary → `{ url, fallback }`. */

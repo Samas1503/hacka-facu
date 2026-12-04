@@ -1,6 +1,6 @@
-import { getDocumentService } from "@/server/container";
-import { AppError } from "@/server/errors";
-import { withApi } from "@/server/http/withApi";
+import { getDocumentService } from "@hacka/backend/container";
+import { AppError } from "@hacka/backend/errors";
+import { withApi } from "@/http/withApi";
 import { CompanyIdParams } from "@hacka/shared/api/companies";
 import {
   MAX_DOCUMENT_BYTES,

@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSessionForTests, setSessionForTests, type Session } from "@/server/auth/session";
-import { overrideContainer, resetContainer } from "@/server/container";
-import { AiService } from "@/server/ai/ai.service";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
+import { resetSessionForTests, setSessionForTests, type Session } from "@hacka/backend/auth/session";
+import { overrideContainer, resetContainer } from "@hacka/backend/container";
+import { AiService } from "@hacka/backend/ai/ai.service";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { MemoryRateLimiter } from "@hacka/backend/ports/memory/rate-limit";
 import {
   InMemoryAttestationsReader,
   InMemoryTenderReader,
-} from "@/server/services/matching.deps";
+} from "@hacka/backend/services/matching.deps";
 import { MatchResponse } from "@hacka/shared/api/matching";
 import type { TenderRequirements } from "@hacka/shared/domain";
 import * as route from "./route";

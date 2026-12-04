@@ -1,5 +1,5 @@
-import { getAttestationService, getCompanyService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getAttestationService, getCompanyService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import {
   CreateCompanyRequest,
   ListCompaniesQuery,

@@ -1,5 +1,5 @@
-import { getYieldService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getYieldService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { ConsortiumYieldParams } from "@hacka/shared/api/yield";
 
 // GET /api/consortia/:id/yield — rendimiento simulado (arquitectura.md §3.7).

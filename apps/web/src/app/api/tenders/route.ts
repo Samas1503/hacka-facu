@@ -1,6 +1,6 @@
-import { getTenderService } from "@/server/container";
-import { AppError } from "@/server/errors";
-import { withApi } from "@/server/http/withApi";
+import { getTenderService } from "@hacka/backend/container";
+import { AppError } from "@hacka/backend/errors";
+import { withApi } from "@/http/withApi";
 import {
   CreateTenderFromUrlRequest,
   ListTendersQuery,

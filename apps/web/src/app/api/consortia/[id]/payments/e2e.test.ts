@@ -4,24 +4,24 @@ import {
   resetSessionForTests,
   setSessionForTests,
   type Session,
-} from "@/server/auth/session";
-import { FakeChain } from "@/server/chain/fake";
+} from "@hacka/backend/auth/session";
+import { FakeChain } from "@hacka/backend/chain/fake";
 import {
   getConsortiaStore,
   getContractsStore,
   overrideContainer,
   resetContainer,
-} from "@/server/container";
-import { MemoryAuditLog } from "@/server/ports/memory/audit";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
-import { InMemoryContractsStore } from "@/server/ports/memory/contracts";
-import { InMemoryPaymentsStore } from "@/server/ports/memory/payments";
-import type { UserRecord, UsersStore } from "@/server/ports/users";
+} from "@hacka/backend/container";
+import { MemoryAuditLog } from "@hacka/backend/ports/memory/audit";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { InMemoryConsortiaStore } from "@hacka/backend/ports/memory/consortia";
+import { InMemoryContractsStore } from "@hacka/backend/ports/memory/contracts";
+import { InMemoryPaymentsStore } from "@hacka/backend/ports/memory/payments";
+import type { UserRecord, UsersStore } from "@hacka/backend/ports/users";
 import {
   MemoryAttestationsReader,
   MemoryTendersReader,
-} from "@/server/services/consortium.deps";
+} from "@hacka/backend/services/consortium.deps";
 import {
   ListPaymentsResponse,
   PreparePaymentResponse,

@@ -1,6 +1,6 @@
 import { AuthNonceQuery } from "@hacka/shared/api/auth";
-import { getAuthService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getAuthService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 
 // GET /api/auth/nonce?wallet=<base58> — seguridad.md §2.1
 export const GET = withApi(

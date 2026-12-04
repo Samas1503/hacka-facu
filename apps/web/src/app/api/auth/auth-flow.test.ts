@@ -28,8 +28,8 @@ async function loadModules() {
   const verifyRoute = await import("./verify/route");
   const logoutRoute = await import("./logout/route");
   const meRoute = await import("../me/route");
-  const container = await import("@/server/container");
-  const session = await import("@/server/auth/session");
+  const container = await import("@hacka/backend/container");
+  const session = await import("@hacka/backend/auth/session");
   return { nonceRoute, verifyRoute, logoutRoute, meRoute, container, session };
 }
 

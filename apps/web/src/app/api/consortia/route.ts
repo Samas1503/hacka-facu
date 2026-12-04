@@ -1,5 +1,5 @@
-import { getConsortiumService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getConsortiumService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import {
   CreateConsortiumRequest,
   ListConsortiaQuery,

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetSessionForTests, setSessionForTests, type Session } from "@/server/auth/session";
-import { overrideContainer, resetContainer } from "@/server/container";
-import { MemoryAuditLog } from "@/server/ports/memory/audit";
-import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
-import { FakeTokenFaucet } from "@/server/ports/memory/token-faucet";
+import { resetSessionForTests, setSessionForTests, type Session } from "@hacka/backend/auth/session";
+import { overrideContainer, resetContainer } from "@hacka/backend/container";
+import { MemoryAuditLog } from "@hacka/backend/ports/memory/audit";
+import { MemoryRateLimiter } from "@hacka/backend/ports/memory/rate-limit";
+import { FakeTokenFaucet } from "@hacka/backend/ports/memory/token-faucet";
 import { FaucetResponse } from "@hacka/shared/api/devnet";
 
 import { POST } from "./route";

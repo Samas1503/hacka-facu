@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetSessionForTests, setSessionForTests, type Session } from "@/server/auth/session";
-import { FakeChain } from "@/server/chain/fake";
-import { overrideContainer, resetContainer } from "@/server/container";
-import { MemoryAuditLog } from "@/server/ports/memory/audit";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { InMemoryPaymentsStore } from "@/server/ports/memory/payments";
-import type { UserRecord, UsersStore } from "@/server/ports/users";
-import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
-import type { ConsortiumRecord } from "@/server/ports/consortia";
-import { handleDistributePaymentConfirmed } from "@/server/services/payment.service";
+import { resetSessionForTests, setSessionForTests, type Session } from "@hacka/backend/auth/session";
+import { FakeChain } from "@hacka/backend/chain/fake";
+import { overrideContainer, resetContainer } from "@hacka/backend/container";
+import { MemoryAuditLog } from "@hacka/backend/ports/memory/audit";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { InMemoryPaymentsStore } from "@hacka/backend/ports/memory/payments";
+import type { UserRecord, UsersStore } from "@hacka/backend/ports/users";
+import { InMemoryConsortiaStore } from "@hacka/backend/ports/memory/consortia";
+import type { ConsortiumRecord } from "@hacka/backend/ports/consortia";
+import { handleDistributePaymentConfirmed } from "@hacka/backend/services/payment.service";
 import { ListPaymentsResponse, PreparePaymentResponse } from "@hacka/shared/api/payments";
 import { referenceHash } from "@hacka/shared/hashing";
 

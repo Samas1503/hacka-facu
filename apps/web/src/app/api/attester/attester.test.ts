@@ -1,15 +1,15 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetSessionForTests, setSessionForTests, type Session } from "@/server/auth/session";
-import { FakeAttesterSigner } from "@/server/chain/attester-signer";
-import { FakeChain } from "@/server/chain/fake";
-import { overrideContainer, resetContainer } from "@/server/container";
-import { MemoryAuditLog } from "@/server/ports/memory/audit";
-import { InMemoryAttestationsStore } from "@/server/ports/memory/attestations";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { InMemoryDocumentsStore } from "@/server/ports/memory/documents";
-import { CryptoService } from "@/server/services/crypto.service";
+import { resetSessionForTests, setSessionForTests, type Session } from "@hacka/backend/auth/session";
+import { FakeAttesterSigner } from "@hacka/backend/chain/attester-signer";
+import { FakeChain } from "@hacka/backend/chain/fake";
+import { overrideContainer, resetContainer } from "@hacka/backend/container";
+import { MemoryAuditLog } from "@hacka/backend/ports/memory/audit";
+import { InMemoryAttestationsStore } from "@hacka/backend/ports/memory/attestations";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { InMemoryDocumentsStore } from "@hacka/backend/ports/memory/documents";
+import { CryptoService } from "@hacka/backend/services/crypto.service";
 import { rootHash } from "@hacka/shared/hashing";
 import {
   FakeStorage,
@@ -17,7 +17,7 @@ import {
   VALID_CUIT_2,
   WALLET,
   fakePdf,
-} from "../../../../test/fixtures/documents";
+} from "@hacka/backend/testing/fixtures/documents";
 
 import * as companiesRoute from "../companies/route";
 import * as companyRoute from "../companies/[id]/route";
@@ -407,7 +407,7 @@ describe("/api/attester", () => {
   });
 
   it("expireStale marca EXPIRED las vencidas", async () => {
-    const { AttestationService } = await import("@/server/services/attestation.service");
+    const { AttestationService } = await import("@hacka/backend/services/attestation.service");
     const id = await readyCompany(false);
     await approve(id);
     const later = new AttestationService({

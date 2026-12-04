@@ -1,5 +1,5 @@
-import { getDocumentService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getDocumentService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { DocumentIdParams } from "@hacka/shared/api/documents";
 
 export const GET = withApi(

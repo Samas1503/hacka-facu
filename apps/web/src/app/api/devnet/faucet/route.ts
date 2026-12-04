@@ -1,6 +1,6 @@
-import { getFaucetService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
-import { FAUCET_RATE_LIMIT } from "@/server/services/faucet.service";
+import { getFaucetService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
+import { FAUCET_RATE_LIMIT } from "@hacka/backend/services/faucet.service";
 
 // POST /api/devnet/faucet — body vacío: usa la wallet de la sesión. Solo Devnet.
 export const POST = withApi(

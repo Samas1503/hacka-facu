@@ -1,5 +1,5 @@
-import { getPaymentService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getPaymentService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { ConsortiumIdParams } from "@hacka/shared/api/consortia";
 import { PreparePaymentRequest } from "@hacka/shared/api/payments";
 

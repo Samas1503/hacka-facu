@@ -1,5 +1,5 @@
-import { getMatchingService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getMatchingService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { TenderMatchParams } from "@hacka/shared/api/matching";
 
 // POST /api/tenders/:id/matches — propone 2–3 consorcios (arquitectura.md §3.6).

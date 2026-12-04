@@ -4,26 +4,26 @@ import {
   resetSessionForTests,
   setSessionForTests,
   type Session,
-} from "@/server/auth/session";
-import { FakeChain } from "@/server/chain/fake";
-import { FALLBACK_MODEL, PROMPT_VERSION } from "@/server/ai/ai.service";
-import { deterministicFill } from "@/server/ai/ai.service";
+} from "@hacka/backend/auth/session";
+import { FakeChain } from "@hacka/backend/chain/fake";
+import { FALLBACK_MODEL, PROMPT_VERSION } from "@hacka/backend/ai/ai.service";
+import { deterministicFill } from "@hacka/backend/ai/ai.service";
 import {
   overrideContainer,
   resetContainer,
   getConsortiaStore,
   getContractsStore,
-} from "@/server/container";
-import { DEMO_VOICE_SUMMARY_PATH } from "@/server/integrations/elevenlabs";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
-import { InMemoryContractsStore } from "@/server/ports/memory/contracts";
+} from "@hacka/backend/container";
+import { DEMO_VOICE_SUMMARY_PATH } from "@hacka/backend/integrations/elevenlabs";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { InMemoryConsortiaStore } from "@hacka/backend/ports/memory/consortia";
+import { InMemoryContractsStore } from "@hacka/backend/ports/memory/contracts";
 import {
   MemoryAttestationsReader,
   MemoryTendersReader,
-} from "@/server/services/consortium.deps";
-import type { ContractData } from "@/server/contract/contract-template";
-import { PdfService } from "@/server/pdf/pdf.service";
+} from "@hacka/backend/services/consortium.deps";
+import type { ContractData } from "@hacka/backend/contract/contract-template";
+import { PdfService } from "@hacka/backend/pdf/pdf.service";
 import { contractHash } from "@hacka/shared/hashing";
 import { maskCuit } from "@hacka/shared/cuit";
 

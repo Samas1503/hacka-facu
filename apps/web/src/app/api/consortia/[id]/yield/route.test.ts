@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetSessionForTests, setSessionForTests, type Session } from "@/server/auth/session";
-import { overrideContainer, resetContainer } from "@/server/container";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { InMemoryConsortiumYieldReader } from "@/server/services/matching.deps";
+import { resetSessionForTests, setSessionForTests, type Session } from "@hacka/backend/auth/session";
+import { overrideContainer, resetContainer } from "@hacka/backend/container";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { InMemoryConsortiumYieldReader } from "@hacka/backend/services/matching.deps";
 import { ConsortiumYieldResponse } from "@hacka/shared/api/yield";
 import * as route from "./route";
 

@@ -1,5 +1,5 @@
-import { getTxConfirmationService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getTxConfirmationService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { ConfirmTxRequest } from "@hacka/shared/api/tx";
 
 export const POST = withApi(

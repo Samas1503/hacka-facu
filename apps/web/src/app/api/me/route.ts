@@ -1,5 +1,5 @@
-import { getCompaniesStore, getUsersStore } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getCompaniesStore, getUsersStore } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 
 // GET /api/me — usuario autenticado y sus empresas.
 export const GET = withApi({ auth: "user" }, async ({ session }) => {

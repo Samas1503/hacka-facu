@@ -1,5 +1,5 @@
-import { getAttestationService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getAttestationService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 
 export const GET = withApi({ auth: "attester" }, async () =>
   getAttestationService().queue(),

@@ -4,21 +4,21 @@ import {
   resetSessionForTests,
   setSessionForTests,
   type Session,
-} from "@/server/auth/session";
-import { FakeChain } from "@/server/chain/fake";
+} from "@hacka/backend/auth/session";
+import { FakeChain } from "@hacka/backend/chain/fake";
 import {
   getConsortiaStore,
   getContractsStore,
   overrideContainer,
   resetContainer,
-} from "@/server/container";
-import { InMemoryCompaniesStore } from "@/server/ports/memory/companies";
-import { InMemoryConsortiaStore } from "@/server/ports/memory/consortia";
-import { InMemoryContractsStore } from "@/server/ports/memory/contracts";
+} from "@hacka/backend/container";
+import { InMemoryCompaniesStore } from "@hacka/backend/ports/memory/companies";
+import { InMemoryConsortiaStore } from "@hacka/backend/ports/memory/consortia";
+import { InMemoryContractsStore } from "@hacka/backend/ports/memory/contracts";
 import {
   MemoryAttestationsReader,
   MemoryTendersReader,
-} from "@/server/services/consortium.deps";
+} from "@hacka/backend/services/consortium.deps";
 
 import * as consortiaRoute from "./route";
 import * as consortiumRoute from "./[id]/route";

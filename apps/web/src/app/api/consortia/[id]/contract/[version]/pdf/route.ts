@@ -1,5 +1,5 @@
-import { getContractService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getContractService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { ContractVersionParams } from "@hacka/shared/api/contracts";
 
 /** GET /api/consortia/:id/contract/:version/pdf */

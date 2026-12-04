@@ -1,7 +1,7 @@
 import { AuthVerifyRequest } from "@hacka/shared/api/auth";
-import { getAuthService } from "@/server/container";
-import { sessionCookieHeader } from "@/server/http/cookies";
-import { withApi } from "@/server/http/withApi";
+import { getAuthService } from "@hacka/backend/container";
+import { sessionCookieHeader } from "@/http/cookies";
+import { withApi } from "@/http/withApi";
 
 // POST /api/auth/verify — seguridad.md §2.3: verifica la firma SIWS,
 // consume el nonce y emite el JWT en cookie `session` (httpOnly).

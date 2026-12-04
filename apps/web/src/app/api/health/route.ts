@@ -1,7 +1,7 @@
 import { list } from "@vercel/blob";
 import { getDb } from "@hacka/db";
-import { getServerEnv } from "@/server/env";
-import { withApi } from "@/server/http/withApi";
+import { getServerEnv } from "@hacka/backend/env";
+import { withApi } from "@/http/withApi";
 
 // runtime nodejs por defecto; `cacheComponents` no admite `export const runtime`.
 type Check = "ok" | "not_configured" | "error";

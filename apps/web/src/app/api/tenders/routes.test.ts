@@ -1,21 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AiService, type StructuredGenerator } from "@/server/ai/ai.service";
-import { DEMO_TENDER_REQUIREMENTS } from "@/server/ai/demo-tender";
+import { AiService, type StructuredGenerator } from "@hacka/backend/ai/ai.service";
+import { DEMO_TENDER_REQUIREMENTS } from "@hacka/backend/ai/demo-tender";
 import {
   resetSessionForTests,
   setSessionForTests,
   type Session,
-} from "@/server/auth/session";
-import { overrideContainer, resetContainer } from "@/server/container";
-import { ScraperError } from "@/server/integrations/firecrawl";
-import { MemoryRateLimiter } from "@/server/ports/memory/rate-limit";
-import { InMemoryTendersStore } from "@/server/ports/memory/tenders";
-import { PdfService } from "@/server/pdf/pdf.service";
-import type { TenderScraper } from "@/server/services/tender.service";
+} from "@hacka/backend/auth/session";
+import { overrideContainer, resetContainer } from "@hacka/backend/container";
+import { ScraperError } from "@hacka/backend/integrations/firecrawl";
+import { MemoryRateLimiter } from "@hacka/backend/ports/memory/rate-limit";
+import { InMemoryTendersStore } from "@hacka/backend/ports/memory/tenders";
+import { PdfService } from "@hacka/backend/pdf/pdf.service";
+import type { TenderScraper } from "@hacka/backend/services/tender.service";
 import { CreateTenderResponse, ListTendersResponse } from "@hacka/shared/api/tenders";
 import type { TenderRequirements } from "@hacka/shared/domain";
-import { FakeStorage, WALLET, fakePdf } from "../../../../test/fixtures/documents";
+import { FakeStorage, WALLET, fakePdf } from "@hacka/backend/testing/fixtures/documents";
 
 import * as tendersRoute from "./route";
 import * as tenderRoute from "./[id]/route";

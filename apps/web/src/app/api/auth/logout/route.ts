@@ -1,6 +1,6 @@
-import { SessionManager } from "@/server/auth/session-manager";
-import { clearSessionCookieHeader } from "@/server/http/cookies";
-import { withApi } from "@/server/http/withApi";
+import { SessionManager } from "@hacka/backend/auth/session-manager";
+import { clearSessionCookieHeader } from "@/http/cookies";
+import { withApi } from "@/http/withApi";
 
 // POST /api/auth/logout — borra la cookie de sesión.
 export const POST = withApi({ auth: "public" }, async () => {

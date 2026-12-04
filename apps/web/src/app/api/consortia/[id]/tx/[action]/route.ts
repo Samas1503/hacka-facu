@@ -1,10 +1,10 @@
-import { getConsortiumService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getConsortiumService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import {
   PrepareTxRequest,
   TxActionParams,
 } from "@hacka/shared/api/consortia";
-import type { TxAction } from "@/server/services/consortium.service";
+import type { TxAction } from "@hacka/backend/services/consortium.service";
 
 export const POST = withApi(
   {

@@ -1,5 +1,5 @@
-import { getTenderService } from "@/server/container";
-import { withApi } from "@/server/http/withApi";
+import { getTenderService } from "@hacka/backend/container";
+import { withApi } from "@/http/withApi";
 import { TenderIdParams, UpdateTenderRequest } from "@hacka/shared/api/tenders";
 
 export const GET = withApi(
